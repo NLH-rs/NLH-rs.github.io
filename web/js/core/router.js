@@ -18,7 +18,7 @@
 //                               that is not a UUID: no such game can exist)
 
 import { Emitter } from './emitter.js';
-import { API_ORIGIN, clientURL, configurable, hashRouting, serverFor } from './server.js';
+import { API_ORIGIN, configurable, hashRouting, internalRoute, serverFor } from './server.js';
 
 export const routeChanged = new Emitter();
 
@@ -30,8 +30,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = (part) => UUID.test(part ?? '');
 
 // Keep the original bare query (?123) rather than serializing it as ?123=.
+const serverPart = part => new URLSearchParams(part).has('server');
 const withoutServer = (search = '') => {
-  const parts = search.slice(1).split('&').filter(part => part && !new URLSearchParams(part).has('server'));
+  const parts = search.slice(1).split('&').filter(part => part && !serverPart(part));
   return parts.length ? `?${parts.join('&')}` : '';
 };
 
@@ -111,7 +112,7 @@ function safeDecode(part) {
 export const href = (...parts) => `/${parts.filter((p) => p !== null && p !== undefined).map((p) => encodeURIComponent(p)).join('/')}`;
 
 /** The absolute URL of a path on this site. */
-export const absolute = (path) => clientURL(location.href, path, configurable ? API_ORIGIN : null).href;
+export const absolute = (path) => internalRoute(location.href, path).href;
 
 /** Set actual anchor destinations, including copy, open in new tab, and long press. */
 const logical = path => /^\/(?![/\\])/.test(path);
@@ -127,6 +128,21 @@ const sameSite = (url) => url.protocol === location.protocol && url.host === loc
 
 let navigated = false;
 let lastURL = globalThis.location?.href;
+
+/** Normalize equivalent screen state without navigation or disturbing a room override. */
+export function replaceRoute(path) {
+  const target = new URL(location.href);
+  if (hashRouting) target.hash = path;
+  else {
+    const next = new URL(path, target);
+    const server = configurable ? target.search.slice(1).split('&').filter(serverPart) : [];
+    target.pathname = next.pathname;
+    target.search = [next.search.slice(1), ...server].filter(Boolean).join('&');
+  }
+  if (target.href === location.href) return;
+  history.replaceState(history.state, '', target.pathname + target.search + target.hash);
+  lastURL = target.href;
+}
 
 /** True once the visitor has moved inside the app (the first paint is not a navigation). */
 export const hasNavigated = () => navigated;

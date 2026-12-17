@@ -30,7 +30,7 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     const resolved = next(specifier, context);
     if (resolved.url !== config) return resolved;
-    const source = `export const WEB_MODE = 'standalone', SERVER_PRESET = null, PUBLIC_CLIENT_URL = 'https://play.example/project/';`;
+    const source = `export const WEB_MODE = 'standalone', SERVER_PRESET = '${B}', PUBLIC_CLIENT_URL = 'https://play.example/project/';`;
     return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
   },
 });
@@ -86,6 +86,19 @@ test('hash and slash links preserve server selection without leaking it into rou
   const authorize = new URL(`/authorize?server=${encodeURIComponent(B)}&request=1`, page);
   assert.deepEqual([...router.parse(authorize, false, true).params], [['request', '1']]);
   assert.equal(router.invitationSearch(new URL('/?42#/profile', page)), '?42');
+});
+
+test('standalone links drop only redundant preset selection; share links still pin it', () => {
+  storage.delete('nlh.server');
+  try {
+    const internal = router.linkHref('/benchmarks?kind=cash');
+    assert.equal(internal, 'https://play.example/project/#/benchmarks?kind=cash');
+    assert.equal(server.serverFor(new URL(internal)).origin, B);
+    assert.equal(server.publicRoute('/benchmarks?kind=cash'), `https://play.example/project/?server=${encodeURIComponent(B)}#/benchmarks?kind=cash`);
+    assert.equal(page.searchParams.get('server'), B, 'rendering links does not rewrite the incoming explicit room');
+  } finally {
+    storage.set('nlh.server', A);
+  }
 });
 
 test('URL-selected room has only its own session, branding and invitation storage', async (t) => {

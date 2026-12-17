@@ -39,6 +39,12 @@ export function clientURL(entry, path, server, hash = hashRouting) {
   return url;
 }
 
+/** Internal links can omit the preset only if a bare URL still selects it. */
+export function internalRoute(entry, path) {
+  const implicitPreset = API_ORIGIN === defaultServer && serverFor(undefined).origin === API_ORIGIN;
+  return clientURL(entry, path, configurable && !implicitPreset ? API_ORIGIN : null);
+}
+
 export function publicRoute(path) {
   if (!configurable) return new URL(path, location.href).href;
   if (!/^https?:$/.test(location.protocol) || location.hostname === 'tauri.localhost') {

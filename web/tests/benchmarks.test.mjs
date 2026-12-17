@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters } from '../js/core/benchmarks.js';
+import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset } from '../js/core/benchmarks.js';
 
 test('leaderboard covers both inclusive local dates, including a DST transition', () => {
   const query = benchmarkQuery(new URLSearchParams({ from: '2026-03-07', to: '2026-03-08' }), 0);
@@ -28,4 +28,14 @@ test('addresses omit defaults and round-trip through the filters', () => {
   const path = benchmarkPath(filters, PAGE_SIZE);
   assert.equal(path, `/benchmarks?mode=agent&player=A%26B&order=asc&offset=${PAGE_SIZE}`);
   assert.deepEqual(readFilters(new URL(path, 'http://x').searchParams), filters);
+});
+
+test('canonical filters and offsets use API bounds and discard equivalent defaults', () => {
+  const params = new URLSearchParams('offset=00025&mode=all&unused=x&kind=cash&min_hands=001&asset=CHIPS&from=2026-02-29&to=2026-02-28&kind=tournament');
+  assert.equal(benchmarkPath(readFilters(params), readOffset(params)), '/benchmarks?kind=cash&to=2026-02-28&offset=25');
+  assert.equal(benchmarkPath({ min_hands: '0025', player: '  Eve  ', asset: 'chip-2', unused: 'x' }), '/benchmarks?asset=chip-2&player=Eve&min_hands=25');
+  for (const value of ['4294967296', '0.1', '-1', '1e2']) {
+    assert.equal(readOffset(new URLSearchParams({ offset: value })), 0);
+    assert.equal(benchmarkPath({ min_hands: value }, value), '/benchmarks');
+  }
 });

@@ -24,7 +24,7 @@
 @media (max-width: 820px) {
   .rank-tools.catalog-tools { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 8px; }
   .rank-tools.catalog-tools .search { grid-column: 1 / span 9; grid-row: 1; margin: 0; }
-  .rank-tools.catalog-tools:not(:has(.practice)) .search { grid-column: 1 / -1; }
+  .rank-tools.catalog-tools:not(:has(.practice:not([hidden]))) .search { grid-column: 1 / -1; }
   .rank-tools.catalog-tools .practice { grid-column: 10 / -1; grid-row: 1; width: auto; max-width: none; justify-self: stretch; padding-inline: 6px; gap: 6px; font-size: 12px; overflow-wrap: anywhere; }
   .rank-tools.catalog-tools .format-picker { grid-row: 2; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
   .rank-tools.catalog-tools .rank-picker-2:nth-of-type(1) { grid-column: 1 / span 4; }

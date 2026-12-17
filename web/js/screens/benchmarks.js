@@ -1,11 +1,11 @@
 import { fetchBenchmarks } from '../core/api.js';
-import { benchmarkPath, benchmarkQuery, PAGE_SIZE, readFilters } from '../core/benchmarks.js';
-import { h, render } from '../core/dom.js';
+import { benchmarkPath, benchmarkQuery, PAGE_SIZE, readFilters, readOffset } from '../core/benchmarks.js';
+import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber } from '../core/format.js';
 import { t } from '../core/i18n.js';
-import { go, href, routeLocation, routePath } from '../core/router.js';
-import { allAssets } from '../core/store.js';
-import { hasPlay } from '../core/mode.js';
+import { go, href, replaceRoute, routePath } from '../core/router.js';
+import { allAssets, assetsChanged } from '../core/store.js';
+import { canSwitchMoneyMode, modeChanged, playMoney, setPlayMoney } from '../core/mode.js';
 import { roomTagline } from '../ui/brand.js';
 import { button } from '../ui/button.js';
 import { avatar, chips, emptyState, errorText, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
@@ -52,23 +52,27 @@ function results({ players, total }, offset, path) {
 }
 
 export function mountBenchmarks(host, { params }) {
-  let offset = 0;
-  let filters = readFilters(params);
+  let offset, filters;
+  const path = (start = 0) => benchmarkPath(filters, start);
   const read = next => {
-    offset = /^\d+$/.test(next.get('offset')) ? Number(next.get('offset')) : 0;
+    offset = readOffset(next);
     filters = readFilters(next);
+    replaceRoute(path(offset));
   };
   read(params);
-  const path = start => benchmarkPath(filters, start);
   // A filter change updates this screen in place (see `update`), so the page keeps its scroll position.
   const open = next => {
-    if (next === routePath()) load();
+    if (next === routePath()) refresh();
     else go(next, { scroll: false });
   };
   // A chip applies at once and keeps whatever else is typed in the form.
-  const choose = patch => open(benchmarkPath({ ...filters, ...typed(), ...patch }, 0));
+  const choose = patch => {
+    if (validate()) open(benchmarkPath({ ...filters, ...typed(), ...patch }));
+    else picks.forEach(sync => sync());
+  };
   // Every control repaints from `filters`, so the form follows the address without being rebuilt.
   const syncs = [];
+  const picks = [];
 
   // The same icon pickers, mode switch and chip strips as Cash and Tournaments.
   const picker = (name, label, items) => {
@@ -77,7 +81,7 @@ export function mountBenchmarks(host, { params }) {
         h('input', { type: 'radio', name: `rank-${name}`, value: item.key, 'data-tip': item.tip ?? item.label, 'aria-label': item.label, checked: filters[name] === item.key,
           onchange() { choose({ [name]: item.key }); } }),
         icon(item.icon))));
-    syncs.push(() => el.querySelectorAll('input').forEach(input => { input.checked = input.value === filters[name]; }));
+    picks.push(() => el.querySelectorAll('input').forEach(input => { input.checked = input.value === filters[name]; }));
     return el;
   };
   // Icon-only strips: each button's name is its tooltip and accessible label.
@@ -93,11 +97,34 @@ export function mountBenchmarks(host, { params }) {
     syncs.push(() => { input.value = filters[name]; });
     return h('label', { class: 'rank-field', for: `rank-${name}` }, h('span', null, label), input);
   };
-  const play = hasPlay() ? allAssets().find(a => a.kind === 'play') : null;
-  const realAssets = allAssets().filter(a => a.kind !== 'play');
-  const reset = () => (routeLocation().search ? go('/benchmarks', { scroll: false }) : form.reset());
-  const practice = play ? h('button', { type: 'button', class: 'practice', 'aria-pressed': String(filters.asset === play.id), onclick: () => choose({ asset: filters.asset === play.id ? '' : play.id }) }, h('i'), t('network.play')) : null;
-  if (practice) syncs.push(() => practice.setAttribute('aria-pressed', String(filters.asset === play.id)));
+  let switching = false;
+  const practice = h('button', { type: 'button', class: 'practice', onclick() {
+    switching = true;
+    setPlayMoney(!playMoney());
+    switching = false;
+    open(benchmarkPath({ ...filters, asset: '' }));
+  } }, h('i'), t('network.play'));
+  const assetStrip = h('div', { class: 'network-strip' });
+  const modeTag = h('span', { class: 'mode-tag' }, t('network.play'));
+  const playAsset = () => playMoney() ? allAssets().find(a => a.kind === 'play') : null;
+  function paintMoney() {
+    practice.hidden = !canSwitchMoneyMode();
+    practice.setAttribute('aria-pressed', String(playMoney()));
+    modeTag.hidden = !playMoney();
+    const assets = allAssets().filter(a => a.id === filters.asset || (a.kind === 'play') === playMoney());
+    const fallback = playAsset();
+    const items = [{ key: '', label: fallback ? assetLabel(fallback) : t('benchmark.assets'), icon: 'grid' },
+      ...assets.map(a => ({ key: a.id, label: assetLabel(a), mark: tokenMark(a) }))];
+    if (filters.asset && !assets.some(a => a.id === filters.asset)) {
+      items.push({ key: filters.asset, label: filters.asset, icon: 'chip' });
+    }
+    assetStrip.hidden = items.length < 2 || (playMoney() && items.length === 2 && !filters.asset);
+    const key = JSON.stringify(items.map(({ key, label }) => [key, label]));
+    keyed(assetStrip, key, () => chips({ items, value: filters.asset, label: t('benchmark.assets'),
+      className: 'chips-icons', onChange: value => choose({ asset: value }) }));
+    assetStrip.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(items[i].key === filters.asset)));
+  }
+
   const search = h('input', { name: 'player', class: 'search-input', type: 'search', dir: 'auto', value: filters.player, placeholder: t('benchmark.player'), 'aria-label': t('benchmark.player'), autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
   syncs.push(() => { search.value = filters.player; });
 
@@ -110,14 +137,14 @@ export function mountBenchmarks(host, { params }) {
       practice,
       button({ type: 'submit', label: t('benchmark.apply'), icon: 'check', iconOnly: true, variant: 'ghost', class: 'view-switch' })),
     h('div', { class: 'rank-strips' },
-      realAssets.length ? strip('asset', t('benchmark.assets'), [{ key: '', label: t('benchmark.assets'), icon: 'grid' }, ...realAssets.map(a => ({ key: a.id, label: assetLabel(a), mark: tokenMark(a) }))]) : null,
+      assetStrip,
       strip('sort', t('benchmark.sort'), [{ key: 'bb_per_100', label: 'BB/100', icon: 'bolt' }, { key: 'net_bb', label: t('benchmark.net'), icon: 'chip' },
         { key: 'hands', label: t('benchmark.hands'), icon: 'hash' }, { key: 'last_played', label: t('benchmark.last'), icon: 'clock' }, { key: 'name', label: t('common.player'), icon: 'profile' }])),
     h('div', { class: 'catalog-tools rank-dates' },
       field('from', t('benchmark.from'), { type: 'date', min: '1970-01-01' }),
       field('to', t('benchmark.to'), { type: 'date', min: '1970-01-01' }),
-      field('min_hands', t('benchmark.min'), { type: 'number', min: 1, inputmode: 'numeric', placeholder: '1' }),
-      button({ label: t('benchmark.reset'), icon: 'refresh', iconOnly: true, variant: 'ghost', class: 'view-switch', onclick: reset })));
+      field('min_hands', t('benchmark.min'), { type: 'number', min: 1, max: 0xffffffff, inputmode: 'numeric', placeholder: '1' }),
+      button({ label: t('benchmark.reset'), icon: 'refresh', iconOnly: true, variant: 'ghost', class: 'view-switch', onclick: () => open('/benchmarks') })));
   function typed() {
     const data = new FormData(form);
     return Object.fromEntries(['player', 'from', 'to', 'min_hands'].map(name => [name, data.get(name) ?? '']));
@@ -127,7 +154,7 @@ export function mountBenchmarks(host, { params }) {
   const output = h('section', { class: 'rank-results', 'aria-live': 'polite' });
   render(host, h('div', { class: 'catalog benchmarks' },
     h('header', { class: 'poster poster-leaderboard' },
-      h('div', { class: 'poster-type' }, h('p', null, roomTagline()), h('h1', null, t('benchmark.title')),
+      h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')),
         total)),
     form, output));
 
@@ -139,7 +166,7 @@ export function mountBenchmarks(host, { params }) {
   form.addEventListener('input', () => to.setCustomValidity(''));
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (validate()) choose({});
+    choose({});
   });
 
   let active = true;
@@ -164,29 +191,67 @@ export function mountBenchmarks(host, { params }) {
     setTimeout(done, 400);
   }
   let latest = 0;
-  async function load() {
+  let lastQuery;
+  function queryFor() {
+    // Explicit asset links are reproducible; otherwise the shared room
+    // preference narrows the all-assets leaderboard to the first play asset.
+    const asset = filters.asset || playAsset()?.id;
+    return benchmarkQuery(new URLSearchParams({ ...filters, asset: asset ?? '' }), offset);
+  }
+  async function load(query = queryFor()) {
     const mine = ++latest;
+    lastQuery = query.toString();
+    render(total, totalsSkeleton());
     if (!output.querySelector('.is-loading')) show(placeholder(offset));
     try {
-      const data = await fetchBenchmarks(benchmarkQuery(new URLSearchParams(filters), offset));
+      const data = await fetchBenchmarks(query);
       if (!active || mine !== latest) return;
-      render(total, h('span', { class: 'metric' }, h('small', null, t('tournament.players')), h('b', null, fmtInt(data.total))));
-      if (offset && !data.players.length) go(benchmarkPath(filters, 0), { replace: true });
-      else show(results(data, offset, path));
+      if (offset && !data.players.length) {
+        offset = 0;
+        replaceRoute(path());
+        load();
+      } else {
+        render(total, h('span', { class: 'metric' }, h('small', null, t('tournament.players')), h('b', null, fmtInt(data.total))));
+        show(results(data, offset, path));
+      }
     } catch (error) {
       if (!active || mine !== latest) return;
-      render(total, totalsSkeleton());
-      render(output, h('div', { class: 'rank-sheet' }, errorText(error), button({ label: t('common.tryAgain'), icon: 'refresh', onclick: load })));
+      render(output, h('div', { class: 'rank-sheet' }, errorText(error), button({ label: t('common.tryAgain'), icon: 'refresh', onclick: () => load() })));
     }
   }
-  if (validate()) load();
+  function refresh() {
+    picks.forEach(sync => sync());
+    syncs.forEach(sync => sync());
+    paintMoney();
+    if (validate()) load();
+    else {
+      ++latest;
+      lastQuery = null;
+      fading?.remove();
+      render(total);
+      render(output);
+    }
+  }
+  function moneyChanged() {
+    if (switching) return;
+    paintMoney();
+    const query = queryFor();
+    if (!lastQuery || query.toString() === lastQuery) return;
+    if (offset) {
+      offset = 0;
+      replaceRoute(path());
+      load();
+    } else load(query);
+  }
+  refresh();
+  const offMode = modeChanged.on(moneyChanged);
+  const offAssets = assetsChanged.on(moneyChanged);
   return {
     update(next) {
       read(next.params);
-      syncs.forEach(sync => sync());
-      if (validate()) load();
+      refresh();
       return true;
     },
-    destroy() { active = false; },
+    destroy() { active = false; offMode(); offAssets(); },
   };
 }

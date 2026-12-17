@@ -26,6 +26,10 @@ preset. A bare hostname implies HTTPS. For example, `/?server=poker.example#/pro
 invites player number 123's friend to that server. In path mode the same
 invitation is `/profile?123&server=https%3A%2F%2Fpoker.example`.
 Hosted mode ignores `server` parameters and always uses the page origin.
+Internal links omit `server` when the build preset already selects the
+active room. If a different room is saved, an explicit preset override stays
+in internal links so navigation does not switch rooms. Share and invitation
+links still include the selected room on configurable clients.
 Use **Room server** in the masthead to change or reset your choice. The URL can
 select a room, but it cannot transfer another room's account key. Changing
 the client site origin also does not migrate keys.
@@ -87,6 +91,14 @@ account or private hand details are included. Regenerate the image after
 artwork changes with `rsvg-convert web/share.svg > web/art/share.png`.
 
 The masthead includes a language menu and a light/dark switch. Profile also
-offers automatic theme selection. **Play money** in the lobby changes the
-catalog and balances, not existing seats. Always check the token and network
-in the seat sheet, especially when following a direct game link.
+offers automatic theme selection. **Play money** is a room preference shared
+by the lobbies, Balances, Profile, and Benchmarks; it does not change existing
+seats. Always check the token and network in the seat sheet, especially when
+following a direct game link.
+
+On Benchmarks, **All assets** includes both real and play results. With Play
+money on, the first configured play asset is the default. An explicit asset
+filter in a link takes precedence, without changing the visitor's room
+preference. Switching Play money clears the asset filter and pagination.
+Applied filters and pages can be bookmarked and restored with Back/Forward;
+defaults are omitted and unsubmitted form edits are not in the URL.
