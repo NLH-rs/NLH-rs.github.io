@@ -87,7 +87,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   const practice = form.querySelector('.practice');
   const search = form.elements.player;
   const last = key => queries.at(-1).get(key);
-  assert.equal(location.search, '?kind=cash&offset=25&server=room.example');
+  assert.equal(location.search, '?kind=cash&offset=25');
   assert.equal(urls.length, 1, 'normalization replaces rather than pushes');
   assert.equal(last('offset'), '25');
   assert.equal(last('asset'), null);
