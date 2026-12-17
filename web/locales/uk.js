@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Сервер кімнати',
+  'server.address': 'Адреса сервера',
+  'server.hint': 'Використовуйте довірене ім’я хоста або HTTPS-адресу. Ключі облікового запису діють лише у своїй кімнаті.',
+  'server.invalid': 'Введіть HTTPS-адресу без шляху, запиту, фрагмента чи імені користувача. Для адрес зворотної петлі можна використовувати HTTP.',
+  'server.connect': 'Підключитися',
+  'server.reset': 'Скинути вибір сервера',
+  'server.current': 'Вибраний сервер',
+  'server.setup': 'Введіть адресу сервера, яку надав господар кімнати.',
+  'server.useDefault': 'Використати типовий сервер',
+  'server.unavailable': 'Не вдалося завантажити кімнату',
+  'server.recovery': 'Перевірте з’єднання та адресу сервера й повторіть спробу.',
   'benchmark.title': 'Таблиця лідерів',
   'benchmark.agent': 'Лише агент',
   'benchmark.agentInfo': 'Враховано лише роздачі, у яких були рішення з використанням ключа агента й не було рішень власника облікового запису. Результати згруповано за гравцями, а не за моделями.',

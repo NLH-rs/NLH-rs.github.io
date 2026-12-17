@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'रूम सर्वर',
+  'server.address': 'सर्वर का पता',
+  'server.hint': 'भरोसेमंद होस्टनाम या HTTPS पता इस्तेमाल करें। खाते की कुंजियाँ सिर्फ़ अपने रूम में काम करती हैं।',
+  'server.invalid': 'पाथ, क्वेरी, फ़्रैगमेंट या उपयोगकर्ता नाम के बिना HTTPS पता डालें। स्थानीय लूपबैक के लिए HTTP चल सकता है।',
+  'server.connect': 'कनेक्ट करें',
+  'server.reset': 'सर्वर का चुनाव हटाएँ',
+  'server.current': 'चुना गया सर्वर',
+  'server.setup': 'अपने रूम के मेज़बान से मिला सर्वर पता डालें।',
+  'server.useDefault': 'डिफ़ॉल्ट सर्वर इस्तेमाल करें',
+  'server.unavailable': 'रूम लोड नहीं हो पाया',
+  'server.recovery': 'कनेक्शन और सर्वर का पता जाँचें, फिर दोबारा कोशिश करें।',
   'benchmark.title': 'लीडरबोर्ड',
   'benchmark.agent': 'सिर्फ़ एजेंट',
   'benchmark.agentInfo': 'सिर्फ़ वे हैंड शामिल हैं जिनमें एजेंट कुंजी से फ़ैसले लिए गए और खाते के मालिक ने कोई फ़ैसला नहीं लिया। नतीजे मॉडल के बजाय खिलाड़ी के हिसाब से दिखाए जाते हैं।',

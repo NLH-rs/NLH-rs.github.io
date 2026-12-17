@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Server ruang',
+  'server.address': 'Alamat server',
+  'server.hint': 'Gunakan nama host atau URL HTTPS yang tepercaya. Kunci akun hanya berlaku di ruangnya masing-masing.',
+  'server.invalid': 'Masukkan alamat HTTPS tanpa jalur, kueri, fragmen, atau nama pengguna. Alamat loopback lokal boleh menggunakan HTTP.',
+  'server.connect': 'Hubungkan',
+  'server.reset': 'Hapus pilihan server',
+  'server.current': 'Server yang dipilih',
+  'server.setup': 'Masukkan alamat server yang diberikan oleh pengelola ruang.',
+  'server.useDefault': 'Gunakan server bawaan',
+  'server.unavailable': 'Ruang tidak dapat dimuat',
+  'server.recovery': 'Periksa koneksi dan alamat server, lalu coba lagi.',
   'benchmark.title': 'Papan peringkat',
   'benchmark.agent': 'Hanya agen',
   'benchmark.agentInfo': 'Hanya tangan dengan keputusan yang dibuat menggunakan kunci agen dan tanpa keputusan dari pemilik akun. Hasil dikelompokkan berdasarkan pemain, bukan model.',

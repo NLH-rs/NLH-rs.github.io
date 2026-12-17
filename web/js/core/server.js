@@ -1,9 +1,10 @@
 import { PUBLIC_CLIENT_URL, SERVER_PRESET, WEB_MODE } from '../../config.js';
-import { selectServer } from './server-url.js';
+import { selectServer, serverOrigin } from './server-url.js';
 
 const SELECTION_KEY = 'nlh.server';
 export const configurable = WEB_MODE !== 'hosted';
 export const hashRouting = WEB_MODE === 'standalone';
+export const defaultServer = configurable ? serverOrigin(SERVER_PRESET) : null;
 
 function savedServer() {
   try {
@@ -11,7 +12,7 @@ function savedServer() {
   } catch { return null; }
 }
 
-export const serverFor = (page) => selectServer({ mode: WEB_MODE, page, saved: savedServer(), preset: SERVER_PRESET });
+export const serverFor = (page) => selectServer({ mode: WEB_MODE, page, saved: savedServer(), preset: defaultServer });
 export const selection = serverFor(globalThis.location);
 // Fixed for the lifetime of this document. A room switch creates a new
 // document, with new session, caches, live connections and in-flight work.

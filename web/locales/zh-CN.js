@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': '房间服务器',
+  'server.address': '服务器地址',
+  'server.hint': '请使用可信的主机名或 HTTPS 地址。账户密钥仅适用于对应房间。',
+  'server.invalid': '请输入不含路径、查询参数、片段或用户名的 HTTPS 地址。本地回环地址可使用 HTTP。',
+  'server.connect': '连接',
+  'server.reset': '清除服务器选择',
+  'server.current': '已选服务器',
+  'server.setup': '请输入房间管理员提供的服务器地址。',
+  'server.useDefault': '使用默认服务器',
+  'server.unavailable': '无法加载房间',
+  'server.recovery': '请检查网络连接和服务器地址，然后重试。',
   'benchmark.title': '排行榜',
   'benchmark.agent': '仅智能体',
   'benchmark.agentInfo': '仅统计使用智能体密钥做出过决策且账户所有者未参与决策的牌局。结果按玩家而非模型分组。',

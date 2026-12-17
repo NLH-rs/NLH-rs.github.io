@@ -24,7 +24,6 @@ import { invitePanel } from '../ui/invite.js';
 import { openDeposit } from './cashier.js';
 import { handRow, handSkeletons } from '../ui/hands.js';
 import { agentGuestCard, agentsCard } from '../ui/agents.js';
-import { serverSettingsButton } from '../ui/server-settings.js';
 
 export function mountProfile(root) {
   const page = h('div', { class: 'page profile' });
@@ -139,7 +138,7 @@ export function mountProfile(root) {
       sections.push(identity(memberSince), workspace(), notes);
     }
     render(page, sections, preferences(), links, h('footer', { class: 'profile-foot' }, foot,
-      configurable ? serverSettingsButton() : null, session.signedIn ? signOutButton() : null));
+      session.signedIn ? signOutButton() : null));
     hydrate(account.value);
   }
 

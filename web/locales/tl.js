@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Server ng silid',
+  'server.address': 'Address ng server',
+  'server.hint': 'Gumamit ng pinagkakatiwalaang hostname o HTTPS URL. Sa kani-kanilang silid lang magagamit ang mga susi ng account.',
+  'server.invalid': 'Magpasok ng HTTPS address na walang path, query, fragment o username. Puwedeng gumamit ng HTTP para sa lokal na loopback.',
+  'server.connect': 'Kumonekta',
+  'server.reset': 'Alisin ang napiling server',
+  'server.current': 'Napiling server',
+  'server.setup': 'Ilagay ang address ng server na ibinigay ng host ng silid.',
+  'server.useDefault': 'Gamitin ang default na server',
+  'server.unavailable': 'Hindi mabuksan ang silid',
+  'server.recovery': 'Suriin ang koneksyon at address ng server, saka subukan ulit.',
   'benchmark.title': 'Talaan ng ranggo',
   'benchmark.agent': 'Agent lang',
   'benchmark.agentInfo': 'Mga hand lang na may desisyong ginawa gamit ang agent key at walang desisyon mula sa may-ari ng account. Nakapangkat ang mga resulta ayon sa manlalaro, hindi sa modelo.',

@@ -1,6 +1,6 @@
 /* Club stationery. The shell owns scrolling, safe areas and the masthead. */
 :is(.tourney-hero, .join-dialog, .cta-card, .tourney-sheet, .ttable,
-    .bal-summary, .bal-list, .welcome, .auth-card, dialog) {
+    .bal-summary, .bal-list, .welcome, .auth-card, .server-card, dialog) {
   background: var(--surface-solid);
   color: var(--text);
   border: 2px solid var(--ink);
@@ -565,11 +565,41 @@
 .auth-head, .auth-return, .auth-scope li, .auth-info { display: flex; align-items: center; gap: 8px; }
 .auth-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .auth-head h1 { font: 800 16px/1.25 var(--headline); text-transform: none; letter-spacing: normal; }
-.server-form { display: grid; gap: 12px; }
+.server-page { align-content: safe center; justify-items: center; }
+.server-card, .server-dialog-body, .server-form {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad);
+}
+.server-card, .server-dialog { --server-pad: clamp(16px, 4vw, 30px); }
+.server-card { width: min(100%, 34rem); padding: var(--server-pad); }
+.server-card-head { display: flex; align-items: center; justify-content: space-between; }
+.server-card-head > .icon {
+  width: 48px; height: 48px; padding: 10px; border: 2px solid var(--ink);
+  border-radius: var(--r-sm); color: var(--ink); background: var(--sun);
+}
+.server-card h1 { font: 900 clamp(25px, 4vw, 38px)/1.12 var(--headline); }
+.server-intro { color: var(--text-2); }
+.server-error-copy { display: grid; gap: 10px; }
+.server-dialog { --dialog-w: 34rem; }
+.server-dialog-body { padding: var(--server-pad); overflow: hidden auto; overscroll-behavior: contain; }
+.server-dialog > header h2 > .icon { flex: none; }
+.server-current {
+  padding: 12px 14px; display: grid; gap: 4px; border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--surface-2);
+}
+.server-current > span { color: var(--text-2); font-size: 13px; font-weight: 650; }
+.server-origin { font: 650 14px/1.4 var(--mono); overflow-wrap: anywhere; }
+.server-form .field:has(> label):has(> .msg) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.server-form .field:has(> label) > .msg { grid-area: auto; text-align: start; }
+.server-form .input { min-width: 0; min-height: var(--h-lg); }
+.server-form .field > label { font-size: 14px; }
 .server-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.server-dialog { padding: var(--pad); }
-.server-dialog h2 { margin-block-end: 12px; }
-.server-boot { padding: 8px var(--pad); }
+.server-reset {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding-block-start: 8px;
+  border-block-start: 1px solid var(--line);
+}
+.server-reset .btn { --btn-px: 8px; }
+.server-reset .server-origin { color: var(--text-2); }
+:is(.server-card, .server-dialog) .btn { white-space: normal; }
 .auth-card > .msg:empty { display: none; }
 .auth-card .join-card { background: var(--surface-2); box-shadow: none; }
 .auth-head .brand-mark { width: 32px; height: 32px; }

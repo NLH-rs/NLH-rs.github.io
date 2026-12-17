@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Serveur de la salle',
+  'server.address': 'Adresse du serveur',
+  'server.hint': 'Utilisez un nom d’hôte ou une URL HTTPS de confiance. Les clés de compte sont propres à chaque salle.',
+  'server.invalid': 'Saisissez une adresse HTTPS sans chemin, requête, fragment ni nom d’utilisateur. HTTP est autorisé pour les adresses de boucle locale.',
+  'server.connect': 'Se connecter',
+  'server.reset': 'Effacer le choix du serveur',
+  'server.current': 'Serveur sélectionné',
+  'server.setup': 'Saisissez l’adresse du serveur fournie par la personne qui héberge votre salle.',
+  'server.useDefault': 'Utiliser le serveur par défaut',
+  'server.unavailable': 'Impossible de charger la salle',
+  'server.recovery': 'Vérifiez votre connexion et l’adresse du serveur, puis réessayez.',
   'benchmark.title': 'Classement',
   'benchmark.agent': 'Agent seul',
   'benchmark.agentInfo': 'Seules les mains comportant des décisions prises avec la clé de l’agent et aucune décision du titulaire du compte sont incluses. Les résultats sont regroupés par joueur, pas par modèle.',

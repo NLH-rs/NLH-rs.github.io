@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Сервер комнаты',
+  'server.address': 'Адрес сервера',
+  'server.hint': 'Используйте доверенное имя хоста или HTTPS-адрес. Ключи аккаунта действуют только в своей комнате.',
+  'server.invalid': 'Укажите HTTPS-адрес без пути, строки запроса, фрагмента и имени пользователя. Для адресов обратной петли допустим HTTP.',
+  'server.connect': 'Подключиться',
+  'server.reset': 'Сбросить выбор сервера',
+  'server.current': 'Выбранный сервер',
+  'server.setup': 'Введите адрес сервера, который предоставил хозяин комнаты.',
+  'server.useDefault': 'Использовать сервер по умолчанию',
+  'server.unavailable': 'Не удалось загрузить комнату',
+  'server.recovery': 'Проверьте подключение и адрес сервера, затем повторите попытку.',
   'benchmark.title': 'Таблица лидеров',
   'benchmark.agent': 'Только агент',
   'benchmark.agentInfo': 'Учитываются только раздачи, в которых были решения с использованием ключа агента и не было решений владельца аккаунта. Результаты сгруппированы по игрокам, а не по моделям.',

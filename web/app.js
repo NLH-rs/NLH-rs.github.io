@@ -16,9 +16,9 @@ import { fail } from './js/ui/components.js';
 import { announceDeposits } from './js/ui/deposit-status.js';
 import { bootSkeleton } from './js/ui/boot.js';
 import { roomName } from './js/ui/brand.js';
-import { paintDock } from './js/ui/dock.js';
+import { languageMenu, paintDock } from './js/ui/dock.js';
 import { siteFooter } from './js/ui/footer.js';
-import { serverSettings, serverSettingsButton } from './js/ui/server-settings.js';
+import { serverConnectionError, serverSetup } from './js/ui/server-settings.js';
 import { icon } from './js/ui/icons.js';
 import { mountAdmin } from './js/screens/admin.js';
 import { mountAuthorize } from './js/screens/authorize.js';
@@ -35,6 +35,7 @@ import { mountTournament } from './js/screens/tournament.js';
 
 /** How long first render waits for room branding before it repaints when the branding arrives. */
 const BRANDING_GRACE_MS = 800;
+const ROOM_CONNECT_TIMEOUT_MS = 12_000;
 
 const SCREENS = {
   admin: mountAdmin,
@@ -83,11 +84,18 @@ function paintChrome() {
   dock.setAttribute('aria-label', t('nav.main'));
 }
 
-function show(route, { navigation = false, scroll = true } = {}) {
-  app.classList.toggle('immersive', IMMERSIVE.has(route.name));
-  app.classList.toggle('focused', FOCUSED.has(route.name));
+function paintLayout(route, { failed = false } = {}) {
+  const immersive = IMMERSIVE.has(route.name);
+  const focused = FOCUSED.has(route.name);
+  app.classList.toggle('immersive', immersive && !failed);
+  app.classList.toggle('focused', focused || (immersive && failed));
   paintDock(dock, route);
   routeMeta(route);
+  return immersive || focused;
+}
+
+function show(route, { navigation = false, scroll = true } = {}) {
+  paintLayout(route);
   if (current?.name === route.name && current.screen.update?.(route) === true) {
     if (navigation && scroll) screenEl.scrollTop = 0;
     return;
@@ -114,44 +122,71 @@ async function start() {
     screenEl.focus();
   });
   paintChrome();
+  delete document.documentElement.dataset.boot;
   if (!API_ORIGIN) {
     const setup = () => {
+      const input = screenEl.querySelector('.server-form input');
+      const draft = input ? { value: input.value, invalid: input.getAttribute('aria-invalid') === 'true' } : undefined;
       paintChrome();
       setMeta({ title: t('server.title'), noindex: true });
-      render(screenEl, h('div', { class: 'page auth-page' },
-        h('section', { class: 'auth-card' },
-          h('h1', null, t('server.title')), serverSettings({ initial: true }))));
+      render(screenEl, serverSetup({ language: languageMenu(), draft }));
+      if (draft) screenEl.querySelector('.locale-control').focus({ preventScroll: true });
     };
     dock.hidden = true;
+    app.classList.add('focused');
     setup();
     localeChanged.on(setup);
     return;
   }
+  let phase = 'loading';
   // The netbar only appears when push is degraded, after a grace period.
   let netTimer = null;
-  live.statusChanged.on((status) => {
+  function netStatus(status) {
     clearTimeout(netTimer);
+    if (phase === 'failed') return;
     if (status === 'live') paintNetbar(status);
     else netTimer = setTimeout(() => paintNetbar(live.status), 2500);
-  });
-  const first = parse();
-  app.classList.toggle('immersive', IMMERSIVE.has(first.name));
-  app.classList.toggle('focused', FOCUSED.has(first.name));
-  paintDock(dock, first);
-  render(screenEl, configurable ? h('div', { class: 'server-boot' }, serverSettingsButton()) : null, bootSkeleton(first));
-  applyRoomDocument();
-  routeMeta(first);
-  // Room branding, the asset catalogue and the account/live feeds all start at
-  // once. The screen waits for the assets (it cannot format money without them)
-  // and, for a short grace period, the branding, never for one after the other.
-  const roomReady = loadRoom();
-  const assetsReady = loadAssets().catch(fail);
-  // Before the first account read, so that read is the baseline and later deposits are announced.
-  followDeposits(account);
-  announceDeposits();
-  startSync();
-  await Promise.all([assetsReady, Promise.race([roomReady, new Promise((resolve) => setTimeout(resolve, BRANDING_GRACE_MS))])]);
-  routeChanged.on((route, info) => show(route, info));
+  }
+  live.statusChanged.on(netStatus);
+
+  function paintRoute(route, info) {
+    if (phase === 'ready') return show(route, info);
+    const failed = phase === 'failed';
+    const dockless = paintLayout(route, { failed });
+    render(screenEl, failed ? serverConnectionError({ retry: () => connect({ retry: true }), dockless }) : bootSkeleton(route));
+    if (info?.navigation) screenEl.focus({ preventScroll: true });
+  }
+
+  async function connect({ retry = false } = {}) {
+    phase = 'loading';
+    paintRoute(parse(), { navigation: retry });
+    if (retry) netStatus(live.status);
+    const controller = configurable ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), ROOM_CONNECT_TIMEOUT_MS) : null;
+    const options = { signal: controller?.signal };
+    // Branding and the catalogue load in parallel, and only the catalogue
+    // gates startup after a short branding grace period.
+    const roomReady = loadRoom(options);
+    try {
+      await Promise.all([
+        loadAssets(options).catch((error) => { if (configurable) throw error; fail(error); }),
+        Promise.race([roomReady, new Promise((resolve) => setTimeout(resolve, BRANDING_GRACE_MS))]),
+      ]);
+    } catch {
+      controller?.abort();
+      phase = 'failed';
+      clearTimeout(netTimer);
+      netbar.hidden = true;
+      paintRoute(parse());
+      return;
+    } finally {
+      clearTimeout(timeout);
+    }
+    phase = 'ready';
+    show(parse());
+  }
+
+  routeChanged.on(paintRoute);
   // A new name or logo: repaint the dock and remount the screen with it.
   roomChanged.on(() => {
     refreshMeta();
@@ -170,12 +205,10 @@ async function start() {
     const scroll = screenEl.scrollTop;
     const focusKey = document.activeElement?.closest?.('[data-focus-key]')?.dataset.focusKey;
     paintChrome();
-    delete dock.dataset.key;
-    paintDock(dock, parse());
     if (!netbar.hidden) paintNetbar(live.status);
     current?.screen.destroy?.();
     current = null;
-    show(parse());
+    paintRoute(parse());
     // The visitor changed the language with a control that has just been rebuilt: keep their place.
     screenEl.scrollTop = scroll;
     if (focusKey) screenEl.querySelector(`[data-focus-key="${focusKey}"]`)?.focus({ preventScroll: true });
@@ -183,7 +216,13 @@ async function start() {
   sessionChanged.on(() => paintDock(dock, parse()));
   modeChanged.on(() => paintDock(dock, parse()));
   account.changed.on(() => paintDock(dock, parse()));
-  show(parse());
+  applyRoomDocument();
+  const ready = connect();
+  // Before the first account read, so that read is the baseline and later deposits are announced.
+  followDeposits(account);
+  announceDeposits();
+  startSync();
+  await ready;
 }
 
 start();

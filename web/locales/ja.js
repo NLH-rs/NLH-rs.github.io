@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'ルームサーバー',
+  'server.address': 'サーバーアドレス',
+  'server.hint': '信頼できるホスト名または HTTPS URL を使ってください。アカウントキーはルームごとに異なります。',
+  'server.invalid': 'パス、クエリ、フラグメント、ユーザー名を含まない HTTPS アドレスを入力してください。ローカルのループバックには HTTP を使えます。',
+  'server.connect': '接続',
+  'server.reset': 'サーバーの選択を解除',
+  'server.current': '選択中のサーバー',
+  'server.setup': 'ルームの運営者から案内されたサーバーアドレスを入力してください。',
+  'server.useDefault': '既定のサーバーを使う',
+  'server.unavailable': 'ルームを読み込めませんでした',
+  'server.recovery': 'ネットワーク接続とサーバーアドレスを確認して、もう一度お試しください。',
   'benchmark.title': 'ランキング',
   'benchmark.agent': 'エージェントのみ',
   'benchmark.agentInfo': 'エージェントキーを使った判断があり、アカウント所有者による判断がないハンドのみが対象です。成績はモデル別ではなく、プレイヤー別に集計されます。',

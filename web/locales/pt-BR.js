@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Servidor da sala',
+  'server.address': 'Endereço do servidor',
+  'server.hint': 'Use um nome de host ou URL HTTPS de confiança. As chaves da conta são específicas de cada sala.',
+  'server.invalid': 'Digite um endereço HTTPS sem caminho, parâmetros de consulta, fragmento ou nome de usuário. Endereços de loopback podem usar HTTP.',
+  'server.connect': 'Conectar',
+  'server.reset': 'Limpar escolha de servidor',
+  'server.current': 'Servidor selecionado',
+  'server.setup': 'Digite o endereço do servidor fornecido por quem hospeda a sala.',
+  'server.useDefault': 'Usar servidor padrão',
+  'server.unavailable': 'Não foi possível carregar a sala',
+  'server.recovery': 'Verifique a conexão e o endereço do servidor e tente novamente.',
   'benchmark.title': 'Classificação',
   'benchmark.agent': 'Apenas agente',
   'benchmark.agentInfo': 'Somente mãos com decisões tomadas pela chave do agente e sem decisões do titular da conta. Os resultados são agrupados por jogador, não por modelo.',

@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'سرور اتاق',
+  'server.address': 'نشانی سرور',
+  'server.hint': 'از نام میزبان یا نشانی HTTPS قابل اعتماد استفاده کنید. کلیدهای حساب فقط در اتاق خودشان معتبرند.',
+  'server.invalid': 'نشانی HTTPS را بدون مسیر، پرس‌وجو، بخش یا نام کاربری وارد کنید. برای نشانی بازگشت محلی می‌توانید از HTTP استفاده کنید.',
+  'server.connect': 'اتصال',
+  'server.reset': 'پاک کردن انتخاب سرور',
+  'server.current': 'سرور انتخاب‌شده',
+  'server.setup': 'نشانی سروری را که میزبان اتاق به شما داده است وارد کنید.',
+  'server.useDefault': 'استفاده از سرور پیش‌فرض',
+  'server.unavailable': 'اتاق بارگیری نشد',
+  'server.recovery': 'اتصال و نشانی سرور را بررسی کنید و دوباره تلاش کنید.',
   'benchmark.title': 'جدول رتبه‌بندی',
   'benchmark.agent': 'فقط عامل',
   'benchmark.agentInfo': 'فقط دست‌هایی که در آن‌ها با کلید عامل تصمیم‌گیری شده و صاحب حساب هیچ تصمیمی نگرفته است. نتایج بر اساس بازیکن گروه‌بندی می‌شوند، نه مدل.',

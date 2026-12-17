@@ -163,10 +163,10 @@ export function applyRoomDocument() {
 export const roomLogo = () => safeAsset(room.logo, true);
 
 /** Loads branding, falling back to the defaults if `/v1/room` is unavailable. */
-export async function loadRoom() {
+export async function loadRoom({ signal } = {}) {
   let next;
   try {
-    next = normalize(await api.get('/v1/room', { auth: false }));
+    next = normalize(await api.get('/v1/room', { auth: false, signal }));
   } catch (error) {
     if (error?.status === 404) next = normalize(DEFAULT_ROOM);
     else return; // Offline or failing: keep the cached look.

@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Oda sunucusu',
+  'server.address': 'Sunucu adresi',
+  'server.hint': 'Güvendiğiniz bir ana makine adı veya HTTPS adresi kullanın. Hesap anahtarları odaya özeldir.',
+  'server.invalid': 'Yol, sorgu, parça veya kullanıcı adı içermeyen bir HTTPS adresi girin. Yerel geri döngü adreslerinde HTTP kullanılabilir.',
+  'server.connect': 'Bağlan',
+  'server.reset': 'Sunucu seçimini temizle',
+  'server.current': 'Seçili sunucu',
+  'server.setup': 'Oda sahibinin verdiği sunucu adresini girin.',
+  'server.useDefault': 'Varsayılan sunucuyu kullan',
+  'server.unavailable': 'Oda yüklenemedi',
+  'server.recovery': 'Bağlantınızı ve sunucu adresini kontrol edip yeniden deneyin.',
   'benchmark.title': 'Liderlik tablosu',
   'benchmark.agent': 'Yalnızca ajan',
   'benchmark.agentInfo': 'Yalnızca ajan anahtarıyla karar alınan ve hesap sahibinin karar almadığı eller dahildir. Sonuçlar modele göre değil, oyuncuya göre gruplandırılır.',

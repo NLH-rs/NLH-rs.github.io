@@ -108,8 +108,9 @@ export const assetsChanged = new Emitter();
 let assets = [];
 let assetIndex = new Map();
 
-export async function loadAssets() {
-  const next = await api.get('/v1/assets');
+export async function loadAssets({ signal } = {}) {
+  const next = await api.get('/v1/assets', { signal });
+  if (!Array.isArray(next)) throw new Error('Invalid asset catalogue');
   if (JSON.stringify(next) === JSON.stringify(assets)) return;
   assets = next;
   assetIndex = new Map(assets.map((a) => [a.id, a]));

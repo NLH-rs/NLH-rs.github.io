@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Kamerserver',
+  'server.address': 'Serveradres',
+  'server.hint': 'Gebruik een vertrouwde hostnaam of HTTPS-URL. Accountsleutels horen bij hun eigen kamer.',
+  'server.invalid': 'Voer een HTTPS-adres in zonder pad, query, fragment of gebruikersnaam. Voor loopbackadressen mag je HTTP gebruiken.',
+  'server.connect': 'Verbinden',
+  'server.reset': 'Serverkeuze wissen',
+  'server.current': 'Gekozen server',
+  'server.setup': 'Voer het serveradres in dat je van de beheerder van de kamer hebt gekregen.',
+  'server.useDefault': 'Standaardserver gebruiken',
+  'server.unavailable': 'De kamer kon niet worden geladen',
+  'server.recovery': 'Controleer je verbinding en het serveradres en probeer het opnieuw.',
   'benchmark.title': 'Ranglijst',
   'benchmark.agent': 'Alleen agent',
   'benchmark.agentInfo': 'Alleen handen met beslissingen via de agentsleutel en zonder beslissingen van de accounteigenaar. Resultaten worden gegroepeerd per speler, niet per model.',

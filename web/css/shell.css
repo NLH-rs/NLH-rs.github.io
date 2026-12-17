@@ -51,6 +51,8 @@
 .utilities { margin-inline-start: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .theme-control { position: relative; }
 .theme-control::before { content: ""; position: absolute; inset-inline-start: 0; height: 20px; border-inline-start: 1px solid var(--line); }
+.utilities .server-control { --btn-px: 9px; border-inline-start-color: var(--line); border-radius: 6px; }
+.server-control .btn-label { font-size: 13px; }
 .theme-control, .locale-control { justify-content: center; height: 44px; border-radius: 6px; min-width: 44px; }
 .locale-control { position: relative; gap: 3px; padding-inline: 7px; font: 800 14px var(--mono); }
 .locale-control svg.icon { width: 14px; rotate: 90deg; }
@@ -99,6 +101,13 @@ dialog, .language-menu {
 @media (max-width: 380px) {
   .tab-profile > span:not(.avatar) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .tab-profile { min-width: 44px; }
+}
+@media (max-width: 520px), (min-width: 821px) and (max-width: 1100px), (max-height: 480px) and (max-width: 800px) {
+  .utilities .server-control { width: var(--h); padding: 0; flex: none; }
+  .server-control > .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 340px) and (max-height: 480px) {
+  .masthead:has(.server-control) .wordmark { display: none; }
 }
 @media (max-height: 480px) {
   .masthead { min-height: 54px; gap: 4px; }

@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': '룸 서버',
+  'server.address': '서버 주소',
+  'server.hint': '신뢰할 수 있는 호스트 이름이나 HTTPS URL을 사용하세요. 계정 키는 해당 룸에서만 사용할 수 있습니다.',
+  'server.invalid': '경로, 쿼리, 프래그먼트 또는 사용자 이름이 없는 HTTPS 주소를 입력하세요. 로컬 루프백 주소는 HTTP를 사용할 수 있습니다.',
+  'server.connect': '연결',
+  'server.reset': '서버 선택 지우기',
+  'server.current': '선택한 서버',
+  'server.setup': '룸 운영자가 알려 준 서버 주소를 입력하세요.',
+  'server.useDefault': '기본 서버 사용',
+  'server.unavailable': '룸을 불러올 수 없습니다',
+  'server.recovery': '연결 상태와 서버 주소를 확인한 뒤 다시 시도하세요.',
   'benchmark.title': '순위표',
   'benchmark.agent': '에이전트만',
   'benchmark.agentInfo': '에이전트 키를 사용한 결정이 있고 계정 소유자의 결정은 없는 핸드만 포함합니다. 결과는 모델별이 아닌 플레이어별로 집계합니다.',

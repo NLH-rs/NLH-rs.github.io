@@ -28,7 +28,7 @@ export function setToken(value) {
 
 export const hasToken = () => token !== null;
 
-async function request(method, path, { body, auth = true, bearer, headers: extra } = {}) {
+async function request(method, path, { body, auth = true, bearer, headers: extra, signal } = {}) {
   const headers = { ...extra };
   const credential = bearer ?? (auth ? token : null);
   if (credential) headers.authorization = `Bearer ${credential}`;
@@ -43,6 +43,7 @@ async function request(method, path, { body, auth = true, bearer, headers: extra
       cache: 'no-store',
       credentials: 'omit',
       redirect: 'error',
+      signal,
     });
   } catch {
     throw new ApiError(0, 'network', t('error.network'));

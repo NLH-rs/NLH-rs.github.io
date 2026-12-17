@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'روم سرور',
+  'server.address': 'سرور کا پتہ',
+  'server.hint': 'قابلِ اعتماد میزبان کا نام یا HTTPS پتہ استعمال کریں۔ اکاؤنٹ کی کلیدیں صرف اپنے روم میں کام کرتی ہیں۔',
+  'server.invalid': 'راستے، استفسار، فریگمنٹ یا صارف نام کے بغیر HTTPS پتہ درج کریں۔ مقامی لوپ بیک کے لیے HTTP استعمال ہو سکتا ہے۔',
+  'server.connect': 'جوڑیں',
+  'server.reset': 'سرور کا انتخاب مٹائیں',
+  'server.current': 'منتخب سرور',
+  'server.setup': 'اپنے روم کے میزبان کا دیا ہوا سرور کا پتہ درج کریں۔',
+  'server.useDefault': 'طے شدہ سرور استعمال کریں',
+  'server.unavailable': 'روم لوڈ نہیں ہو سکا',
+  'server.recovery': 'اپنا کنکشن اور سرور کا پتہ چیک کریں، پھر دوبارہ کوشش کریں۔',
   'benchmark.title': 'لیڈر بورڈ',
   'benchmark.agent': 'صرف ایجنٹ',
   'benchmark.agentInfo': 'صرف وہ ہینڈز شامل ہیں جن میں ایجنٹ کی کلید استعمال کر کے فیصلے کیے گئے اور اکاؤنٹ کے مالک نے کوئی فیصلہ نہیں کیا۔ نتائج ماڈل کے بجائے کھلاڑی کے لحاظ سے دکھائے جاتے ہیں۔',

@@ -2,14 +2,16 @@ import { h, render } from '../core/dom.js';
 import { locale, t } from '../core/i18n.js';
 import { setPref } from '../core/prefs.js';
 import { roomLogo } from '../core/room.js';
+import { configurable } from '../core/server.js';
 import { session } from '../core/session.js';
 import { account } from '../core/store.js';
 import { avatar } from './components.js';
 import { languagePicker } from './language.js';
 import { brandMark, roomName } from './brand.js';
 import { icon } from './icons.js';
+import { serverSettingsButton } from './server-settings.js';
 
-function languageMenu() {
+export function languageMenu() {
   const picker = languagePicker();
   const menu = h('div', { id: 'languages', popover: 'auto', class: 'language-menu',
     ontoggle: () => {
@@ -24,6 +26,16 @@ function languageMenu() {
     locale().split('-')[0].toUpperCase(), icon('chevron')), menu];
 }
 
+function utilities() {
+  return h('div', { class: 'utilities' }, languageMenu(),
+    h('button', {
+      class: 'theme-control', type: 'button', title: t('pref.theme'),
+      onclick: () => setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
+    }, h('span', null, icon('moon'), h('span', { class: 'sr-only' }, t('pref.theme.dark'))),
+    h('span', null, icon('sun'), h('span', { class: 'sr-only' }, t('pref.theme.light')))),
+    configurable ? serverSettingsButton({ compact: true }) : null);
+}
+
 export function paintDock(dock, route) {
   const active = route.section ?? (route.name === 'tournament' ? 'tournaments' : route.name);
   const games = account.value?.me?.games;
@@ -32,7 +44,8 @@ export function paintDock(dock, route) {
     tournaments: games?.tournaments?.length,
     cashier: account.value?.withdrawals?.filter(w => ['pending', 'signed', 'broadcast'].includes(w.status)).length,
   };
-  const key = JSON.stringify([active, badges, roomName(), roomLogo(), session.id, session.name, locale()]);
+  const lang = locale();
+  const key = JSON.stringify([active, badges, roomName(), roomLogo(), session.id, session.name, lang]);
   if (key === dock.dataset.key) return;
   dock.dataset.key = key;
   const focus = [...dock.querySelectorAll('a,button')].indexOf(document.activeElement);
@@ -46,16 +59,25 @@ export function paintDock(dock, route) {
     h('span', null, label),
     badges[name] ? h('b', { 'aria-label': t('nav.active', { count: badges[name] }) }, badges[name]) : null);
   }
-  render(dock, h('div', { class: 'masthead' },
-    h('a', { class: 'wordmark', href: '/', 'aria-label': t('nav.lobby', { room: roomName() }) },
-      brandMark(), h('strong', null, roomName())),
-    h('div', { class: 'sections' }, link('cash', 'cash'), link('tournaments', 'trophy'), link('benchmarks', 'leaderboard')),
-    h('div', { class: 'utilities' }, languageMenu(),
-      h('button', {
-        class: 'theme-control', type: 'button', title: t('pref.theme'),
-        onclick: () => setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
-      }, h('span', null, icon('moon'), h('span', { class: 'sr-only' }, t('pref.theme.dark'))),
-      h('span', null, icon('sun'), h('span', { class: 'sr-only' }, t('pref.theme.light'))))),
-    link('cashier', 'cashier'), link('profile', 'profile')));
-  if (focus >= 0) dock.querySelectorAll('a,button')[focus]?.focus({ preventScroll: true });
+  const mark = h('a', { class: 'wordmark', href: '/', 'aria-label': t('nav.lobby', { room: roomName() }) },
+    brandMark(), h('strong', null, roomName()));
+  const sections = h('div', { class: 'sections' }, link('cash', 'cash'), link('tournaments', 'trophy'), link('benchmarks', 'leaderboard'));
+  const cashier = link('cashier', 'cashier');
+  const profile = link('profile', 'profile');
+  const masthead = dock.firstElementChild;
+  if (!masthead || masthead.classList.contains('boot-dock')) {
+    render(dock, h('div', { class: 'masthead' }, mark, sections, utilities(), cashier, profile));
+  } else {
+    // Room branding, account updates and navigation must not replace the
+    // utilities while their button or a popover has focus.
+    const [oldMark, oldSections, oldUtilities, oldCashier, oldProfile] = masthead.children;
+    oldMark.replaceWith(mark);
+    oldSections.replaceWith(sections);
+    if (dock.dataset.lang !== lang) oldUtilities.replaceWith(utilities());
+    oldCashier.replaceWith(cashier);
+    oldProfile.replaceWith(profile);
+  }
+  dock.dataset.lang = lang;
+  const nextFocus = focus >= 0 ? dock.querySelectorAll('a,button')[focus] : null;
+  if (nextFocus && nextFocus !== document.activeElement) nextFocus.focus({ preventScroll: true });
 }

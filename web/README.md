@@ -26,7 +26,7 @@ preset. A bare hostname implies HTTPS. For example, `/?server=poker.example#/pro
 invites player number 123's friend to that server. In path mode the same
 invitation is `/profile?123&server=https%3A%2F%2Fpoker.example`.
 Hosted mode ignores `server` parameters and always uses the page origin.
-Use **Room server** in Profile to change or reset your choice. The URL can
+Use **Room server** in the masthead to change or reset your choice. The URL can
 select a room, but it cannot transfer another room's account key. Changing
 the client site origin also does not migrate keys.
 

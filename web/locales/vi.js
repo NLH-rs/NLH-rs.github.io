@@ -4,12 +4,17 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'server.title': 'Room server', // TODO
-  'server.address': 'Server URL', // TODO
-  'server.hint': 'Use an HTTPS origin you trust. Account keys are specific to each server.', // TODO
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.', // TODO
-  'server.connect': 'Connect', // TODO
-  'server.reset': 'Reset server', // TODO
+  'server.title': 'Máy chủ phòng',
+  'server.address': 'Địa chỉ máy chủ',
+  'server.hint': 'Dùng tên máy chủ hoặc URL HTTPS đáng tin cậy. Khóa tài khoản chỉ dùng được trong phòng tương ứng.',
+  'server.invalid': 'Nhập địa chỉ HTTPS không có đường dẫn, truy vấn, đoạn neo hoặc tên người dùng. Địa chỉ loopback cục bộ có thể dùng HTTP.',
+  'server.connect': 'Kết nối',
+  'server.reset': 'Xóa lựa chọn máy chủ',
+  'server.current': 'Máy chủ đã chọn',
+  'server.setup': 'Nhập địa chỉ máy chủ do người quản lý phòng cung cấp.',
+  'server.useDefault': 'Dùng máy chủ mặc định',
+  'server.unavailable': 'Không tải được phòng',
+  'server.recovery': 'Kiểm tra kết nối và địa chỉ máy chủ, rồi thử lại.',
   'benchmark.title': 'Bảng xếp hạng',
   'benchmark.agent': 'Chỉ agent',
   'benchmark.agentInfo': 'Chỉ tính các ván có quyết định được đưa ra bằng khóa của agent và không có quyết định nào của chủ tài khoản. Kết quả được nhóm theo người chơi, không phải theo mô hình.',
