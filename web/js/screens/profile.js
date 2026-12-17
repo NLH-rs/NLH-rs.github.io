@@ -4,7 +4,7 @@ import * as api from '../core/api.js';
 import { h, render } from '../core/dom.js';
 import { isOnchain } from '../core/format.js';
 import { locale, t } from '../core/i18n.js';
-import { playMoney, setPlayMoney, hasPlay } from '../core/mode.js';
+import { canSwitchMoneyMode, playMoney, setPlayMoney } from '../core/mode.js';
 import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { allNotes, notesChanged } from '../core/players.js';
 import { href } from '../core/router.js';
@@ -41,7 +41,7 @@ export function mountProfile(root) {
   let memberSince = null;
 
   function practice() {
-    return hasPlay() ? toggle({ label: t('network.play'), checked: playMoney(), onChange(value) {
+    return canSwitchMoneyMode() ? toggle({ label: t('network.play'), checked: playMoney(), onChange(value) {
       setPlayMoney(value);
       syncMode();
     } }) : null;

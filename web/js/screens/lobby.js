@@ -4,7 +4,7 @@ import { h, keyed, ltr, render } from '../core/dom.js';
 import { assetLabel, fmtInt, fmtNumber, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
-import { hasPlay, inMode, modeChanged, playMoney, setPlayMoney } from '../core/mode.js';
+import { canSwitchMoneyMode, inMode, modeChanged, playMoney, setPlayMoney } from '../core/mode.js';
 import { go, href } from '../core/router.js';
 import { account, allAssets, assetById, assetsChanged, loadAssets, lobbyFeed } from '../core/store.js';
 import { roomTagline } from '../ui/brand.js';
@@ -241,7 +241,7 @@ export function mountLobby(root, route) {
     });
     const sort = sortPicker(filter, paint);
     const type = formatPicker(section, filter, paint);
-    const mode = hasPlay() ? h('button', {
+    const mode = canSwitchMoneyMode() ? h('button', {
       type: 'button', class: 'practice', 'aria-pressed': String(playMoney()),
       // The change is announced by `modeChanged`; nothing is rebuilt here, so focus stays put.
       onclick() { setPlayMoney(!playMoney()); },
@@ -342,7 +342,7 @@ export function mountLobby(root, route) {
     modeTag.textContent = play ? t('network.play') : '';
     tools.querySelector('.practice')?.setAttribute('aria-pressed', String(play));
   }
-  let hadPlay = hasPlay();
+  let canSwitch = canSwitchMoneyMode();
   // The visitor switched mode: show the other mode's games from the cached
   // catalog at once, keep its running games listed, and refetch quietly.
   function switchMode() {
@@ -362,8 +362,11 @@ export function mountLobby(root, route) {
   const offAccount = account.changed.on(paintMine);
   const offMode = modeChanged.on(switchMode);
   const offAssets = assetsChanged.on(() => {
-    // The play currency may appear (or go) after the first paint: the toggle follows.
-    if (hasPlay() !== hadPlay) { hadPlay = hasPlay(); paintTools(); paintMode(); }
+    if (canSwitchMoneyMode() !== canSwitch) {
+      canSwitch = canSwitchMoneyMode();
+      paintTools();
+      paintMode();
+    }
     paintMine();
     paint();
   });

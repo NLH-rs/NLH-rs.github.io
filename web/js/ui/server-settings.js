@@ -74,9 +74,7 @@ export function serverConnectionError({ retry, dockless }) {
 
 export function serverSettingsButton({ compact = false } = {}) {
   const label = t('server.title');
-  return button({ label, icon: 'server', variant: compact ? 'ghost' : 'secondary',
-    class: compact ? 'server-control' : '', collapse: false, 'aria-haspopup': 'dialog',
-    'data-tip': compact ? label : null, 'data-tip-when': compact ? 'collapsed' : null, onclick(event) {
+  function onclick(event) {
     const opener = event.currentTarget;
     const dialog = h('dialog', { class: 'server-dialog', 'aria-labelledby': 'server-dialog-title' },
       h('header', null,
@@ -89,5 +87,9 @@ export function serverSettingsButton({ compact = false } = {}) {
     }, { once: true });
     document.body.append(dialog);
     dialog.showModal();
-  } });
+  }
+  return compact
+    ? h('button', { type: 'button', class: 'utility-control server-control', 'aria-label': label,
+      title: label, 'aria-haspopup': 'dialog', onclick }, icon('server'))
+    : button({ label, icon: 'server', collapse: false, 'aria-haspopup': 'dialog', onclick });
 }

@@ -101,6 +101,12 @@ test('room recovery retries a stalled deep link and settings survive readiness a
   go('/profile');
   assert.equal(screen.textContent, 'profile loading');
   const opener = dock.querySelector('.server-control');
+  assert.deepEqual(dock.querySelector('.utilities').querySelectorAll('.utility-control').map(el => el.tag), ['button', 'button', 'button']);
+  assert.equal(opener.getAttribute('aria-label'), 'Room server');
+  assert.equal(opener.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(opener.textContent, '');
+  assert.deepEqual(opener.children.map(el => el.tag), ['svg']);
+  assert.ok(!opener.classList.contains('btn'));
   opener.focus();
   opener.click();
   const dialog = body.querySelector('dialog');

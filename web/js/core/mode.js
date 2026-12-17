@@ -1,7 +1,7 @@
 // A room preference, not a permission. Seats and history remain accessible
 // through direct links even if the player switches lobbies mid-hand.
 import { Emitter } from './emitter.js';
-import { room } from './room.js';
+import { room, roomChanged } from './room.js';
 import { session, sessionChanged } from './session.js';
 import { roomKey } from './server.js';
 import { allAssets, assetById, assetsChanged } from './store.js';
@@ -10,12 +10,16 @@ import { allAssets, assetById, assetsChanged } from './store.js';
 export const modeChanged = new Emitter();
 const choices = new Map();
 const key = () => roomKey(`playMoney.${session.id ?? 'guest'}`);
-let available = false;
+let playAvailable = false;
+let realAvailable = false;
 assetsChanged.on(() => {
-  available = allAssets().some((asset) => asset.kind === 'play');
+  const assets = allAssets();
+  playAvailable = assets.some((asset) => asset.kind === 'play');
+  realAvailable = assets.some((asset) => asset.kind !== 'play');
   announce();
 });
-export const hasPlay = () => available;
+export const hasPlay = () => playAvailable;
+export const canSwitchMoneyMode = () => playAvailable && realAvailable;
 
 function selected(id = key()) {
   if (!choices.has(id)) {
@@ -28,7 +32,8 @@ function selected(id = key()) {
   return choices.get(id);
 }
 
-export const playMoney = () => hasPlay() && (selected() ?? room.play_money_default);
+// An old choice must not hide the only kind of game this room offers.
+export const playMoney = () => playAvailable && (!realAvailable || (selected() ?? room.play_money_default));
 
 // Every way the effective mode can change (the toggle, a sign-in with another
 // saved choice, the play currency appearing) is announced once, as a change.
@@ -39,6 +44,8 @@ function announce() {
   announced = now;
   modeChanged.emit(now);
 }
+
+roomChanged.on(announce);
 
 sessionChanged.on((event) => {
   if (event?.registered) {
@@ -54,6 +61,7 @@ export function inMode(id) {
 }
 
 export function setPlayMoney(enabled) {
+  if (!canSwitchMoneyMode()) return;
   const id = key();
   choices.set(id, enabled);
   try {

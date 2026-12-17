@@ -8,7 +8,7 @@ import { walletHint } from '../core/deposit-wallet.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, baseAmount, compareText, fmtInt, fmtWhen, isOnchain, networkLabel, networkName, networkOf, PLAY_NETWORK, shorten, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { hasMessage, t } from '../core/i18n.js';
-import { hasPlay, inMode, playMoney, setPlayMoney } from '../core/mode.js';
+import { canSwitchMoneyMode, inMode, playMoney, setPlayMoney } from '../core/mode.js';
 import { payoutChange, validDestination } from '../core/payout.js';
 import { go, href, routeChanged } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
@@ -125,7 +125,7 @@ function balancesToolsSkeleton() {
   const multiNetwork = !assets.length || networksOf(assets.filter((a) => inMode(a.id))).length > 1;
   return h('div', { class: 'bal-tools' }, sk('btn', 'bt-search'),
     h('div', { class: 'bt-nets' }, multiNetwork && h('div', { class: 'chips' }, sk('pill'), sk('pill'), sk('pill'))),
-    (!assets.length || hasPlay()) && sk('btn', 'bt-mode'), sk('btn', 'bt-toggle'));
+    (!assets.length || canSwitchMoneyMode()) && sk('btn', 'bt-mode'), sk('btn', 'bt-toggle'));
 }
 
 function depositSkeleton(wanted, needed = 0, modal = false) {
@@ -283,7 +283,7 @@ function paintBalances(body) {
         list.setItems(rows());
       },
     }) : null);
-    mode.hidden = !hasPlay();
+    mode.hidden = !canSwitchMoneyMode();
     mode.setAttribute('aria-pressed', String(playMoney()));
   }
 

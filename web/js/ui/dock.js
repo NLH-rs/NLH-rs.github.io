@@ -21,7 +21,7 @@ export function languageMenu() {
   picker.addEventListener('click', event => {
     if (event.target.closest('button')) menu.hidePopover();
   });
-  return [h('button', { type: 'button', class: 'locale-control', popovertarget: menu.id,
+  return [h('button', { type: 'button', class: 'utility-control locale-control', popovertarget: menu.id,
     'aria-label': t('pref.language'), title: t('pref.language') },
     locale().split('-')[0].toUpperCase(), icon('chevron')), menu];
 }
@@ -29,7 +29,7 @@ export function languageMenu() {
 function utilities() {
   return h('div', { class: 'utilities' }, languageMenu(),
     h('button', {
-      class: 'theme-control', type: 'button', title: t('pref.theme'),
+      class: 'utility-control theme-control', type: 'button', title: t('pref.theme'),
       onclick: () => setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
     }, h('span', null, icon('moon'), h('span', { class: 'sr-only' }, t('pref.theme.dark'))),
     h('span', null, icon('sun'), h('span', { class: 'sr-only' }, t('pref.theme.light')))),

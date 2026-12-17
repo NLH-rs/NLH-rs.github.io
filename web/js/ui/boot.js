@@ -2,17 +2,32 @@
 // tracks as the mounted screens. Do not start any account or game feeds.
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
+import { invitedBy } from '../core/invitations.js';
+import { room } from '../core/room.js';
 import { session } from '../core/session.js';
 import { cashierSkeleton } from '../screens/cashier.js';
 import { tileSkeleton } from '../screens/lobby.js';
 import { loadingPlayer } from '../screens/player.js';
 import { tournamentSkeleton } from '../screens/tournament.js';
-import { roomTagline } from './brand.js';
+import { roomName, roomTagline } from './brand.js';
 import { sk, skRow, stageSkeleton } from './components.js';
 
 const block = (name, ...children) => h('div', { class: name }, children);
 const tabs = (n = 3) => block('sk-tabs', Array.from({ length: n }, () => sk('line')));
 const join = () => block('card', skRow('circle', ['xl w-70', 'w-80']), sk('line'), sk('btn'), sk('btn', 'lg'), sk('line', 'w-50'));
+
+function welcomeSkeleton() {
+  // Reuse the welcome and join grids. Inert copy reserves the localized line
+  // breaks and optional description without announcing them as real content.
+  return h('section', { class: 'welcome sk-welcome', 'aria-hidden': 'true' },
+    block('welcome-art', sk('circle', 'brand-mark'),
+      h('h1', { class: 'sk' }, t('profile.welcome', { room: roomName() })),
+      room.description ? h('p', { class: 'sk' }, room.description) : null),
+    block('join', block('join-form',
+      invitedBy ? sk('btn') : null,
+      block('field', block('join-caption', sk('line', 'w-30'), sk('circle')), sk('btn', 'lg')),
+      sk('btn'), sk('btn'))));
+}
 
 export function bootSkeleton(route) {
   const wrap = (name, ...children) => h('div', { class: name, 'aria-busy': 'true', 'aria-label': t(route.name === 'lobby' ? 'boot.lobby' : 'common.loading'), role: 'status' }, children);
@@ -36,7 +51,7 @@ export function bootSkeleton(route) {
       return wrap('page player-page', loadingPlayer(route.id === session.id));
     case 'profile':
       return wrap('page profile', session.signedIn && block('card identity', sk('circle', 'xl'), skRow(), sk('btn')),
-        session.signedIn ? block('card workspace', skRow(), sk('box'), sk('btn')) : block('welcome', skRow(), join()),
+        session.signedIn ? block('card workspace', skRow(), sk('box'), sk('btn')) : welcomeSkeleton(),
         block('profile-columns', block('card', skRow()), block('card', skRow())));
     case 'hand':
       return wrap('replay-screen loading',
