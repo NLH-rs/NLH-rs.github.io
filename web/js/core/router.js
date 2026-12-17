@@ -131,14 +131,8 @@ let lastURL = globalThis.location?.href;
 
 /** Normalize equivalent screen state without navigation or disturbing a room override. */
 export function replaceRoute(path) {
-  const target = new URL(location.href);
-  if (hashRouting) target.hash = path;
-  else {
-    const next = new URL(path, target);
-    const server = configurable ? target.search.slice(1).split('&').filter(serverPart) : [];
-    target.pathname = next.pathname;
-    target.search = [next.search.slice(1), ...server].filter(Boolean).join('&');
-  }
+  const target = internalRoute(location.href, path);
+  if (!hashRouting) target.hash = location.hash;
   if (target.href === location.href) return;
   history.replaceState(history.state, '', target.pathname + target.search + target.hash);
   lastURL = target.href;

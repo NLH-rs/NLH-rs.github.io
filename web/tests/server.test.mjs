@@ -101,6 +101,23 @@ test('standalone links drop only redundant preset selection; share links still p
   }
 });
 
+test('canonicalizing a route removes only a redundant preset room parameter', () => {
+  globalThis.history = { replaceState: (_, __, path) => { page.href = new URL(path, page).href; } };
+  const old = page.href;
+  try {
+    router.replaceRoute('/benchmarks?order=asc');
+    assert.equal(page.searchParams.get('server'), B, 'a saved different room requires the override');
+    storage.delete('nlh.server');
+    router.replaceRoute('/benchmarks?order=asc');
+    assert.equal(page.search, '', 'the preset restores the room without address parameters');
+    assert.equal(page.hash, '#/benchmarks?order=asc');
+  } finally {
+    storage.set('nlh.server', A);
+    page.href = old;
+    delete globalThis.history;
+  }
+});
+
 test('URL-selected room has only its own session, branding and invitation storage', async (t) => {
   assert.equal(server.API_ORIGIN, B);
   assert.equal(room.name, 'Room B');
