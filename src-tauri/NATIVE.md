@@ -72,8 +72,9 @@ origins. An offline bundle does not provide offline play.
 Push a `vX.Y.Z` tag in **NLH-rs/NLH-rs.github.io** to build and publish the
 native clients after client CI passes. The tag, `web/VERSION`, and the
 native Cargo package version must agree. The workflow uses that version
-as a Tauri config override. If a platform fails, rerun failed jobs before
-publishing. For a manual build, set `source_tag` to an existing client tag
+as a Tauri config override. If a platform fails, successful builds can
+still be published; rerun the failed jobs to fill in missing downloads.
+For a manual build, set `source_tag` to an existing client tag
 and `platforms` to a comma-separated list, or leave `source_tag` blank to
 build from the selected branch. Manual runs produce only Actions artifacts.
 

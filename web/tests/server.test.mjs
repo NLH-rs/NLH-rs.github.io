@@ -46,7 +46,9 @@ test('server URL validates origins and allows only loopback over HTTP', () => {
   assert.equal(serverOrigin(' https://EXAMPLE.test:443/ '), 'https://example.test');
   assert.equal(serverOrigin('http://localhost:8888'), 'http://localhost:8888');
   assert.equal(serverOrigin('http://[::1]:8888'), 'http://[::1]:8888');
-  for (const value of ['', 'room.test', '//room.test', 'https://room.test//', 'https://room.test/deck', 'https://room.test?',
+  assert.equal(serverOrigin('room.test'), 'https://room.test');
+  assert.equal(serverOrigin('room.test:8443'), 'https://room.test:8443');
+  for (const value of ['', 'room.test/deck', 'user@room.test', '//room.test', 'https://room.test//', 'https://room.test/deck', 'https://room.test?',
     'https://room.test#', 'https://room.test@other.test', 'https://@room.test', 'https:\\\\room.test',
     'https://a;b.test', 'http://192.168.1.1', 'http://localhost.evil.test', 'file:///etc/hosts']) {
     assert.equal(serverOrigin(value), null, value);
@@ -58,6 +60,7 @@ test('standalone precedence: URL, saved origin, build preset, unconfigured', () 
     mode, saved, preset, page: new URL(`https://play.example/${query}`),
   });
   assert.deepEqual(choice('?server=https://room-b.example', A, A), { origin: B, invalid: false });
+  assert.deepEqual(choice('?server=room-b.example', A, A), { origin: B, invalid: false });
   assert.deepEqual(choice('', A, B), { origin: A, invalid: false });
   assert.deepEqual(choice('', 'bad', B), { origin: B, invalid: false });
   assert.deepEqual(choice('#/profile?server=https://room-b.example'), { origin: null, invalid: false });

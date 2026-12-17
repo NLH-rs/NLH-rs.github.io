@@ -1,7 +1,11 @@
 /** An API origin, not a URL with credentials, a path or a query. HTTP is
  * allowed for local development, subject to the browser/WebView's policy. */
 export function serverOrigin(value) {
-  const input = typeof value === 'string' ? value.trim() : '';
+  let input = typeof value === 'string' ? value.trim() : '';
+  // Hostnames are an HTTPS shorthand, never an implicit HTTP downgrade.
+  if (/^(?:localhost|[a-z0-9.-]+\.[a-z0-9-]+|\[[0-9a-f:.]+\])(?::\d+)?\/?$/i.test(input)) {
+    input = `https://${input}`;
+  }
   if (!/^https?:\/\/[^/?#\\@\s]+\/?$/i.test(input)) return null;
   try {
     const url = new URL(input);

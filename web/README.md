@@ -22,7 +22,7 @@ Never reuse a published asset path.
 
 Standalone and path deployments select a room from the outer `?server=`
 parameter, then a saved choice, then the optional `NLH_SERVER_URL` build
-preset. For example, `/?server=https%3A%2F%2Fpoker.example#/profile?123`
+preset. A bare hostname implies HTTPS. For example, `/?server=poker.example#/profile?123`
 invites player number 123's friend to that server. In path mode the same
 invitation is `/profile?123&server=https%3A%2F%2Fpoker.example`.
 Hosted mode ignores `server` parameters and always uses the page origin.
