@@ -1,0 +1,68 @@
+// Assemble a static site with a versioned module graph. Old tabs can still
+// request their original language packs during a rolling site update.
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { PUBLIC_CLIENT_URL } from './config.js';
+import { serverOrigin } from './js/core/server-url.js';
+
+process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+const version = readFileSync('VERSION', 'utf8').trim();
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric club version (major.minor.patch)');
+const base = `club-${version}`;
+const out = `dist/${base}`;
+const mode = process.argv.includes('--native') ? 'standalone' : (process.env.NLH_WEB_MODE ?? 'standalone');
+if (!['standalone', 'hosted', 'path'].includes(mode)) throw new Error('NLH_WEB_MODE must be standalone, hosted, or path');
+const preset = serverOrigin(process.env.NLH_SERVER_URL);
+if (process.env.NLH_SERVER_URL && !preset) throw new Error('NLH_SERVER_URL must be an HTTPS origin (HTTP is allowed for loopback)');
+if (preset && mode === 'hosted') throw new Error('Hosted mode always uses the same origin; omit NLH_SERVER_URL');
+const publicURL = new URL(process.env.NLH_WEB_ORIGIN || PUBLIC_CLIENT_URL);
+if (!/^https?:$/.test(publicURL.protocol) || publicURL.username || publicURL.password || publicURL.search || publicURL.hash) {
+  throw new Error('NLH_WEB_ORIGIN must be an HTTP(S) site URL without credentials, query, or fragment');
+}
+if (!publicURL.pathname.endsWith('/')) publicURL.pathname += '/';
+const assets = `${mode === 'standalone' ? './' : '/'}${base}`;
+const image = new URL(`${mode === 'standalone' ? '' : '/'}${base}/art/share.png`, publicURL).href;
+if (process.argv.includes('--check')) {
+  execFileSync(process.execPath, ['tools/i18n.mjs', 'check'], { stdio: 'inherit' });
+}
+rmSync('dist', { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+for (const file of ['app.js', 'config.js', 'js', 'locales', 'css', 'art', 'favicon.svg', 'favicon.ico']) {
+  cpSync(file, `${out}/${file}`, { recursive: true });
+}
+for (const file of ['robots.txt', 'favicon.svg', 'favicon.ico']) cpSync(file, `dist/${file}`);
+const text = (file) => readFileSync(file, 'utf8');
+writeFileSync(`${out}/config.js`, [
+  `export const WEB_MODE = ${JSON.stringify(mode)};`,
+  `export const SERVER_PRESET = ${JSON.stringify(preset)};`,
+  `export const PUBLIC_CLIENT_URL = ${JSON.stringify(publicURL.href)};`,
+  '',
+].join('\n'));
+writeFileSync(`${out}/theme-init.js`, text('theme-init.js').replaceAll('%ASSETS%', assets).replaceAll('%MODE%', mode));
+// Every statically imported module, found from app.js. Hinting them all lets the
+// browser fetch the whole graph in parallel instead of one import level at a time.
+const staticImport = /^\s*(?:(?:import|export)\b[^'"`;]*?\bfrom|import)\s*['"](\.[^'"]+)['"]/gm;
+function moduleGraph(entry) {
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, specifier] of text(file).matchAll(staticImport)) visit(normalize(join(dirname(file), specifier)));
+  };
+  visit(entry);
+  seen.delete(entry);
+  return [...seen].sort();
+}
+const preload = moduleGraph('app.js').map((file) => `<link rel="modulepreload" href="${assets}/${file}">`).join('\n  ');
+const template = text('index.html').replaceAll('%MODULEPRELOAD%', preload).replaceAll('/%BASE%', assets)
+  .replaceAll('%SOCIAL_IMAGE%', image.replaceAll('&', '&amp;').replaceAll('"', '&quot;'));
+for (const [file, title, description] of [
+  ['index', "NLH | No-Limit Hold'em", 'Play cash games and tournaments or replay a hand, street by street.'],
+  ['hand', 'Hand replay | NLH', "Watch this No-Limit Hold'em hand and step through the action from deal to showdown."],
+  ['tournament', 'Tournament | NLH', 'See the tournament field, buy-in, blind levels and prizes on NLH.'],
+  ['table', 'Poker table | NLH', "Watch the action or take a seat at this No-Limit Hold'em table."],
+]) {
+  writeFileSync(`dist/${file}.html`, template.replaceAll('%TITLE%', title).replaceAll('%DESCRIPTION%', description));
+}
