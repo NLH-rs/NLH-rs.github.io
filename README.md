@@ -12,7 +12,7 @@ NLH is a no-limit Hold’em client. It does not include a poker server.
 | Windows x64 | [Download the `.exe` installer](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-windows-x64.exe) |
 | macOS, Apple silicon or Intel | [Download the universal `.dmg`](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-macos-universal.dmg) |
 | Ubuntu / Debian x64 | [Download the `.deb`](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-linux-x64.deb) |
-| Android arm64 | [Download the signed APK if available](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-android-arm64.apk); otherwise use the browser. The unsigned APK in the release is for developers. |
+| Android arm64 | Use the [browser client](https://nlh-rs.github.io/), or install `nlh-android-arm64.apk` if it is listed under [release assets](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest). The `-unsigned.apk` is for developers. |
 | iPhone / iPad | Use Safari; optionally choose **Share → Add to Home Screen**. The unsigned iOS archive in the release is not directly installable. |
 
 Use the [release’s Assets list](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest) if a direct link is unavailable. Desktop previews may not be signed or notarized. If your device blocks an installer, use the browser client instead.
