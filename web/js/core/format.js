@@ -121,12 +121,38 @@ export function money(chips, asset, { mode = 'chips', bigBlind = 0, compact = fa
   return compact ? fmtCompact(chips) : fmtInt(chips);
 }
 
-/** `chips` of a priced on-chain asset in US dollars ("$12.50"), or null without a price. */
-export function usdAmount(chips, asset) {
+const usdValue = (chips, asset) => {
   if (!isOnchain(asset) || !(Number.isFinite(asset.usd_price) && asset.usd_price > 0)) return null;
   const value = Number(tokenAmountPlain(chips, asset)) * asset.usd_price;
-  if (!Number.isFinite(value)) return null;
-  return fmtNumber(value, { style: 'currency', currency: 'USD', ...(value > 0 && value < .01 ? { maximumSignificantDigits: 2 } : {}) });
+  return Number.isFinite(value) ? value : null;
+};
+// Cents, or two significant digits below a cent.
+const usdDigits = (value) => (value > 0 && value < .01 ? 1 - Math.floor(Math.log10(value)) : 2);
+const usdText = (value, digits) => fmtNumber(value, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: Math.max(2, digits) });
+
+/** `chips` of a priced on-chain asset in US dollars ("$12.50"), or null without a price. */
+export function usdAmount(chips, asset) {
+  const value = usdValue(chips, asset);
+  return value === null ? null : usdText(value, usdDigits(value));
+}
+
+/**
+ * Several amounts in dollars that keep their ratios: a value that is a whole multiple of the
+ * first (a big blind of twice the small one) is that multiple of the first's rounded figure,
+ * so 0.147 / 0.294 reads "$0.15 / $0.30", not "$0.15 / $0.29". Null without a price.
+ */
+export function usdAmounts(values, asset) {
+  const first = usdValue(values[0], asset);
+  if (first === null) return null;
+  const digits = usdDigits(first);
+  const rounded = Number(first.toFixed(digits));
+  const base = BigInt(values[0]);
+  return values.map((chips) => {
+    const n = BigInt(chips);
+    if (base > 0n && n % base === 0n) return usdText(rounded * Number(n / base), digits);
+    const value = usdValue(chips, asset);
+    return usdText(value, usdDigits(value));
+  });
 }
 
 /** Both units, for example "2,000 chips (0.000002 ETH)". */

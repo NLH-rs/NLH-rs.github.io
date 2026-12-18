@@ -531,3 +531,13 @@ test('ticket amounts of a priced token are in dollars; play money and unpriced t
   assert.equal(usdAmount(250, { id: 'play', symbol: 'PLAY', kind: 'play' }), null);
   assert.match(usdAmount(1, { ...usdc, unit: '1' }), /^\$0\.000001$/);
 });
+
+test('dollar blinds keep their ratio after rounding', async () => {
+  const { usdAmounts } = await import('../js/core/format.js');
+  const usdc = { id: 'usdc', symbol: 'USDC', unit: '1000', decimals: 6, chain: 'Base', usd_price: 1 };
+  assert.deepEqual(usdAmounts([147, 294], usdc), ['$0.15', '$0.30']);
+  assert.deepEqual(usdAmounts([100, 250], usdc), ['$0.10', '$0.25']);
+  assert.deepEqual(usdAmounts([1, 2], { ...usdc, unit: '1' }), ['$0.000001', '$0.000002']);
+  assert.deepEqual(usdAmounts([0, 5000], usdc), ['$0.00', '$5.00']);
+  assert.equal(usdAmounts([1, 2], { ...usdc, usd_price: 0 }), null);
+});

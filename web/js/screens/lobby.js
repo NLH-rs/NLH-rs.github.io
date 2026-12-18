@@ -1,7 +1,7 @@
 import { filterCatalog, prizePool, ticketList } from '../core/catalog.js';
 import { fetchGame } from '../core/api.js';
 import { h, keyed, ltr, render } from '../core/dom.js';
-import { assetLabel, fmtInt, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain, usdAmount } from '../core/format.js';
+import { assetLabel, fmtInt, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain, usdAmounts } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { inMode, modeChanged, playMoney } from '../core/mode.js';
@@ -68,8 +68,8 @@ const amount = (value, asset) => tokenAmount(value, asset) ?? fmtInt(value);
 // Play money and unpriced tokens show their own amount.
 function stake(name, asset, values, separator = '', breakdown = '') {
   const tokens = values.map(value => amount(value, asset)).join(separator);
-  const dollars = values.map(value => usdAmount(value, asset));
-  const priced = dollars.every(Boolean);
+  const dollars = usdAmounts(values, asset);
+  const priced = Boolean(dollars);
   const metric = stat(name, ltr(priced ? dollars.join(separator) : tokens));
   const detail = [breakdown, priced && `${tokens} ${asset.symbol}`].filter(Boolean).join(' · ');
   if (detail) {
