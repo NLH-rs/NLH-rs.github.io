@@ -49,6 +49,7 @@ export async function busy(button, task) {
   if (button) {
     button.disabled = true;
     button.classList.add('is-busy');
+    button.setAttribute('aria-busy', 'true');
   }
   try {
     return await task();
@@ -59,6 +60,7 @@ export async function busy(button, task) {
     if (button) {
       button.disabled = false;
       button.classList.remove('is-busy');
+      button.removeAttribute('aria-busy');
     }
   }
 }

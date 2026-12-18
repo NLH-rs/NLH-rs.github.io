@@ -37,3 +37,10 @@ test('scripts never set --fill on an element: it is the accent colour, not a per
     }
   }
 });
+
+test('a busy button keeps its colours and centres its spinner in any layout', () => {
+  const css = source('css/base.css');
+  assert.match(css, /\.btn\.is-busy::after \{[^}]*position: absolute; inset: 0; margin: auto;/);
+  assert.match(css, /\.btn-primary\.is-busy:disabled \{[^}]*--btn-bg: var\(--fill\)/);
+  assert.match(css, /\.btn\.is-busy, \.btn\.is-busy:disabled \{[^}]*opacity: 1;/);
+});

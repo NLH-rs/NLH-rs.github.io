@@ -129,10 +129,22 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: var(--sp-2) 0; }
 /* A button that is a switch (aria-pressed): lit while on. */
 .btn[aria-pressed="true"] { --btn-border: var(--outline); --btn-bg: var(--fill); --btn-bg-hover: var(--fill); color: var(--on-accent); }
 
-.btn.is-busy { color: transparent !important; text-shadow: none; }
-.btn.is-busy > svg { opacity: 0; }
-.btn.is-busy::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: var(--r-round); border: 2px solid var(--text); border-right-color: transparent; animation: spin .7s linear infinite; }
-.btn-primary.is-busy::after { border-color: var(--on-accent); border-right-color: transparent; }
+/* Busy (js/ui/components.js `busy`): the button keeps its size and colours (it is disabled,
+   but not greyed out) and a spinner in the button's text colour turns in its centre,
+   over the hidden label, amount and icon, whatever the layout (flex or the label/amount grid). */
+.btn { --spin: var(--text); }
+.btn-primary { --spin: var(--on-accent); }
+.btn.armed { --spin: var(--on-danger); }
+.btn.is-busy, .btn.is-busy:disabled { opacity: 1; cursor: progress; color: transparent !important; text-shadow: none; }
+.btn-primary.is-busy:disabled { --btn-bg: var(--fill); --btn-border: var(--outline); filter: none; }
+.btn.armed.is-busy:disabled { --btn-bg: var(--danger); }
+.btn.is-busy > * { visibility: hidden; }
+.btn.is-busy::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; box-sizing: border-box;
+  border-radius: var(--r-round); border: 2.5px solid color-mix(in srgb, var(--spin) 28%, transparent); border-top-color: var(--spin);
+  animation: spin .7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .btn.is-busy::after { animation-duration: 1.6s; } }
 .btn.copy.done { color: var(--ok); }
 .btn-primary.copy.done { color: var(--on-accent); }
 /* The legacy icon button: only the replay's bar (js/screens/hand.js) still uses it; everything else is button({ iconOnly }). */
