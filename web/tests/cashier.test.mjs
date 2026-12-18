@@ -328,7 +328,8 @@ test('generic deposit switches networks in place and copies the full address wit
   assert.equal(document.activeElement, picker.children[1]);
   assert.equal(picker.children[0].getAttribute('aria-checked'), 'false');
   assert.equal(picker.children[1].getAttribute('aria-checked'), 'true');
-  assert.equal(tokens.hidden, true, 'one token on Optimism: no token strip');
+  assert.deepEqual(tokens.querySelectorAll('.chip-label').map((node) => node.textContent), ['ETH'], 'one token is still shown, selected');
+  assert.equal(tokens.querySelector('.chip').getAttribute('aria-checked'), 'true');
   assert.equal(dialog.querySelector('.dp-symbol').textContent, 'ETH');
   assert.equal(dialog.querySelector('.dp-chain').textContent, 'Optimism');
   assert.equal(dialog.querySelector('.dp-min'), undefined);

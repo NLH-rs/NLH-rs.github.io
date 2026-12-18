@@ -45,6 +45,7 @@ export function preferences() {
     toggle({ label: t('pref.sound'), checked: prefs.sound, onChange: (v) => setPref('sound', v) }),
     toggle({ label: t('pref.haptics'), hint: t('pref.hapticsHint'), checked: prefs.haptics, onChange: (v) => setPref('haptics', v) }),
     toggle({ label: t('pref.handHints'), hint: t('pref.handHintsHint'), checked: prefs.handHints, onChange: (v) => setPref('handHints', v) }),
+    toggle({ label: t('pref.autoOpen'), hint: t('pref.autoOpenHint'), checked: prefs.autoOpen, onChange: (v) => setPref('autoOpen', v) }),
   ];
 
   return h('section', { class: 'prefs' },
@@ -368,7 +369,7 @@ export function mountProfile(root) {
     sessionChanged.on(() => { closeKey(); paint(); }),
     account.changed.on(hydrate), assetsChanged.on(syncMode), modeChanged.on(syncMode),
     prefsChanged.on((key) => {
-      if (['sound', 'haptics', 'handHints', 'accent'].includes(key)) return;
+      if (['sound', 'haptics', 'handHints', 'autoOpen', 'accent'].includes(key)) return;
       const previous = page.querySelector('.prefs');
       const focused = [...previous.querySelectorAll('button')].indexOf(document.activeElement);
       const next = preferences();

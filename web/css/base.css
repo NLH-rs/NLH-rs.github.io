@@ -414,6 +414,9 @@ svg.table-icon { width: 30px; height: auto; flex: none; overflow: visible; }
 .toast { pointer-events: auto; display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--r-surface); background: var(--surface-solid); border: var(--border-surface); box-shadow: var(--elev-2); font-size: 14px; line-height: 1.35; animation: drop .3s var(--ease); cursor: pointer; }
 .toast svg { color: var(--accent-text); }
 .toast-error { border-color: var(--danger); }
+.toast.has-action > span { flex: 1; min-width: 0; }
+.toast-action { flex: none; margin-inline-start: 4px; }
+.toast-action svg { color: inherit; }
 .toast-error svg { color: var(--danger); }
 .toast-success svg { color: var(--ok); }
 .toast.leaving { opacity: 0; translate: 0 -8px; transition: .25s; }

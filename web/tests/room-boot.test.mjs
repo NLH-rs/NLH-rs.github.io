@@ -63,7 +63,7 @@ test('room recovery retries a stalled deep link and settings survive readiness a
       if (url.href === fromWeb('config.js')) {
         source = `export const WEB_MODE = 'standalone', SERVER_PRESET = null, PUBLIC_CLIENT_URL = 'https://client.example/';`;
       } else if (url.href === fromWeb('js/core/live.js')) {
-        source = `export const live = { status: 'live', statusChanged: { on() {} }, restart() {} };`;
+        source = `export const live = { status: 'live', statusChanged: { on() {} }, restart() {}, follow() { return () => {}; } };`;
       } else if (url.href.startsWith(fromWeb('js/screens/'))) {
         const file = url.pathname.split('/').at(-1).slice(0, -3);
         const screenName = file === 'notfound' ? 'NotFound' : file[0].toUpperCase() + file.slice(1);

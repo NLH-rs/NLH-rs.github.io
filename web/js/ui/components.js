@@ -24,13 +24,15 @@ export function errorText(error) {
 
 let toastRegion = null;
 
-export function toast(message, { kind = 'info', timeout = kind === 'error' ? 6000 : 3500 } = {}) {
+/** A short message. `action` (`{ label, onClick }`) adds a button that runs it and closes the toast. */
+export function toast(message, { kind = 'info', timeout = kind === 'error' ? 6000 : 3500, action = null } = {}) {
   toastRegion ??= document.getElementById('toasts');
   const el = h(
     'div',
-    { class: `toast toast-${kind}`, role: kind === 'error' ? 'alert' : 'status' },
+    { class: `toast toast-${kind}${action ? ' has-action' : ''}`, role: kind === 'error' ? 'alert' : 'status' },
     icon(kind === 'error' ? 'warning' : kind === 'success' ? 'check' : 'info'),
     h('span', null, message),
+    action ? h('button', { type: 'button', class: 'btn btn-primary btn-sm toast-action', onclick: () => action.onClick() }, action.label) : null,
   );
   const close = () => {
     el.classList.add('leaving');

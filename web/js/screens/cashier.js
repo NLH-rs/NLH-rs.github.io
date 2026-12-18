@@ -132,11 +132,13 @@ function balancesToolsSkeleton() {
 function depositSkeleton(wanted) {
   return skeleton(t('cashier.loadingDeposit'), [
     !wanted && h('div', { class: 'network-strip' }, h('div', { class: 'sk-row' }, sk('pill'), sk('pill'), sk('pill'))),
+    !wanted && h('div', { class: 'network-strip' }, h('div', { class: 'sk-row' }, sk('pill'))),
     h('div', { class: 'dp' }, depositMainSkeleton()),
   ], 'deposit-content');
 }
 
-const depositCard = (content, modal = false) => h('section', { class: 'deposit' },
+// A card on the page; in the dialog the dialog is the surface (no second border).
+const depositCard = (content, modal = false) => h('section', { class: modal ? 'deposit' : 'card deposit' },
   !modal && cardTitle('deposit', t('cashier.tab.deposit')), h('div', { class: 'deposit-slot' }, content));
 const withdrawFields = (amount, address) => h('div', { class: 'wd-fields' }, amount, address);
 const fieldParts = (label, input, feedback = null) => [label, input, h('div', { class: 'wd-feedback' }, feedback)];
@@ -380,15 +382,15 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
     let chain = null;
     let asset = null;
 
+    // Shown even with one choice, so the network and token are always visible and named.
     const strip = (el, items, value, label, onChange) => {
-      el.hidden = items.length < 2;
-      render(el, items.length < 2 ? null : chips({ items, value, label, className: 'chips-icons-narrow', onChange }));
+      render(el, chips({ items, value, label, className: 'chips-icons-narrow', onChange }));
     };
     const check = (el, value) => el.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(el.dataset.keys.split(' ')[i] === value)));
 
     function showToken(next) {
       asset = next;
-      if (tokens.dataset.keys) check(tokens, asset.id);
+      if (!wantedAsset) check(tokens, asset.id);
       walletScope?.abort();
       walletScope = new AbortController();
       const wallet = modal ? walletPayButton({ asset, amount: target, address, compact: true, signal: walletScope.signal, onPhase: (phase) => status.setPhase(phase) }) : null;
@@ -398,16 +400,19 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
 
     function showNetwork(next) {
       chain = next;
-      if (networks.dataset.keys) check(networks, String(chain.chain_id));
+      if (!wantedAsset) check(networks, String(chain.chain_id));
       const assets = wantedAsset ? [wantedAsset] : chain.assets;
       tokens.dataset.keys = assets.map((a) => a.id).join(' ');
-      strip(tokens, assets.map((a) => ({ key: a.id, mark: tokenMark(a), label: a.symbol })), assets[0].id, t('combo.label'),
+      if (!wantedAsset) strip(tokens, assets.map((a) => ({ key: a.id, mark: tokenMark(a), label: a.symbol })), assets[0].id, t('combo.label'),
         (id) => showToken(assets.find((a) => a.id === id)));
       showToken(assets[0]);
     }
 
+    // A game's own token needs no choice: the block names it.
+    networks.hidden = Boolean(wantedAsset);
+    tokens.hidden = Boolean(wantedAsset);
     networks.dataset.keys = chains.map((c) => String(c.chain_id)).join(' ');
-    strip(networks, chains.map((c) => ({ key: String(c.chain_id), chain: c.chain_id, label: c.name })), String(chains[0].chain_id), t('common.network'),
+    if (!wantedAsset) strip(networks, chains.map((c) => ({ key: String(c.chain_id), chain: c.chain_id, label: c.name })), String(chains[0].chain_id), t('common.network'),
       (id) => showNetwork(chains.find((c) => String(c.chain_id) === id)));
     showNetwork(chains[0]);
     renderContent(networks, tokens, main, status.el);

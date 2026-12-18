@@ -14,6 +14,7 @@ import { account, loadAssets, startSync } from './js/core/store.js';
 import { followDeposits } from './js/core/deposit-watch.js';
 import { fail } from './js/ui/components.js';
 import { announceDeposits } from './js/ui/deposit-status.js';
+import { startGameCalls } from './js/ui/game-call.js';
 import { bootSkeleton } from './js/ui/boot.js';
 import { roomName } from './js/ui/brand.js';
 import { languageMenu, paintDock } from './js/ui/dock.js';
@@ -222,6 +223,8 @@ async function start() {
   followDeposits(account);
   announceDeposits();
   startSync();
+  // After the sync: it follows the account's live list of games.
+  startGameCalls();
   await ready;
 }
 

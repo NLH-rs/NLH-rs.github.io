@@ -11,7 +11,8 @@ const systemLight = window.matchMedia('(prefers-color-scheme: light)');
 export const prefsChanged = new Emitter();
 
 // `handHints`: name the player's own hand on the felt (off: players read their cards themselves).
-const DEFAULTS = { theme: 'system', deck: 'two', felt: 'emerald', accent: null, amounts: 'chips', sound: true, haptics: true, handHints: false };
+// `autoOpen`: open the table when a game the player is in starts (js/ui/game-call.js).
+const DEFAULTS = { theme: 'system', deck: 'two', felt: 'emerald', accent: null, amounts: 'chips', sound: true, haptics: true, handHints: false, autoOpen: true };
 const BASE_FELTS = ['emerald', 'sapphire', 'burgundy', 'graphite'];
 export const CHOICES = {
   theme: ['system', 'dark', 'light'],

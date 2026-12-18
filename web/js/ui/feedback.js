@@ -40,6 +40,17 @@ function buzz(pattern) {
   if (prefs.haptics && (navigator.userActivation?.hasBeenActive ?? true)) navigator.vibrate?.(pattern);
 }
 
+/** A game the player is in has started: a rising three-note call, distinct from the turn chime. */
+export function gameStarts() {
+  if (prefs.sound && context) {
+    if (context.state === 'suspended') context.resume();
+    tone(660, 0, 0.16, 0.07);
+    tone(880, 0.12, 0.16, 0.07);
+    tone(1175, 0.24, 0.3, 0.07);
+  }
+  buzz([60, 80, 60, 80, 120]);
+}
+
 export function hurry() {
   if (prefs.sound && context) tone(660, 0, 0.12, 0.05);
   buzz(25);

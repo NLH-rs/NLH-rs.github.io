@@ -7,6 +7,7 @@ import { t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { loadPlayer } from '../core/players.js';
 import { combineStats, segmentHands, tableSizes } from '../core/player-stats.js';
+import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { assetById } from '../core/store.js';
 import { href } from '../core/router.js';
 import { session } from '../core/session.js';
@@ -26,6 +27,15 @@ function tableParts(segment) {
     : `${t('nav.cash')} ${shorten(table_id)}`;
   const stakes = `${amount(small_blind)}/${amount(big_blind)}${ante ? ` + ${amount(ante)} ${t('table.tag.ante')}` : ''}`;
   return { title, detail: `${assetLabel(token) || asset} · ${stakes}` };
+}
+
+/**
+ * The scorecard for the current money mode (the masthead's Play money switch): play-money
+ * and real-money samples are never mixed. Null when the player has no hands in this mode.
+ */
+function modeStats(player) {
+  const segments = (player.segments ?? []).filter((s) => inMode(s.asset));
+  return segments.length ? playerStats({ stats: combineStats(segments), segments }) : null;
 }
 
 function playerStats({ stats, segments }) {
@@ -92,7 +102,7 @@ function playerStats({ stats, segments }) {
     const name = chosen ? tableParts(chosen).title : size ? sizeLabel(size) : t('player.stats.all');
     summaryText.textContent = name;
     const summary = current();
-    render(scope, h('b', null, name), ' · ', h('span', null, hands(summary)));
+    render(scope, h('b', null, t(playMoney() ? 'network.play' : 'network.real')), ' · ', h('b', null, name), ' · ', h('span', null, hands(summary)));
     show(summary);
   }
   update();
@@ -118,7 +128,7 @@ export function loadingPlayer(own) {
   const text = (tag, className, ...widths) => h(tag, { class: `sk-text ${className}`.trim() }, widths.map((width, i) => sk('line', i ? `${width} sk-wrap` : width)));
   return skeleton(t('player.page.loading'), [
     h('section', { class: 'card identity' }, sk('circle', 'xl'),
-      h('div', null, text('h1', '', 'w-40'), text('p', 'muted', 'w-70', 'w-50'), text('p', 'sample-size', 'w-30'), own ? null : noteSkeleton()),
+      h('div', null, text('h1', '', 'w-40'), text('p', 'muted', 'w-70', 'w-50'), text('p', 'sample-size', 'w-30')), own ? null : noteSkeleton(),
       own ? sk('btn') : null),
     section([
       h('div', { class: 'stats-controls' }, h('div', { class: 'chips stats-sizes' }, Array.from({ length: 4 }, () => sk('pill', 'stats-chip-sk'))), sk('btn', 'stats-summary-sk')),
@@ -134,6 +144,7 @@ export function mountPlayer(root, route) {
   render(root, page);
   let note = null;
   let list = null;
+  let offMode = null;
   let alive = true;
 
   // Opens the player; a failed load (not a missing player) offers to try again.
@@ -145,18 +156,31 @@ export function mountPlayer(root, route) {
         if (!alive) return;
         const own = player.id === session.id;
         note = own ? null : notePopup({ player: player.id, name: player.name });
-        list = handList({ player: player.id, empty: t('player.page.empty', { name: player.name }) });
+        const statsSlot = h('div', { class: 'player-mode-stats' });
+        const handsCard = h('section', { class: 'card' }, cardTitle('history', t('player.page.recent')));
+        // Statistics and recent hands follow the money mode; the identity card stays.
+        const paintMode = () => {
+          render(statsSlot, modeStats(player));
+          statsSlot.hidden = !statsSlot.firstChild;
+          list?.destroy();
+          list = handList({ player: player.id, money: playMoney() ? 'play' : 'real', empty: t('player.page.empty', { name: player.name }) });
+          render(handsCard, cardTitle('history', t('player.page.recent')), list.el);
+        };
+        paintMode();
+        offMode?.();
+        offMode = modeChanged.on(paintMode);
         render(
           page,
           h(
             'section',
             { class: 'card identity' },
             avatar(player.name, player.id, 'xl'),
-            h('div', null, h('h1', { dir: 'auto' }, player.name), h('p', { class: 'muted' }, t('player.page.memberSince', { date: fmtDateTime(player.created_at) })), h('p', { class: 'sample-size' }, t('player.page.handsPlayed', { count: player.hands_played })), note?.el),
-            own ? button({ label: t('player.page.openProfile'), icon: 'profile', variant: 'secondary', href: href('profile'), class: 'identity-action' }) : null,
+            h('div', null, h('h1', { dir: 'auto' }, player.name), h('p', { class: 'muted' }, t('player.page.memberSince', { date: fmtDateTime(player.created_at) })), h('p', { class: 'sample-size' }, t('player.page.handsPlayed', { count: player.hands_played }))),
+            // The note sits in the card's right column, where the own page has its profile button.
+            own ? button({ label: t('player.page.openProfile'), icon: 'profile', variant: 'secondary', href: href('profile'), class: 'identity-action' }) : note.el,
           ),
-          player.stats ? playerStats(player) : null,
-          h('section', { class: 'card' }, cardTitle('history', t('player.page.recent')), list.el),
+          statsSlot,
+          handsCard,
         );
         setMeta({ title: player.name, description: t('player.page.description', { name: player.name, date: fmtDateTime(player.created_at), count: player.hands_played }), path: route.canonical });
       },
@@ -173,6 +197,7 @@ export function mountPlayer(root, route) {
   return {
     destroy() {
       alive = false;
+      offMode?.();
       note?.destroy();
       list?.destroy();
     },
