@@ -129,9 +129,3 @@ export async function withProof(proof, send) {
     return attempt();
   }
 }
-
-/** One proof for the pages that open tables or tournaments. */
-export const sharedProof = new Proof();
-
-/** `POST` with a proof: `provedPost('/v1/tables', body)`. */
-export const provedPost = (path, body, proof = sharedProof) => withProof(proof, (headers) => api.post(path, body, { headers }));

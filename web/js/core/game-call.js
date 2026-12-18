@@ -16,7 +16,8 @@
 //   calls.tournaments(list) -> the tournaments that just started
 //   calls.table(id, handLive) -> whether that cash table just started
 //   calls.tables(ids)       forgets the cash tables no longer in the list
-//   calls.reset()           forgets everything seen (sign-out, another account)
+//   calls.reset()           forgets the waiting tournaments and cash tables seen so far;
+//                           the calls already made stay in sessionStorage (see gameCalls)
 
 const STORE_KEY = 'nlh.gameCalls';
 const MAX_KEYS = 200;

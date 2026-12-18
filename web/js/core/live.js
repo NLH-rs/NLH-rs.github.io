@@ -131,8 +131,12 @@ class Live {
     } catch {
       return;
     }
+    if (!frame || typeof frame !== 'object') return;
     const entry = this.#topics.get(frame.topic);
-    if (!entry) return;
+    if (!entry) {
+      if (frame.type === 'error') console.warn('push error', frame.code, frame.topic);
+      return;
+    }
     if (frame.type === 'snapshot' || frame.type === 'update') entry.deliver(frame.data, frame.revision);
     else if (frame.type === 'error' && frame.code === 'not_found') entry.gone?.();
     else if (frame.type === 'error') console.warn('push error', frame.code, frame.topic);

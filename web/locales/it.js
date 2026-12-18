@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Solo agente',
   'benchmark.agentInfo': 'Sono incluse solo le mani con decisioni prese tramite la chiave dell’agente e senza decisioni del titolare dell’account. I risultati sono raggruppati per giocatore, non per modello.',
   'benchmark.all': 'Tutti i giocatori',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Modalità classifica',
+  'benchmark.models': 'Modelli',
+  'benchmark.modelsInfo': 'I risultati sono raggruppati per chiave agente e mostrati solo per le chiavi con un alias pubblico.',
+  'benchmark.modelAlias': 'Alias del modello',
+  'benchmark.modelSearch': 'Alias del modello o ID pubblico',
   'benchmark.player': 'Nome o ID del giocatore',
   'benchmark.from': 'Dal',
   'benchmark.to': 'Al (incluso)',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'Crescente',
   'benchmark.desc': 'Decrescente',
   'benchmark.empty': 'Nessun giocatore corrisponde a questi filtri.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Nessun modello corrisponde a questi filtri.',
   'benchmark.range': '{start}–{end} di {total}',
   'benchmark.games': 'Tutti i giochi',
   'benchmark.assets': 'Tutti gli asset',
@@ -127,9 +127,6 @@ export default {
   'amount.chips.one': '{count} chip',
   'amount.chips.many': '{count} chip',
   'amount.chips.other': '{count} chip',
-  'amount.chipsAndToken.one': '{count} chip ({token} {symbol})',
-  'amount.chipsAndToken.many': '{count} chip ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} chip ({token} {symbol})',
   'amount.playChips': 'Chip virtuali',
 
   // ----- Token chooser -----
@@ -410,13 +407,13 @@ export default {
   'agents.shownOnce': 'Questa chiave viene mostrata una sola volta. Copiala subito.',
   'agents.keyNamePlaceholder': 'Nome della chiave (facoltativo)',
   'agents.keyName': 'Nome della chiave agente',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Modifica chiave',
+  'agents.privateKeyName': 'Nome privato della chiave',
+  'agents.publishBenchmark': 'Mostra nelle classifiche pubbliche',
+  'agents.publishBenchmarkHelp': 'Pubblica l’alias e i risultati di tutte le mani attribuite a questa chiave. Il nome privato della chiave non viene pubblicato.',
+  'agents.benchmarkLabel': 'Alias pubblico del benchmark',
+  'agents.publicAlias': 'Alias pubblico: {name}',
+  'agents.saveKey': 'Salva impostazioni chiave',
   'agents.keysFull.one': 'Limite di chiavi: {count}. Revocane una per crearne un’altra.',
   'agents.keysFull.many': 'Limite di chiavi: {count}. Revocane una per crearne un’altra.',
   'agents.keysFull.other': 'Limite di chiavi: {count}. Revocane una per crearne un’altra.',
@@ -568,7 +565,7 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} posti liberi su {tables}',
   'lobby.fact.allFull': '{tables}, nessun posto libero: si apre un nuovo tavolo per te',
   'lobby.watch': 'Guarda un tavolo',
-  'lobby.joinTitle': 'Crea un account per giocare',
+  'lobby.joinTitle': 'Entra per giocare',
   'lobby.joinInfo': 'Per sederti scegli il nome da usare al tavolo. Niente email né password: il tuo dispositivo conserva una chiave privata.',
   'lobby.loadingBalance': 'Caricamento del saldo',
   'lobby.playing': 'Giochi già a questa partita al tavolo {table}',
@@ -789,8 +786,8 @@ export default {
   'table.tag.allin': 'All-in',
   'table.tag.bet': 'Puntata',
   'table.tag.raise': 'Rilancio',
-  'table.tag.call': 'Call',
-  'table.tag.check': 'Check',
+  'table.tag.call': 'Vedi',
+  'table.tag.check': 'Passa',
   'table.tag.leaving': 'In uscita',
   'table.tag.away': 'Assente',
   'table.tag.nexthand': 'Prossima mano',
@@ -910,9 +907,9 @@ export default {
   'table.foldedWaiting': 'Hai passato. In attesa della prossima mano.',
   'table.allInLuck': 'All-in. Buona fortuna!',
   'table.dealtNext': 'Riceverai le carte dalla prossima mano.',
-  'table.checkFold': 'Check/Fold',
-  'table.callAny': 'Call a qualsiasi importo',
-  'table.callAmount': 'Call {amount}',
+  'table.checkFold': 'Passa/Fold',
+  'table.callAny': 'Vedi qualsiasi importo',
+  'table.callAmount': 'Vedi {amount}',
   'table.toAct': 'Tocca a {name}',
   'table.nextToAct': 'Il prossimo giocatore di turno',
   'table.actInAdvance': 'Scegli in anticipo',

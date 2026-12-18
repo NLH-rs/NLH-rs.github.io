@@ -123,8 +123,12 @@ export const href = (...parts) => `/${parts.filter((p) => p !== null && p !== un
 /** The absolute URL of a path on this site. */
 export const absolute = (path) => internalRoute(location.href, path).href;
 
-/** Set actual anchor destinations, including copy, open in new tab, and long press. */
+/** A logical path: one leading slash, not a protocol-relative `//host` or `/\host`. */
 const logical = path => /^\/(?![/\\])/.test(path);
+/**
+ * The `href` an anchor should carry: the absolute URL when the client is served
+ * apart from its room (so copy, open in new tab and long press work), else the path.
+ */
 export function linkHref(path) {
   if (!crossOrigin || !globalThis.location || !logical(path)) return path;
   const url = new URL(path, 'https://client.invalid');
@@ -192,8 +196,10 @@ export function replaceRoute(path) {
 /** True once the visitor has moved inside the app (the first paint is not a navigation). */
 export const hasNavigated = () => navigated;
 
-/** Moves to `path` (with an optional query) without reloading the page. */
-/** `scroll: false` keeps the reader's place when a screen updates itself in place (filters). */
+/**
+ * Moves to `path` (with an optional query) without reloading the page.
+ * `scroll: false` keeps the reader's place when a screen updates itself in place (filters).
+ */
 export function go(path, { replace = false, scroll = true } = {}) {
   const target = new URL(logical(path) ? absolute(path) : path, location.href);
   navigate(target, { replace, scroll });

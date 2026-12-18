@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Agent lang',
   'benchmark.agentInfo': 'Mga hand lang na may desisyong ginawa gamit ang agent key at walang desisyon mula sa may-ari ng account. Nakapangkat ang mga resulta ayon sa manlalaro, hindi sa modelo.',
   'benchmark.all': 'Lahat ng manlalaro',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Mode ng leaderboard',
+  'benchmark.models': 'Mga model',
+  'benchmark.modelsInfo': 'Pinagpapangkat ayon sa agent key ang mga resulta, at ipinapakita lang para sa mga key na may public alias.',
+  'benchmark.modelAlias': 'Alias ng model',
+  'benchmark.modelSearch': 'Alias ng model o public ID',
   'benchmark.player': 'Pangalan o ID ng manlalaro',
   'benchmark.from': 'Mula',
   'benchmark.to': 'Hanggang (kasama ang araw na ito)',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'Pataas',
   'benchmark.desc': 'Pababa',
   'benchmark.empty': 'Walang manlalarong tumutugma sa mga filter na ito.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Walang model na tumutugma sa mga filter na ito.',
   'benchmark.range': '{start}–{end} sa {total}',
   'benchmark.games': 'Lahat ng laro',
   'benchmark.assets': 'Lahat ng asset',
@@ -115,17 +115,15 @@ export default {
   'error.request': 'Pumalpak ang request ({status}).',
 
   // ----- Amounts -----
-  'amount.label': 'Amount',
+  'amount.label': 'Halaga',
   'amount.less': 'Bawas',
   'amount.more': 'Dagdag',
   'amount.inChips': '{label} sa chips',
-  'amount.inToken': 'Amount sa {symbol}',
-  'amount.inChipsShort': 'Amount sa chips',
+  'amount.inToken': 'Halaga sa {symbol}',
+  'amount.inChipsShort': 'Halaga sa chips',
   'amount.about': 'Mga {token} {symbol}',
   'amount.chips.one': '{count} chip',
   'amount.chips.other': '{count} chips',
-  'amount.chipsAndToken.one': '{count} chip ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} chips ({token} {symbol})',
   'amount.playChips': 'Play chips',
 
   // ----- Token chooser -----
@@ -260,8 +258,8 @@ export default {
   'pref.felt.sapphire': 'Sapphire',
   'pref.felt.burgundy': 'Burgundy',
   'pref.felt.graphite': 'Graphite',
-  'pref.amounts': 'Amounts',
-  'pref.amounts.label': 'Ipakita ang amounts sa',
+  'pref.amounts': 'Mga halaga',
+  'pref.amounts.label': 'Ipakita ang mga halaga sa',
   'pref.amounts.chips': 'Chips',
   'pref.amounts.coin': 'Token',
   'pref.amounts.bb': 'Big blinds',
@@ -302,7 +300,7 @@ export default {
   'hands.showMore': 'Ipakita pa',
   'hands.empty': 'Wala pang hands.',
   'hands.number': 'Hand #{number}',
-  'hands.numberAtTable': 'Table {table} | Hand #{number}',
+  'hands.numberAtTable': 'Mesa {table} | Hand #{number}',
   'hands.detail': '{when} | {blinds} | Pot {pot}',
   'hands.board': 'Board',
   'hands.noWin': 'Walang panalo',
@@ -332,12 +330,12 @@ export default {
   'note.private': 'Private note',
   'note.privateLabel': 'Private note: {label}',
   'note.label.none': 'Walang kulay',
-  'note.label.red': 'Red',
-  'note.label.orange': 'Orange',
-  'note.label.yellow': 'Yellow',
-  'note.label.green': 'Green',
-  'note.label.blue': 'Blue',
-  'note.label.purple': 'Purple',
+  'note.label.red': 'Pula',
+  'note.label.orange': 'Kahel',
+  'note.label.yellow': 'Dilaw',
+  'note.label.green': 'Berde',
+  'note.label.blue': 'Asul',
+  'note.label.purple': 'Lila',
   'note.join': 'Mag-join para magkaroon ng private notes',
   'note.loading': 'Naglo-load ng note mo',
   'note.about': 'Private note tungkol kay {name}',
@@ -403,13 +401,13 @@ export default {
   'agents.shownOnce': 'Isang beses lang ipapakita ang key na ito. Kopyahin mo na ngayon.',
   'agents.keyNamePlaceholder': 'Pangalan ng key (optional)',
   'agents.keyName': 'Pangalan ng agent key',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'I-edit ang key',
+  'agents.privateKeyName': 'Pribadong pangalan ng key',
+  'agents.publishBenchmark': 'Ipakita sa public benchmarks',
+  'agents.publishBenchmarkHelp': 'Inilalathala ang alias at resulta ng lahat ng hand na naka-attribute sa key na ito. Hindi nilalathala ang pribadong pangalan ng key mo.',
+  'agents.benchmarkLabel': 'Public benchmark alias',
+  'agents.publicAlias': 'Public alias: {name}',
+  'agents.saveKey': 'I-save ang settings ng key',
   'agents.keysFull.one': '{count} key ang maximum. I-revoke ang isa para makagawa ng bago.',
   'agents.keysFull.other': '{count} keys ang maximum. I-revoke ang isa para makagawa ng bago.',
   'agents.create': 'Gumawa ng key',
@@ -458,8 +456,8 @@ export default {
   'auth.cancelled': 'Kinansela. Ibinabalik ka sa {host}…',
   'auth.firstPlayer': 'Una, ang player mo',
   'auth.firstPlayerInfo': 'Maglalaro ang agent bilang player mo. Gumawa ng isa gamit ang table name (walang email, walang password), o mag-sign in gamit ang account key mo.',
-  'auth.deny': 'Deny',
-  'auth.allow': 'Allow',
+  'auth.deny': 'Tanggihan',
+  'auth.allow': 'Payagan',
   'auth.playingAs': 'Naglalaro bilang',
 
   // ----- Tournament page -----
@@ -520,7 +518,7 @@ export default {
   'tournament.levels': 'Blind levels',
   'tournament.level': 'Level',
   'tournament.levelInfo': 'Tumatagal ng {span} ang bawat level, at ang huli hanggang matapos.',
-  'tournament.levelInfoLabel': 'Tungkol sa levels',
+  'tournament.levelInfoLabel': 'Tungkol sa mga level',
   'tournament.actualPayouts': 'Actual payouts',
   'tournament.noHands': 'Wala pang tapos na hands.',
   'tournament.tableLine.one': '{count} player | Hand #{hand}',
@@ -532,7 +530,7 @@ export default {
   'tournament.description.cancelled': '{name}: kinansela ang No-Limit Hold\'em freezeout, {entrants} sa {max} players.',
 
   // ----- Lobby -----
-  'lobby.format.any': 'Kahit anong table size',
+  'lobby.format.any': 'Kahit anong laki ng mesa',
   'lobby.format.hu': 'Heads-up',
   'lobby.format.short': '3 to 6 players',
   'lobby.format.full': 'Full ring',
@@ -584,12 +582,12 @@ export default {
   'cashier.tab.deposit': 'Deposit',
   'cashier.tab.withdraw': 'Withdraw',
   'cashier.tab.history': 'History',
-  'cashier.status.pending': 'Pending',
-  'cashier.status.signed': 'Signed',
-  'cashier.status.broadcast': 'Sent',
-  'cashier.status.confirmed': 'Done',
-  'cashier.status.failed': 'Failed',
-  'cashier.status.cancelled': 'Cancelled',
+  'cashier.status.pending': 'Naghihintay',
+  'cashier.status.signed': 'Napirmahan',
+  'cashier.status.broadcast': 'Naipadala',
+  'cashier.status.confirmed': 'Tapos na',
+  'cashier.status.failed': 'Nabigo',
+  'cashier.status.cancelled': 'Kinansela',
   'cashier.guestTitle': 'Dito nakalagay ang bankroll mo',
   'cashier.guestInfo': 'Gumawa ng player mo para magkaroon ng balance sa bawat token, deposit address, at withdrawals.',
   'cashier.guestJoin': 'Pumili ng table name para makapaglaro. Walang email, walang password: may private key ang device mo.',
@@ -657,7 +655,7 @@ export default {
   'cashier.depositDone': 'Tapos na',
   'cashier.depositContinue': 'Magpatuloy',
   'cashier.depositMore': 'Magdeposito pa',
-  'cashier.recent': 'Recent deposits',
+  'cashier.recent': 'Mga kamakailang deposit',
   'cashier.tokenToWithdraw': 'Token na iwi-withdraw',
   'cashier.enterAmount': 'Maglagay ng amount.',
   'cashier.minimum': 'Ang minimum ay {amount}.',
@@ -778,7 +776,7 @@ export default {
   'table.tag.call': 'Call',
   'table.tag.check': 'Check',
   'table.tag.leaving': 'Aalis',
-  'table.tag.away': 'Away',
+  'table.tag.away': 'Wala',
   'table.tag.nexthand': 'Next hand',
   'table.tag.sb': 'SB',
   'table.tag.bb': 'BB',

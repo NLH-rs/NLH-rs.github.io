@@ -24,8 +24,6 @@ export const noteOf = (player) => notes.get(player) ?? null;
 /** All notes, most recently changed first. */
 export const allNotes = () => [...notes.values()].sort((a, b) => b.updated_at - a.updated_at);
 
-export const notesLoaded = () => loaded;
-
 function reset(next, isLoaded) {
   notes = new Map(next.map((n) => [n.player, n]));
   loaded = isLoaded;
@@ -88,7 +86,7 @@ export function loadPlayer(id) {
     profiles.set(id, entry);
     entry.catch(() => profiles.delete(id));
     // Cached under the id as well, whichever way it was asked for.
-    entry.then((p) => profiles.set(p.id, Promise.resolve(p)));
+    entry.then((p) => profiles.set(p.id, Promise.resolve(p)), () => {});
   }
   return entry;
 }

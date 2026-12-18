@@ -81,7 +81,7 @@ globalThis.document = { createElement: tag => new Element(tag), createElementNS:
 document.documentElement = new Element('html');
 globalThis.Node = Element;
 globalThis.window = new EventTarget();
-globalThis.ResizeObserver = class { observe() {} };
+globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 globalThis.getComputedStyle = () => ({ direction: document.documentElement.dir });
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => 'en' } });
 const { mountTournament } = await import('../js/screens/tournament.js');

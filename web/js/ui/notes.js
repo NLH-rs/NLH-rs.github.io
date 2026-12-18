@@ -79,7 +79,7 @@ export function seatNote(plate, note) {
 }
 
 /**
- * `{ player, name }` -> `{ el, destroy }`. Never offered for the viewer's own
+ * `{ player, name }` -> `{ el, reset, destroy }`. Never offered for the viewer's own
  * account. Compact: the text, then one row with the colour swatches and two
  * icon buttons (delete, save). The explanation is a tooltip, saving and
  * failing are toasts, and nothing in the form appears or disappears, so it

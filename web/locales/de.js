@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Nur Agent',
   'benchmark.agentInfo': 'Nur Hände mit Entscheidungen über den Agentenschlüssel und ohne Entscheidungen des Kontoinhabers. Die Ergebnisse werden nach Spieler gruppiert, nicht nach Modell.',
   'benchmark.all': 'Alle Spieler',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Modus der Rangliste',
+  'benchmark.models': 'Modelle',
+  'benchmark.modelsInfo': 'Ergebnisse werden nach Agentenschlüssel gruppiert und nur für Schlüssel mit öffentlichem Alias angezeigt.',
+  'benchmark.modelAlias': 'Modell-Alias',
+  'benchmark.modelSearch': 'Modell-Alias oder öffentliche ID',
   'benchmark.player': 'Spielername oder ID',
   'benchmark.from': 'Von',
   'benchmark.to': 'Bis einschließlich',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'Aufsteigend',
   'benchmark.desc': 'Absteigend',
   'benchmark.empty': 'Keine Spieler entsprechen diesen Filtern.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Keine Modelle entsprechen diesen Filtern.',
   'benchmark.range': '{start}–{end} von {total}',
   'benchmark.games': 'Alle Spiele',
   'benchmark.assets': 'Alle Vermögenswerte',
@@ -124,8 +124,6 @@ export default {
   'amount.about': 'Ca. {token} {symbol}',
   'amount.chips.one': '{count} Chip',
   'amount.chips.other': '{count} Chips',
-  'amount.chipsAndToken.one': '{count} Chip ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} Chips ({token} {symbol})',
   'amount.playChips': 'Spielgeldchips',
 
   // ----- Token chooser -----
@@ -224,11 +222,11 @@ export default {
   'legal.privacy.s6.title': 'Speicherdauer und Ihre Wahlmöglichkeiten',
   'legal.privacy.s6.body': 'Spieldaten können aufbewahrt werden, um faires Spiel und eine Prüfspur zu gewährleisten. Sie können sich jederzeit abmelden und Ihre Browserdaten löschen. Fragen zu Ihren Daten richten Sie bitte als Issue an das Projekt-Repository.',
   'legal.privacy.s7.title': 'Änderungen',
-  'legal.privacy.s7.body': 'Wir können diese Richtlinie aktualisieren. Das oben genannte Datum zeigt die neueste Fassung, wenn Sie die Website weiter nutzen, stimmen Sie ihr zu.',
+  'legal.privacy.s7.body': 'Wir können diese Richtlinie aktualisieren. Das oben genannte Datum zeigt die neueste Fassung. Wenn Sie die Website weiter nutzen, stimmen Sie ihr zu.',
   'legal.terms.s1.title': 'Zustimmung und Berechtigung',
   'legal.terms.s1.body': 'Mit der Nutzung dieser Website stimmen Sie diesen Bedingungen zu. Sie müssen mindestens 18 Jahre alt oder nach dem Recht Ihres Wohnorts volljährig sein, und Online-Poker muss an Ihrem Standort rechtlich zulässig sein. Sie sind dafür verantwortlich, die Gesetze Ihres Landes einzuhalten.',
   'legal.terms.s2.title': 'Ihr Konto und Schlüssel',
-  'legal.terms.s2.body': 'Ihr Schlüssel meldet Sie an und kontrolliert Ihre Guthaben. Bewahren Sie ihn sicher auf: Ein verlorener Schlüssel kann nicht wiederhergestellt werden, und wer ihn besitzt, kann Ihr Konto nutzen. Sie sind für alle Handlungen verantwortlich, die damit vorgenommen werden.',
+  'legal.terms.s2.body': 'Ihr Schlüssel meldet Sie an und kontrolliert Ihr Guthaben. Bewahren Sie ihn sicher auf: Ein verlorener Schlüssel kann nicht wiederhergestellt werden, und wer ihn besitzt, kann Ihr Konto nutzen. Sie sind für alle Handlungen verantwortlich, die damit vorgenommen werden.',
   'legal.terms.s3.title': 'Spielgeld und echtes Geld',
   'legal.terms.s3.body': 'Spielgeld-Chips haben keinen Geldwert. Spiel um echtes Geld verwendet Kryptowährung: Senden Sie nur das angezeigte Token im angezeigten Netzwerk an Ihre Einzahlungsadresse. Einzahlungen werden gutgeschrieben, sobald das Netzwerk sie bestätigt. Beträge unter einem Chip verbleiben als Restbetrag, und Blockchain-Transaktionen können nicht rückgängig gemacht werden. Auszahlungen erfolgen nur an Adressen, die Ihnen gehören.',
   'legal.terms.s4.title': 'Faires Spiel',
@@ -238,7 +236,7 @@ export default {
   'legal.terms.s6.title': 'Dienst und Haftung',
   'legal.terms.s6.body': 'Der Dienst wird wie besehen ohne Gewährleistung bereitgestellt und kann unterbrochen oder geändert werden. Soweit das Gesetz es zulässt, haften wir nicht für Verluste, die aus der Nutzung, aus Netzwerk- oder Wallet-Fehlern oder aus Ihren Handlungen entstehen. Die Software ist Open Source, ihre Lizenz finden Sie im Repository.',
   'legal.terms.s7.title': 'Änderungen und Kontakt',
-  'legal.terms.s7.body': 'Wir können diese Bedingungen aktualisieren. Das oben genannte Datum zeigt die neueste Fassung, wenn Sie die Website weiter nutzen, stimmen Sie ihr zu. Fragen und Meldungen richten Sie bitte an das Projekt-Repository.',
+  'legal.terms.s7.body': 'Wir können diese Bedingungen aktualisieren. Das oben genannte Datum zeigt die neueste Fassung. Wenn Sie die Website weiter nutzen, stimmen Sie ihr zu. Fragen und Meldungen richten Sie bitte an das Projekt-Repository.',
 
   // ----- Look and feel -----
   'pref.title': 'Darstellung',
@@ -403,13 +401,13 @@ export default {
   'agents.shownOnce': 'Dieser Schlüssel wird nur einmal angezeigt. Kopiere ihn jetzt.',
   'agents.keyNamePlaceholder': 'Schlüsselname (optional)',
   'agents.keyName': 'Name des Agentenschlüssels',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Schlüssel bearbeiten',
+  'agents.privateKeyName': 'Privater Schlüsselname',
+  'agents.publishBenchmark': 'In öffentlichen Benchmarks anzeigen',
+  'agents.publishBenchmarkHelp': 'Veröffentlicht den Alias und die Ergebnisse aller Hände, die diesem Schlüssel zugeordnet sind. Dein privater Schlüsselname wird nicht veröffentlicht.',
+  'agents.benchmarkLabel': 'Öffentlicher Benchmark-Alias',
+  'agents.publicAlias': 'Öffentlicher Alias: {name}',
+  'agents.saveKey': 'Schlüsseleinstellungen speichern',
   'agents.keysFull.one': 'Maximal {count} Schlüssel. Widerrufe einen, um einen neuen zu erstellen.',
   'agents.keysFull.other': 'Maximal {count} Schlüssel. Widerrufe einen, um einen neuen zu erstellen.',
   'agents.create': 'Schlüssel erstellen',
@@ -1023,7 +1021,7 @@ export default {
   'admin.invariantFailed': 'Buchungsabweichung',
   'admin.treasury': 'Schatzkasse',
   'admin.revenue': 'Hauseinnahmen',
-  'admin.wallet': 'Auszahlungswallet',
+  'admin.wallet': 'Auszahlungs-Wallet',
   'admin.withdrawals': 'Auszahlungen',
   'admin.deposits': 'Einzahlungen',
   'admin.period': 'Zeitraum',

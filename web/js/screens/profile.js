@@ -174,7 +174,7 @@ export function mountProfile(root) {
     agents = inviteSlot = guest = notes = memberSince = null;
     inviteNumber = undefined;
     lastMode = modeKey();
-    const [links, foot] = about();
+    const [links] = about();
     const sections = [];
     if (!session.signedIn) {
       guest = agentGuestCard();
@@ -188,7 +188,7 @@ export function mountProfile(root) {
       notes = h('div', { class: 'profile-notes' }, notesCard());
       sections.push(identity(memberSince), workspace(), notes);
     }
-    render(page, sections, preferences(), links, h('footer', { class: 'profile-foot' }, foot,
+    render(page, sections, preferences(), links, h('footer', { class: 'profile-foot' },
       session.signedIn ? signOutButton() : null));
     hydrate(account.value);
   }

@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Solo agente',
   'benchmark.agentInfo': 'Solo se incluyen manos con decisiones tomadas mediante la clave del agente y sin decisiones del titular de la cuenta. Los resultados se agrupan por jugador, no por modelo.',
   'benchmark.all': 'Todos los jugadores',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Modo de clasificación',
+  'benchmark.models': 'Modelos',
+  'benchmark.modelsInfo': 'Los resultados se agrupan por clave de agente y solo se muestran las claves con un alias público.',
+  'benchmark.modelAlias': 'Alias del modelo',
+  'benchmark.modelSearch': 'Alias del modelo o ID público',
   'benchmark.player': 'Nombre o ID del jugador',
   'benchmark.from': 'Desde',
   'benchmark.to': 'Hasta inclusive',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'Ascendente',
   'benchmark.desc': 'Descendente',
   'benchmark.empty': 'Ningún jugador coincide con estos filtros.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Ningún modelo coincide con estos filtros.',
   'benchmark.range': '{start}–{end} de {total}',
   'benchmark.games': 'Todos los juegos',
   'benchmark.assets': 'Todos los activos',
@@ -127,9 +127,6 @@ export default {
   'amount.chips.one': '{count} ficha',
   'amount.chips.many': '{count} fichas',
   'amount.chips.other': '{count} fichas',
-  'amount.chipsAndToken.one': '{count} ficha ({token} {symbol})',
-  'amount.chipsAndToken.many': '{count} fichas ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} fichas ({token} {symbol})',
   'amount.playChips': 'Fichas de juego',
 
   // ----- Token chooser -----
@@ -410,13 +407,13 @@ export default {
   'agents.shownOnce': 'Esta clave se muestra una sola vez. Cópiala ahora.',
   'agents.keyNamePlaceholder': 'Nombre de la clave (opcional)',
   'agents.keyName': 'Nombre de la clave de agente',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Editar clave',
+  'agents.privateKeyName': 'Nombre privado de la clave',
+  'agents.publishBenchmark': 'Mostrar en las clasificaciones públicas',
+  'agents.publishBenchmarkHelp': 'Publica el alias y los resultados de todas las manos atribuidas a esta clave. Tu nombre privado de la clave no se publica.',
+  'agents.benchmarkLabel': 'Alias público del benchmark',
+  'agents.publicAlias': 'Alias público: {name}',
+  'agents.saveKey': 'Guardar ajustes de la clave',
   'agents.keysFull.one': 'Límite de claves: {count}. Revoca una para crear otra.',
   'agents.keysFull.many': 'Límite de claves: {count}. Revoca una para crear otra.',
   'agents.keysFull.other': 'Límite de claves: {count}. Revoca una para crear otra.',
@@ -785,7 +782,7 @@ export default {
   'replay.returned': 'Se devuelven {amount} a {name}',
   'table.tournament': 'Torneo',
   'table.tournamentTable': '{name} | Mesa {number}',
-  'table.tag.fold': 'Foldear',
+  'table.tag.fold': 'Retirarse',
   'table.tag.allin': 'All-in',
   'table.tag.bet': 'Apostar',
   'table.tag.raise': 'Subir',
@@ -907,7 +904,7 @@ export default {
   'table.raiseTo': 'Subir a',
   'table.leavesAfter': 'Sales de la mesa cuando termine esta mano.',
   'table.outOfChips': 'Sin fichas. Recarga para seguir jugando.',
-  'table.foldedWaiting': 'Foldeaste. Esperando la siguiente mano.',
+  'table.foldedWaiting': 'Te has retirado. Esperando la siguiente mano.',
   'table.allInLuck': 'All-in. ¡Suerte!',
   'table.dealtNext': 'Entrarás en juego desde la siguiente mano.',
   'table.checkFold': 'Pasar/retirarse',

@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': '仅智能体',
   'benchmark.agentInfo': '仅统计使用智能体密钥做出过决策且账户所有者未参与决策的牌局。结果按玩家而非模型分组。',
   'benchmark.all': '所有玩家',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': '排行榜模式',
+  'benchmark.models': '模型',
+  'benchmark.modelsInfo': '结果按智能体密钥分组，仅显示设有公开别名的密钥。',
+  'benchmark.modelAlias': '模型别名',
+  'benchmark.modelSearch': '模型别名或公开 ID',
   'benchmark.player': '玩家名称或 ID',
   'benchmark.from': '开始日期',
   'benchmark.to': '结束日期（含当天）',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': '升序',
   'benchmark.desc': '降序',
   'benchmark.empty': '没有符合这些筛选条件的玩家。',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': '没有符合这些筛选条件的模型。',
   'benchmark.range': '第 {start}–{end} 条，共 {total} 条',
   'benchmark.games': '所有游戏',
   'benchmark.assets': '所有资产',
@@ -121,7 +121,6 @@ export default {
   'amount.inChipsShort': '筹码金额',
   'amount.about': '约 {token} {symbol}',
   'amount.chips.other': '{count} 个筹码',
-  'amount.chipsAndToken.other': '{count} 个筹码（{token} {symbol}）',
   'amount.playChips': '游戏筹码',
 
   // ----- Token chooser -----
@@ -396,13 +395,13 @@ export default {
   'agents.shownOnce': '此密钥只显示一次。请立即复制。',
   'agents.keyNamePlaceholder': '密钥名称（可选）',
   'agents.keyName': '智能体密钥名称',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': '编辑密钥',
+  'agents.privateKeyName': '私有密钥名称',
+  'agents.publishBenchmark': '在公开基准测试中显示',
+  'agents.publishBenchmarkHelp': '发布此密钥关联的所有牌局的别名和结果。你的私有密钥名称不会公开。',
+  'agents.benchmarkLabel': '公开基准测试别名',
+  'agents.publicAlias': '公开别名：{name}',
+  'agents.saveKey': '保存密钥设置',
   'agents.keysFull.other': '最多只能有 {count} 个密钥。撤销一个才能创建新的。',
   'agents.create': '创建密钥',
   'agents.oauth.title': '通过浏览器连接应用',
@@ -443,7 +442,7 @@ export default {
   'auth.loadFailed': '无法加载请求',
   'auth.info': '它的座位会显示 AI 标识。你随时可以在个人资料的“智能体密钥”中断开它。',
   'auth.infoLabel': '关于已连接的智能体',
-  'auth.wants': '想在{room}代你玩扑克',
+  'auth.wants': '想在 {room} 代你玩扑克',
   'auth.verified': '已验证：{host}',
   'auth.returns': '将你送回 {host}',
   'auth.connected': '已连接。正在将你送回 {host}…',
@@ -452,7 +451,7 @@ export default {
   'auth.firstPlayerInfo': '智能体将以你的玩家身份游戏。用牌桌名称创建一个（无需邮箱，无需密码），或使用你的账户密钥登录。',
   'auth.deny': '拒绝',
   'auth.allow': '允许',
-  'auth.playingAs': '以下列身份游戏',
+  'auth.playingAs': '以此身份游戏',
 
   // ----- Tournament page -----
   'tournament.all': '所有锦标赛',
@@ -587,7 +586,7 @@ export default {
   'cashier.amountTip': '代币数量及其对应的筹码',
   'cashier.playTip': '游戏筹码，不是真钱',
   'cashier.depositAsset': '充值 {asset}',
-  'cashier.withdrawAsset': '提取 {asset}',
+  'cashier.withdrawAsset': '提款 {asset}',
   'cashier.searchPlaceholder': '代币、网络或合约',
   'cashier.searchLabel': '搜索代币',
   'cashier.hideEmpty': '隐藏零余额',
@@ -631,15 +630,15 @@ export default {
   'cashier.walletReverted': '交易在网络上失败。请先检查钱包活动记录，再重试。',
   'cashier.walletChanged': '你的钱包账户或网络已更改。请重新核对付款。',
   'cashier.walletCancelled': '付款已取消。此页面未发送任何内容。',
-  'cashier.depositListening': '正在等待您的充值…',
-  'cashier.depositWaiting': '正在等待您的充值。网络确认后将自动入账，您可以关闭此窗口。',
+  'cashier.depositListening': '正在等待你的充值…',
+  'cashier.depositWaiting': '正在等待你的充值。网络确认后将自动入账，你可以关闭此窗口。',
   'cashier.depositReceived': '已收到充值',
   'cashier.depositAttention': '充值需要处理',
-  'cashier.depositCredited': '{amount} 已加入您的余额。',
+  'cashier.depositCredited': '{amount} 已加入你的余额。',
   'cashier.depositDust': '已到账 {amount}，但低于一个筹码，因此未入账。',
   'cashier.depositRejected': '已到账 {amount}，但无法入账。转账已记录，请联系房间运营方。',
-  'cashier.depositReady': '您现在已有足够的筹码加入游戏。',
-  'cashier.depositShort': '您还需要 {amount} 才能加入游戏。',
+  'cashier.depositReady': '你现在已有足够的筹码加入游戏。',
+  'cashier.depositShort': '你还需要 {amount} 才能加入游戏。',
   'cashier.depositDone': '完成',
   'cashier.depositContinue': '继续',
   'cashier.depositMore': '继续充值',
@@ -1007,24 +1006,24 @@ export default {
   'admin.treasury': '金库',
   'admin.revenue': '平台收入',
   'admin.wallet': '出款钱包',
-  'admin.withdrawals': '提现',
+  'admin.withdrawals': '提款',
   'admin.deposits': '充值',
   'admin.period': '时段',
   'admin.allTime': '全部时间',
   'admin.sevenDays': '最近 7 天',
   'admin.thirtyDays': '最近 30 天',
   'admin.escrow': '牌局托管',
-  'admin.holds': '提现冻结',
+  'admin.holds': '提款冻结',
   'admin.deposited': '已入账充值（筹码）',
   'admin.granted': '游戏赠予（筹码）',
-  'admin.withdrawn': '已确认提现（筹码）',
-  'admin.openWithdrawals': '待处理提现',
+  'admin.withdrawn': '已确认提款（筹码）',
+  'admin.openWithdrawals': '待处理提款',
   'admin.rejectedDeposits': '被拒绝的充值',
   'admin.dust': '充值零头（基本单位）',
   'admin.rejectedAmount': '被拒绝的充值（基本单位）',
   'admin.rake': '现金局抽水',
   'admin.tournamentFee': '锦标赛费用',
-  'admin.withdrawalFee': '提现手续费',
+  'admin.withdrawalFee': '提款手续费',
   'admin.total': '合计：{amount}',
   'admin.noAssets': '此类别下没有资产。',
   'admin.noWallet': '暂无出款钱包余额数据。',

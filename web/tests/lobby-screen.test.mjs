@@ -20,7 +20,7 @@ globalThis.location = new URL('https://room.example/');
 globalThis.history = { replaceState: (_, __, url) => { location.href = new URL(url, location); } };
 globalThis.window = new EventTarget();
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-globalThis.ResizeObserver = class { observe() {} };
+globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 globalThis.document = Object.assign(new EventTarget(), {
   body: new Element('body'), documentElement: new Element('html'),
   createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag),

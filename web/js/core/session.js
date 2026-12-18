@@ -39,9 +39,10 @@ routeChanged.on(() => {
   const search = invitationSearch(location);
   if (playerNumber(search)) captureInvitation(search);
 });
-// An account created in this tab whose key was not acknowledged yet. It is
-// stored (a reload keeps it) but is not the session: nothing in the app acts
-// as that account, so no screen can show it signed in while no feed follows it.
+// An account created in this tab whose key was not acknowledged yet. Until
+// `announce()` it is not the session: nothing in the app acts as that account,
+// so no screen shows it signed in while no feed follows it. It is already
+// saved, so a reload signs in as it rather than losing the new account.
 let pending = null;
 api.setToken(current?.token ?? null);
 
@@ -68,8 +69,8 @@ export const session = {
   },
 
   /**
-   * Creates an account and keeps it aside, stored (a reload keeps it) but not
-   * yet the session: the app switches to it only on `announce()`, so the
+   * Creates an account and keeps it aside, saved (a reload signs in as it) but
+   * not yet the session: the app switches to it only on `announce()`, so the
    * one-time key can be shown first, however often screens repaint meanwhile.
    * Needs a `proof` (see altcha.js). Returns the key.
    */

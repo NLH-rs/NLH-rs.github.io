@@ -14,7 +14,6 @@
 
 import { s } from '../core/dom.js';
 import { networkOf } from '../core/format.js';
-import { t } from '../core/i18n.js';
 
 const DISC = (fill) => ({ tag: 'circle', cx: 12, cy: 12, r: 10.5, fill });
 const path = (d, attrs = {}) => ({ tag: 'path', d, ...attrs });
@@ -75,13 +74,6 @@ function keyOf(chain) {
   if (chain === 'all') return 'all';
   const id = Number(chain);
   return LOGOS[id] ? id : 'generic';
-}
-
-/** The network's name for a chain id, for labels and tooltips. */
-const NAME_KEYS = { play: 'network.play', all: 'network.all', generic: 'network.generic' };
-export function chainName(chain) {
-  const key = keyOf(chain);
-  return key in NAME_KEYS ? t(NAME_KEYS[key]) : LOGOS[key].name;
 }
 
 function build({ tag, children, ...attrs }) {

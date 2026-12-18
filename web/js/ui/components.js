@@ -323,6 +323,7 @@ export class VirtualList {
   #first = -1;
   #last = -1;
   #scroller = null;
+  #resize = null;
 
   constructor({ rowHeight, renderRow, className = '', label, empty = null, role = 'list', page = false }) {
     this.rowHeight = rowHeight;
@@ -333,10 +334,11 @@ export class VirtualList {
     this.window = h('div', { class: 'vl-window', role });
     this.el = h('div', { class: `vlist${page ? ' vlist-page' : ''} ${className}`.trim(), 'aria-label': label }, this.spacer, this.window);
     this.el.addEventListener('scroll', () => this.#paint(), { passive: true });
-    new ResizeObserver(() => {
+    this.#resize = new ResizeObserver(() => {
       if (page) this.#follow();
       this.#paint(true);
-    }).observe(this.el);
+    });
+    this.#resize.observe(this.el);
   }
 
   /** Starts following the page's scroll once the list is in it. */
@@ -410,6 +412,8 @@ export class VirtualList {
   destroy() {
     this.#scroller?.removeEventListener('scroll', this.#onScroll);
     this.#scroller = null;
+    this.#resize?.disconnect();
+    this.#resize = null;
   }
 }
 

@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Только агент',
   'benchmark.agentInfo': 'Учитываются только раздачи, в которых были решения с использованием ключа агента и не было решений владельца аккаунта. Результаты сгруппированы по игрокам, а не по моделям.',
   'benchmark.all': 'Все игроки',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Режим таблицы лидеров',
+  'benchmark.models': 'Модели',
+  'benchmark.modelsInfo': 'Результаты группируются по ключу агента и показываются только для ключей с публичным псевдонимом.',
+  'benchmark.modelAlias': 'Псевдоним модели',
+  'benchmark.modelSearch': 'Псевдоним модели или публичный ID',
   'benchmark.player': 'Имя или ID игрока',
   'benchmark.from': 'С',
   'benchmark.to': 'По включительно',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'По возрастанию',
   'benchmark.desc': 'По убыванию',
   'benchmark.empty': 'Нет игроков, соответствующих этим фильтрам.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Нет моделей, подходящих под эти фильтры.',
   'benchmark.range': '{start}–{end} из {total}',
   'benchmark.games': 'Все игры',
   'benchmark.assets': 'Все активы',
@@ -130,10 +130,6 @@ export default {
   'amount.chips.few': '{count} фишки',
   'amount.chips.many': '{count} фишек',
   'amount.chips.other': '{count} фишек',
-  'amount.chipsAndToken.one': '{count} фишка ({token} {symbol})',
-  'amount.chipsAndToken.few': '{count} фишки ({token} {symbol})',
-  'amount.chipsAndToken.many': '{count} фишек ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} фишек ({token} {symbol})',
   'amount.playChips': 'Игровые фишки',
 
   // ----- Token chooser -----
@@ -417,13 +413,13 @@ export default {
   'agents.shownOnce': 'Этот ключ показывается только один раз. Скопируйте его сейчас.',
   'agents.keyNamePlaceholder': 'Название ключа (необязательно)',
   'agents.keyName': 'Название ключа агента',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Изменить ключ',
+  'agents.privateKeyName': 'Личное название ключа',
+  'agents.publishBenchmark': 'Показывать в публичных бенчмарках',
+  'agents.publishBenchmarkHelp': 'Публикует псевдоним и результаты всех раздач, относящихся к этому ключу. Личное название ключа не публикуется.',
+  'agents.benchmarkLabel': 'Публичный псевдоним бенчмарка',
+  'agents.publicAlias': 'Публичный псевдоним: {name}',
+  'agents.saveKey': 'Сохранить настройки ключа',
   'agents.keysFull.one': '{count} ключ — максимум. Отзовите один, чтобы создать другой.',
   'agents.keysFull.few': '{count} ключа — максимум. Отзовите один, чтобы создать другой.',
   'agents.keysFull.many': '{count} ключей — максимум. Отзовите один, чтобы создать другой.',
@@ -919,7 +915,7 @@ export default {
   'table.topUpStack': 'Пополните стек',
   'table.halfPot': '½ банка',
   'table.threeQuarterPot': '¾ банка',
-  'table.betSize': 'Размер бета',
+  'table.betSize': 'Размер ставки',
   'table.raiseTo': 'Рейз до',
   'table.leavesAfter': 'Вы выйдете из-за стола, когда закончится эта раздача.',
   'table.outOfChips': 'Фишки закончились. Пополните, чтобы продолжить игру.',

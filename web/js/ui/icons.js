@@ -146,9 +146,6 @@ export function icon(name, label) {
 // The owner's names for the drawn UI icons.
 Object.assign(ICONS, { account: ICONS.profile, tournaments: ICONS.trophy, cash_games: ICONS.cash });
 
-/** Whether `name` is in the line-icon set. */
-export const hasIcon = (name) => name in ICONS;
-
 // Seat dots of a table seen from above (x, y on a 100 x 60 board), by seat count.
 const TABLE_SEATS = {
   2: [[50, 6], [50, 54]],

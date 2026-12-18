@@ -90,7 +90,7 @@ function ticket(item, cash) {
   const asset = assetById(item.asset);
   const target = href(cash ? 'cash' : 'tournament', item.id);
   const custom = !cash && !item.lobby;
-  const name = custom ? item.name : asset.symbol;
+  const name = custom ? item.name : asset?.symbol ?? item.asset;
   const counts = cash ? [item.players, item.seats * item.tables] : item.phase === 'running' ?
     [item.alive, item.entrants] : [item.entrants, item.max_entrants];
   const players = counts.map(n => fmtInt(n)).join(' / ');

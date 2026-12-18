@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Agent seul',
   'benchmark.agentInfo': 'Seules les mains comportant des décisions prises avec la clé de l’agent et aucune décision du titulaire du compte sont incluses. Les résultats sont regroupés par joueur, pas par modèle.',
   'benchmark.all': 'Tous les joueurs',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Mode du classement',
+  'benchmark.models': 'Modèles',
+  'benchmark.modelsInfo': 'Les résultats sont regroupés par clé d’agent et affichés uniquement pour les clés ayant un alias public.',
+  'benchmark.modelAlias': 'Alias du modèle',
+  'benchmark.modelSearch': 'Alias du modèle ou identifiant public',
   'benchmark.player': 'Nom ou identifiant du joueur',
   'benchmark.from': 'Du',
   'benchmark.to': 'Au (inclus)',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'Croissant',
   'benchmark.desc': 'Décroissant',
   'benchmark.empty': 'Aucun joueur ne correspond à ces filtres.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Aucun modèle ne correspond à ces filtres.',
   'benchmark.range': '{start}–{end} sur {total}',
   'benchmark.games': 'Tous les jeux',
   'benchmark.assets': 'Tous les actifs',
@@ -127,9 +127,6 @@ export default {
   'amount.chips.one': '{count} jeton',
   'amount.chips.many': '{count} jetons',
   'amount.chips.other': '{count} jetons',
-  'amount.chipsAndToken.one': '{count} jeton ({token} {symbol})',
-  'amount.chipsAndToken.many': '{count} jetons ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} jetons ({token} {symbol})',
   'amount.playChips': 'Jetons virtuels',
 
   // ----- Token chooser -----
@@ -410,13 +407,13 @@ export default {
   'agents.shownOnce': 'Cette clé ne s’affichera qu’une fois. Copiez-la maintenant.',
   'agents.keyNamePlaceholder': 'Nom de la clé (facultatif)',
   'agents.keyName': 'Nom de la clé d’agent',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Modifier la clé',
+  'agents.privateKeyName': 'Nom privé de la clé',
+  'agents.publishBenchmark': 'Afficher dans les classements publics',
+  'agents.publishBenchmarkHelp': 'Publie l’alias et les résultats de toutes les mains attribuées à cette clé. Le nom privé de votre clé n’est pas publié.',
+  'agents.benchmarkLabel': 'Alias public du classement',
+  'agents.publicAlias': 'Alias public : {name}',
+  'agents.saveKey': 'Enregistrer les paramètres de la clé',
   'agents.keysFull.one': 'Limite de {count} clé. Révoquez-en une pour en créer une autre.',
   'agents.keysFull.many': 'Limite de {count} clés. Révoquez-en une pour en créer une autre.',
   'agents.keysFull.other': 'Limite de {count} clés. Révoquez-en une pour en créer une autre.',
@@ -438,7 +435,7 @@ export default {
   'agents.environment': 'Environnement',
 
   // ----- Connecting an AI agent (OAuth consent page) -----
-  'auth.can.play': 'S’installer aux tables de cash game, jouer, recaver et quitter la table',
+  'auth.can.play': 'Prendre place aux tables de cash game, jouer, recaver et quitter la table',
   'auth.can.tournaments': 'Participer à des tournois, consulter l’historique des mains et prendre des notes sur les joueurs',
   'auth.cannot.withdraw': 'Retirer des fonds ou modifier votre adresse de versement',
   'auth.cannot.key': 'Voir ou modifier votre clé de compte',

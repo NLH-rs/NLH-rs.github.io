@@ -181,4 +181,3 @@ export function watchWallets(update, signal) {
 }
 
 /** Whether a browser wallet is likely present right now (before any announcement). */
-export const walletHint = () => typeof window !== 'undefined' && typeof window.ethereum?.request === 'function';

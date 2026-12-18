@@ -155,12 +155,6 @@ export function usdAmounts(values, asset) {
   });
 }
 
-/** Both units, for example "2,000 chips (0.000002 ETH)". */
-export function amountLine(chips, asset) {
-  const token = tokenAmount(chips, asset);
-  return token === null ? t('amount.chips', { count: chips }) : t('amount.chipsAndToken', { count: chips, token, symbol: asset.symbol });
-}
-
 /** The network of play-money assets. It is also the key the filters use: show it with `networkName`. */
 export const PLAY_NETWORK = 'Play money';
 export const networkOf = (asset) => asset?.chain ?? PLAY_NETWORK;
@@ -195,7 +189,6 @@ export function fmtWhen(ms, now = Date.now()) {
   if (date.toDateString() === today.toDateString()) return t('time.today', { time: timeOnly().format(date) });
   return date.getFullYear() === today.getFullYear() ? monthDayTime().format(date) : dateTime().format(date);
 }
-export const fmtTime = (ms) => timeOnly().format(new Date(ms));
 /** A month and year: "Dec 2026". */
 export const fmtMonth = (ms) => dateFormat({ month: 'short', year: 'numeric' }).format(new Date(ms));
 

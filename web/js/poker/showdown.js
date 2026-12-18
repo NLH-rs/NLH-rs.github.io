@@ -16,9 +16,6 @@
 
 import { t } from '../core/i18n.js';
 
-/** The categories, weakest first. */
-export const CATEGORIES = ['high_card', 'pair', 'two_pair', 'three_of_a_kind', 'straight', 'flush', 'full_house', 'four_of_a_kind', 'straight_flush'];
-
 /**
  * `shown`: Map of seat -> { hand, best } for the seats that tabled their cards.
  * `pots`: [{ amount, winners: [{ seat, amount, hand, best }] }], main pot first.

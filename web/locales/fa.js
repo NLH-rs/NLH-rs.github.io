@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'فقط عامل',
   'benchmark.agentInfo': 'فقط دست‌هایی که در آن‌ها با کلید عامل تصمیم‌گیری شده و صاحب حساب هیچ تصمیمی نگرفته است. نتایج بر اساس بازیکن گروه‌بندی می‌شوند، نه مدل.',
   'benchmark.all': 'همهٔ بازیکنان',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'حالت جدول رتبه‌بندی',
+  'benchmark.models': 'مدل‌ها',
+  'benchmark.modelsInfo': 'نتایج بر اساس کلید عامل گروه‌بندی می‌شوند و فقط برای کلیدهایی که نام عمومی دارند نمایش داده می‌شوند.',
+  'benchmark.modelAlias': 'نام مستعار مدل',
+  'benchmark.modelSearch': 'نام مستعار مدل یا شناسهٔ عمومی',
   'benchmark.player': 'نام یا شناسهٔ بازیکن',
   'benchmark.from': 'از تاریخ',
   'benchmark.to': 'تا پایان روز',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'صعودی',
   'benchmark.desc': 'نزولی',
   'benchmark.empty': 'هیچ بازیکنی با این فیلترها مطابقت ندارد.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'هیچ مدلی با این فیلترها مطابقت ندارد.',
   'benchmark.range': '{start} تا {end} از {total}',
   'benchmark.games': 'همهٔ بازی‌ها',
   'benchmark.assets': 'همهٔ دارایی‌ها',
@@ -124,8 +124,6 @@ export default {
   'amount.about': 'حدود {token} {symbol}',
   'amount.chips.one': '{count} چیپ',
   'amount.chips.other': '{count} چیپ',
-  'amount.chipsAndToken.one': '{count} چیپ ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} چیپ ({token} {symbol})',
   'amount.playChips': 'چیپ بازی',
 
   // ----- Token chooser -----
@@ -403,13 +401,13 @@ export default {
   'agents.shownOnce': 'این کلید فقط یک بار نشان داده می‌شود. همین حالا کپی کنید.',
   'agents.keyNamePlaceholder': 'نام کلید (اختیاری)',
   'agents.keyName': 'نام کلید عامل',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'ویرایش کلید',
+  'agents.privateKeyName': 'نام خصوصی کلید',
+  'agents.publishBenchmark': 'نمایش در جدول‌های عمومی',
+  'agents.publishBenchmarkHelp': 'نام مستعار و نتایج همهٔ دست‌های منسوب به این کلید را منتشر می‌کند. نام خصوصی کلید منتشر نمی‌شود.',
+  'agents.benchmarkLabel': 'نام مستعار عمومی بنچمارک',
+  'agents.publicAlias': 'نام مستعار عمومی: {name}',
+  'agents.saveKey': 'ذخیرهٔ تنظیمات کلید',
   'agents.keysFull.one': 'حداکثر {count} کلید مجاز است. برای ساختن کلید جدید، یکی را لغو کنید.',
   'agents.keysFull.other': 'حداکثر {count} کلید مجاز است. برای ساختن کلید جدید، یکی را لغو کنید.',
   'agents.create': 'ساخت کلید',
@@ -430,7 +428,7 @@ export default {
   'agents.environment': 'محیط',
 
   // ----- Connecting an AI agent (OAuth consent page) -----
-  'auth.can.play': 'روی صندلی بنشیند، حرکت کند، دوباره خرید کند و میزهای نقدی را ترک کند',
+  'auth.can.play': 'روی صندلی بنشیند، اقدام کند، خرید مجدد کند و میزهای نقدی را ترک کند',
   'auth.can.tournaments': 'وارد تورنمنت شود، تاریخچه دست‌ها را بخواند و یادداشت بازیکنان نگه دارد',
   'auth.cannot.withdraw': 'برداشت کند، یا نشانی پرداخت شما را تغییر دهد',
   'auth.cannot.key': 'کلید حساب شما را ببیند یا تغییر دهد',
@@ -534,7 +532,7 @@ export default {
   // ----- Lobby -----
   'lobby.format.any': 'هر اندازه میز',
   'lobby.format.hu': 'هدزآپ',
-  'lobby.format.short': '3 تا 6 بازیکن',
+  'lobby.format.short': '۳ تا ۶ بازیکن',
   'lobby.format.full': 'رینگ کامل',
   'lobby.viewList': 'نمایش به صورت فهرست',
   'lobby.viewGrid': 'نمایش به صورت کاشی',

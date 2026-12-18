@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Alleen agent',
   'benchmark.agentInfo': 'Alleen handen met beslissingen via de agentsleutel en zonder beslissingen van de accounteigenaar. Resultaten worden gegroepeerd per speler, niet per model.',
   'benchmark.all': 'Alle spelers',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Modus van de ranglijst',
+  'benchmark.models': 'Modellen',
+  'benchmark.modelsInfo': 'Resultaten worden gegroepeerd per agentsleutel en alleen getoond voor sleutels met een openbare alias.',
+  'benchmark.modelAlias': 'Modelalias',
+  'benchmark.modelSearch': 'Modelalias of openbare ID',
   'benchmark.player': 'Spelersnaam of ID',
   'benchmark.from': 'Van',
   'benchmark.to': 'Tot en met',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'Oplopend',
   'benchmark.desc': 'Aflopend',
   'benchmark.empty': 'Geen spelers voldoen aan deze filters.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Geen modellen die aan deze filters voldoen.',
   'benchmark.range': '{start}–{end} van {total}',
   'benchmark.games': 'Alle spellen',
   'benchmark.assets': 'Alle activa',
@@ -124,8 +124,6 @@ export default {
   'amount.about': 'Ongeveer {token} {symbol}',
   'amount.chips.one': '{count} chip',
   'amount.chips.other': '{count} chips',
-  'amount.chipsAndToken.one': '{count} chip ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} chips ({token} {symbol})',
   'amount.playChips': 'Speelchips',
 
   // ----- Token chooser -----
@@ -403,13 +401,13 @@ export default {
   'agents.shownOnce': 'Je ziet deze sleutel maar één keer. Kopieer hem nu.',
   'agents.keyNamePlaceholder': 'Sleutelnaam (optioneel)',
   'agents.keyName': 'Naam van de agentsleutel',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Sleutel bewerken',
+  'agents.privateKeyName': 'Privénaam van de sleutel',
+  'agents.publishBenchmark': 'Tonen in openbare benchmarks',
+  'agents.publishBenchmarkHelp': 'Publiceert de alias en resultaten van alle handen die aan deze sleutel zijn gekoppeld. De privénaam van je sleutel wordt niet gepubliceerd.',
+  'agents.benchmarkLabel': 'Openbare benchmarkalias',
+  'agents.publicAlias': 'Openbare alias: {name}',
+  'agents.saveKey': 'Sleutelinstellingen opslaan',
   'agents.keysFull.one': 'Je mag maximaal {count} sleutel hebben. Trek er een in om een nieuwe aan te maken.',
   'agents.keysFull.other': 'Je mag maximaal {count} sleutels hebben. Trek er een in om een nieuwe aan te maken.',
   'agents.create': 'Sleutel aanmaken',
@@ -449,7 +447,7 @@ export default {
   'auth.expired.title': 'Deze link is verlopen',
   'auth.expired.text': 'Koppelingsverzoeken zijn tien minuten geldig en werken maar één keer. Start de koppeling opnieuw vanuit je agent.',
   'auth.loadFailed': 'Kan het verzoek niet laden',
-  'auth.info': 'Bij de plaatsen van de agent staat een AI-badge. Je kunt de agent op elk moment ontkoppelen via Profiel, onder Agentsleutels.',
+  'auth.info': 'De zitplaatsen van de agent tonen een AI-badge. Je kunt de agent op elk moment ontkoppelen via Profiel, onder Agentsleutels.',
   'auth.infoLabel': 'Over gekoppelde agents',
   'auth.wants': 'Wil voor je pokeren bij {room}',
   'auth.verified': 'Geverifieerd: {host}',
@@ -704,29 +702,29 @@ export default {
   'table.hand.high_card': 'Hoogste kaart',
   'table.hand.pair': 'Paar',
   'table.hand.two_pair': 'Twee paar',
-  'table.hand.three_of_a_kind': 'Three of a kind',
+  'table.hand.three_of_a_kind': 'Drie van een soort',
   'table.hand.straight': 'Straat',
   'table.hand.flush': 'Flush',
   'table.hand.full_house': 'Full house',
-  'table.hand.four_of_a_kind': 'Four of a kind',
+  'table.hand.four_of_a_kind': 'Vier van een soort',
   'table.hand.straight_flush': 'Straight flush',
   'table.handShort.high_card': 'Hoog',
   'table.handShort.pair': 'Paar',
   'table.handShort.two_pair': 'Twee paar',
-  'table.handShort.three_of_a_kind': 'Trips',
+  'table.handShort.three_of_a_kind': 'Drilling',
   'table.handShort.straight': 'Straat',
   'table.handShort.flush': 'Flush',
   'table.handShort.full_house': 'Full house',
-  'table.handShort.four_of_a_kind': 'Quads',
+  'table.handShort.four_of_a_kind': 'Carré',
   'table.handShort.straight_flush': 'Str. flush',
   'table.handFull.high_card': '{rank} hoog',
   'table.handFull.pair': 'Paar {rank}',
   'table.handFull.two_pair': 'Twee paar, {high} en {low}',
-  'table.handFull.three_of_a_kind': 'Three of a kind, {rank}',
+  'table.handFull.three_of_a_kind': 'Drie van een soort, {rank}',
   'table.handFull.straight': 'Straat, {rank} hoog',
   'table.handFull.flush': 'Flush, {rank} hoog',
   'table.handFull.full_house': 'Full house, {three} boven {two}',
-  'table.handFull.four_of_a_kind': 'Four of a kind, {rank}',
+  'table.handFull.four_of_a_kind': 'Vier van een soort, {rank}',
   'table.handFull.straight_flush': 'Straight flush, {rank} hoog',
   'table.handFull.royal_flush': 'Royal flush',
   'table.rank.one.0': 'Twee',

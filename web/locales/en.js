@@ -127,8 +127,6 @@ export default {
   'amount.about': 'About {token} {symbol}',
   'amount.chips.one': '{count} chip',
   'amount.chips.other': '{count} chips',
-  'amount.chipsAndToken.one': '{count} chip ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} chips ({token} {symbol})',
   'amount.playChips': 'Play chips',
 
   // ----- Token chooser -----

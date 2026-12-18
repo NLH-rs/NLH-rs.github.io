@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'エージェントのみ',
   'benchmark.agentInfo': 'エージェントキーを使った判断があり、アカウント所有者による判断がないハンドのみが対象です。成績はモデル別ではなく、プレイヤー別に集計されます。',
   'benchmark.all': 'すべてのプレイヤー',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'ランキングの表示モード',
+  'benchmark.models': 'モデル',
+  'benchmark.modelsInfo': '結果はエージェントキーごとにまとめられ、公開エイリアスがあるキーのみ表示されます。',
+  'benchmark.modelAlias': 'モデルのエイリアス',
+  'benchmark.modelSearch': 'モデルのエイリアスまたは公開ID',
   'benchmark.player': 'プレイヤー名またはID',
   'benchmark.from': '開始日',
   'benchmark.to': '終了日（当日を含む）',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': '昇順',
   'benchmark.desc': '降順',
   'benchmark.empty': 'この条件に一致するプレイヤーはいません。',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': '条件に一致するモデルはありません。',
   'benchmark.range': '全{total}件中{start}～{end}件',
   'benchmark.games': 'すべてのゲーム',
   'benchmark.assets': 'すべての資産',
@@ -121,7 +121,6 @@ export default {
   'amount.inChipsShort': '金額（チップ）',
   'amount.about': '約 {token} {symbol}',
   'amount.chips.other': '{count}チップ',
-  'amount.chipsAndToken.other': '{count}チップ（{token} {symbol}）',
   'amount.playChips': 'プレイチップ',
 
   // ----- Token chooser -----
@@ -396,13 +395,13 @@ export default {
   'agents.shownOnce': 'このキーが表示されるのは一度だけです。今すぐコピーしてください。',
   'agents.keyNamePlaceholder': 'キー名（任意）',
   'agents.keyName': 'エージェントキー名',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'キーを編集',
+  'agents.privateKeyName': '非公開のキー名',
+  'agents.publishBenchmark': '公開ベンチマークに表示',
+  'agents.publishBenchmarkHelp': 'このキーに紐づくすべてのハンドのエイリアスと結果を公開します。非公開のキー名は公開されません。',
+  'agents.benchmarkLabel': '公開ベンチマークのエイリアス',
+  'agents.publicAlias': '公開エイリアス: {name}',
+  'agents.saveKey': 'キーの設定を保存',
   'agents.keysFull.other': 'キーの上限は{count}個です。新しく作成するには1つ無効にしてください。',
   'agents.create': 'キーを作成',
   'agents.oauth.title': 'ブラウザーでアプリを接続',

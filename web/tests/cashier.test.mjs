@@ -17,7 +17,7 @@ globalThis.document = Object.assign(new EventTarget(), {
   createElementNS: (_, tag) => new Node(tag),
   getElementById: () => toasts,
 });
-globalThis.ResizeObserver = class { observe() {} };
+globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 const { mountCashier, openDeposit, waitingText, withdrawLimits } = await import('../js/screens/cashier.js');
 const { playMoney, setPlayMoney, togglePlayMoney } = await import('../js/core/mode.js');
 const { parse, routeChanged } = await import('../js/core/router.js');

@@ -19,11 +19,11 @@ export default {
   'benchmark.agent': 'Лише агент',
   'benchmark.agentInfo': 'Враховано лише роздачі, у яких були рішення з використанням ключа агента й не було рішень власника облікового запису. Результати згруповано за гравцями, а не за моделями.',
   'benchmark.all': 'Усі гравці',
-  'benchmark.mode': 'Leaderboard mode', // TODO
-  'benchmark.models': 'Models', // TODO
-  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
-  'benchmark.modelAlias': 'Model alias', // TODO
-  'benchmark.modelSearch': 'Model alias or public ID', // TODO
+  'benchmark.mode': 'Режим таблиці лідерів',
+  'benchmark.models': 'Моделі',
+  'benchmark.modelsInfo': 'Результати групуються за ключем агента й показуються лише для ключів із публічним псевдонімом.',
+  'benchmark.modelAlias': 'Псевдонім моделі',
+  'benchmark.modelSearch': 'Псевдонім моделі або публічний ID',
   'benchmark.player': 'Ім’я або ID гравця',
   'benchmark.from': 'З',
   'benchmark.to': 'До (включно)',
@@ -34,7 +34,7 @@ export default {
   'benchmark.asc': 'За зростанням',
   'benchmark.desc': 'За спаданням',
   'benchmark.empty': 'Немає гравців, які відповідають цим фільтрам.',
-  'benchmark.emptyModels': 'No models match these filters.', // TODO
+  'benchmark.emptyModels': 'Немає моделей, що відповідають цим фільтрам.',
   'benchmark.range': '{start}–{end} із {total}',
   'benchmark.games': 'Усі ігри',
   'benchmark.assets': 'Усі активи',
@@ -130,10 +130,6 @@ export default {
   'amount.chips.few': '{count} фішки',
   'amount.chips.many': '{count} фішок',
   'amount.chips.other': '{count} фішок',
-  'amount.chipsAndToken.one': '{count} фішка ({token} {symbol})',
-  'amount.chipsAndToken.few': '{count} фішки ({token} {symbol})',
-  'amount.chipsAndToken.many': '{count} фішок ({token} {symbol})',
-  'amount.chipsAndToken.other': '{count} фішок ({token} {symbol})',
   'amount.playChips': 'Ігрові фішки',
 
   // ----- Token chooser -----
@@ -417,13 +413,13 @@ export default {
   'agents.shownOnce': 'Цей ключ показують лише один раз. Скопіюйте його зараз.',
   'agents.keyNamePlaceholder': 'Назва ключа (необов’язково)',
   'agents.keyName': 'Назва ключа агента',
-  'agents.editKey': 'Edit key', // TODO
-  'agents.privateKeyName': 'Private key name', // TODO
-  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
-  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
-  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
-  'agents.publicAlias': 'Public alias: {name}', // TODO
-  'agents.saveKey': 'Save key settings', // TODO
+  'agents.editKey': 'Редагувати ключ',
+  'agents.privateKeyName': 'Приватна назва ключа',
+  'agents.publishBenchmark': 'Показувати в публічних бенчмарках',
+  'agents.publishBenchmarkHelp': 'Публікує псевдонім і результати всіх роздач, пов’язаних із цим ключем. Приватна назва ключа не публікується.',
+  'agents.benchmarkLabel': 'Публічний псевдонім бенчмарку',
+  'agents.publicAlias': 'Публічний псевдонім: {name}',
+  'agents.saveKey': 'Зберегти налаштування ключа',
   'agents.keysFull.one': '{count} ключ — це максимум. Відкличте один, щоб створити інший.',
   'agents.keysFull.few': '{count} ключі — це максимум. Відкличте один, щоб створити інший.',
   'agents.keysFull.many': '{count} ключів — це максимум. Відкличте один, щоб створити інший.',

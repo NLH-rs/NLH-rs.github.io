@@ -1,55 +1,47 @@
-# NLH clients
+<div align="center">
 
-[Open in your browser](https://nlh-rs.github.io/) · [Native downloads](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest) · [NLH server](https://github.com/NLH-rs/NLH)
+<a href="https://nlh-rs.github.io/"><img src="https://nlh-rs.github.io/NLH/brand/hero.svg" alt="NLH · No-Limit Hold’em" width="100%"></a>
 
-NLH is a no-limit Hold’em client. It does not include a poker server.
+**The NLH poker client for the browser, desktop and phone.** Pick a room, sit down, play.
 
-## Download or play in your browser
+[**▶ Play in the browser**](https://nlh-rs.github.io/) · [Downloads](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest) · [Run your own room](https://github.com/NLH-rs/NLH) · [Docs](https://nlh-rs.github.io/NLH/)
 
-| Device | Get NLH |
-| --- | --- |
-| Browser, including phones and tablets | [Open the browser client](https://nlh-rs.github.io/). No installation. |
-| Windows x64 | [Download the `.exe` installer](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-windows-x64.exe) |
-| macOS, Apple silicon or Intel | [Download the universal `.dmg`](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-macos-universal.dmg) |
-| Ubuntu / Debian x64 | [Download the `.deb`](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-linux-x64.deb) |
-| Android arm64 | Use the [browser client](https://nlh-rs.github.io/), or install `nlh-android-arm64.apk` if it is listed under [release assets](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest). The `-unsigned.apk` is for developers. |
-| iPhone / iPad | Use Safari; optionally choose **Share → Add to Home Screen**. The unsigned iOS archive in the release is not directly installable. |
+</div>
 
-Use the [release’s Assets list](https://github.com/NLH-rs/NLH-rs.github.io/releases/latest) if a direct link is unavailable. Desktop previews may not be signed or notarized. If your device blocks an installer, use the browser client instead.
+## 🃏 Get NLH
 
-## Connect to a room
+<p>
+<a href="https://nlh-rs.github.io/"><img src="https://nlh-rs.github.io/NLH/brand/os/web.svg" alt="Browser" height="56"></a>
+<a href="https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-windows-x64.exe"><img src="https://nlh-rs.github.io/NLH/brand/os/windows.svg" alt="Windows" height="56"></a>
+<a href="https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-macos-universal.dmg"><img src="https://nlh-rs.github.io/NLH/brand/os/macos.svg" alt="macOS" height="56"></a>
+<a href="https://github.com/NLH-rs/NLH-rs.github.io/releases/latest/download/nlh-linux-x64.deb"><img src="https://nlh-rs.github.io/NLH/brand/os/linux.svg" alt="Linux" height="56"></a>
+<a href="https://github.com/NLH-rs/NLH-rs.github.io/releases/latest"><img src="https://nlh-rs.github.io/NLH/brand/os/android.svg" alt="Android" height="56"></a>
+<a href="https://nlh-rs.github.io/"><img src="https://nlh-rs.github.io/NLH/brand/os/ios.svg" alt="iPhone and iPad" height="56"></a>
+</p>
 
-Enter a room’s API hostname under **Room server**, or open a link:
+- **Browser, phone, tablet:** nothing to install. On iPhone, use **Share → Add to Home Screen**.
+- **Desktop and Android:** previews may be unsigned. If your OS blocks one, use the browser.
+
+## 🔗 Join a room
+
+Enter the room’s address under **Room server**, or share a link:
 
 ```text
 https://nlh-rs.github.io/?server=api.example.com
 ```
 
-Replace `api.example.com` with a running NLH API. A hostname means HTTPS;
-an explicit `https://` origin works too. For the browser to connect, the
-API needs a valid TLS certificate and must allow `https://nlh-rs.github.io`
-in `server.cors_origins`. See [server deployment](https://nlh-rs.github.io/NLH/guide/deployment#browser-client).
+A bare hostname means HTTPS. `http://localhost:8080` works for a local room.
+The room must allow `https://nlh-rs.github.io` in `server.cors_origins` (the default).
 
-```text
-https://nlh-rs.github.io/?server=api.example.com#/tournament/xyz?1
+> [!CAUTION]
+> Never put an account key or agent key in a link.
+
+## 🛠 Develop
+
+```sh
+node web/build.mjs --check && node --test web/tests/*.test.mjs   # Node 24+, no npm install
 ```
 
-The `server` parameter selects the room. The `?1` inside the fragment is the
-invitation number used when creating an account. Never share an account or
-agent key in a URL.
-
-A build with `NLH_SERVER_URL` is locked to that room: it ignores `server`
-parameters and saved choices, hides **Room server**, and never puts a
-`server` parameter in links.
-
-## Develop and deploy
-
-- [Browser builds and server hosting](web/README.md)
-- [Tauri builds, platforms and signing](src-tauri/NATIVE.md)
-
-This repository releases independently of the server. Keep `web/VERSION`,
-`src-tauri/Cargo.toml` and the native Cargo lock in sync, then tag the release
-commit `vX.Y.Z` on `main`. A pushed version tag builds native installers and
-creates a release. Enable **GitHub Actions** as the Pages source to deploy
-the standalone browser client from `main`. Optionally set the repository
-variable `NLH_SERVER_URL` to lock that deployment to one room.
+- [Web build and hosting](web/README.md) · [Native builds and signing](src-tauri/NATIVE.md)
+- Release: keep `web/VERSION` and `src-tauri/Cargo.toml` in sync, tag `vX.Y.Z` on `main`.
+- A build with `NLH_SERVER_URL` is locked to one room.

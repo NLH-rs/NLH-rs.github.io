@@ -23,7 +23,7 @@ function tableParts(segment) {
   const { table_id, tournament_id, table_number, asset, small_blind, big_blind, ante } = segment;
   const token = assetById(asset);
   const amount = n => tournament_id ? fmtInt(n) : tokenAmount(n, token) ?? fmtInt(n);
-  const title = tournament_id ? `${t('nav.tournaments')} ${shorten(tournament_id)} · ${t('tournament.tableNumber', { table: table_number })}`
+  const title = tournament_id ? `${t('nav.tournaments')} ${shorten(tournament_id)} · ${t('tournament.tableNumber', { table: table_number + 1 })}`
     : `${t('nav.cash')} ${shorten(table_id)}`;
   const stakes = `${amount(small_blind)}/${amount(big_blind)}${ante ? ` + ${amount(ante)} ${t('table.tag.ante')}` : ''}`;
   return { title, detail: `${assetLabel(token) || asset} · ${stakes}` };

@@ -143,7 +143,9 @@ export function mountAuthorize(root, route) {
         if (!alive) return;
         leaving = true;
         render(page, shell(h('div', { class: 'auth-done', role: 'status' }, h('span', { class: 'spinner' }), h('p', null, t(allow ? 'auth.connected' : 'auth.cancelled', { host: request.redirect_host })))));
-        location.assign(target);
+        // The server built it from a registered redirect URI; still never
+        // navigate to a script URL.
+        if (!/^\s*(?:javascript|data|vbscript):/i.test(String(target))) location.assign(target);
       })
       .catch((error) => {
         if (!alive) return;

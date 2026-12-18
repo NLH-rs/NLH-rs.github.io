@@ -51,7 +51,10 @@ export class Feed {
     this.#users += 1;
     if (this.#users === 1) this.#start();
     if (this.value !== null) handler(this.value);
+    let active = true;
     return () => {
+      if (!active) return;
+      active = false;
       off();
       this.#users -= 1;
       if (this.#users === 0) {
