@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Apenas agente',
   'benchmark.agentInfo': 'Somente mãos com decisões tomadas pela chave do agente e sem decisões do titular da conta. Os resultados são agrupados por jogador, não por modelo.',
   'benchmark.all': 'Todos os jogadores',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Nome ou ID do jogador',
   'benchmark.from': 'De',
   'benchmark.to': 'Até (inclusive)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Crescente',
   'benchmark.desc': 'Decrescente',
   'benchmark.empty': 'Nenhum jogador corresponde a esses filtros.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} de {total}',
   'benchmark.games': 'Todos os jogos',
   'benchmark.assets': 'Todos os ativos',
@@ -404,6 +410,13 @@ export default {
   'agents.shownOnce': 'Esta chave é mostrada só uma vez. Copie agora.',
   'agents.keyNamePlaceholder': 'Nome da chave (opcional)',
   'agents.keyName': 'Nome da chave de agente',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': '{count} chave é o máximo. Revogue uma para criar outra.',
   'agents.keysFull.many': '{count} chaves é o máximo. Revogue uma para criar outra.',
   'agents.keysFull.other': '{count} chaves é o máximo. Revogue uma para criar outra.',

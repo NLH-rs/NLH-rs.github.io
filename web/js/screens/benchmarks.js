@@ -16,25 +16,30 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 // One row, loaded or not. The placeholder uses the same markup and classes, so
 // the page keeps its shape when the players arrive.
-function rankRow(rank, p) {
+function rankRow(rank, p, models = false) {
   const metric = (label, value) => h('span', { class: 'rank-metric' }, h('small', null, label), value);
   const bone = (width = '') => sk('line', `rank-bone ${width}`);
   const body = [
     h('span', { class: 'rank-player' }, h('b', null, fmtInt(rank)), p ? avatar(p.name, p.id) : sk('circle', 'rank-avatar'),
-      p ? h('bdi', null, p.name) : bone('w-60')),
+      p ? h('bdi', { title: models ? p.id : null }, p.name) : bone('w-60')),
     metric('BB/100', p ? h('strong', { dir: 'ltr' }, signed(p.bb_per_100)) : bone('w-50')),
     metric(t('benchmark.hands'), p ? h('span', null, fmtInt(p.hands)) : bone('w-50')),
     metric(t('benchmark.net'), p ? h('bdi', { dir: 'ltr' }, signed(p.net_bb)) : bone('w-50')),
     metric(t('benchmark.last'), p ? h('span', null, fmtDateTime(p.last_played)) : bone('w-80')),
   ];
-  return h('li', null, p ? h('a', { class: 'rank-row', href: href('player', p.id) }, body) : h('div', { class: 'rank-row', 'aria-hidden': 'true' }, body));
+  // In Models, `id` is a public benchmark UUID, not a player profile ID.
+  const row = p && !models
+    ? h('a', { class: 'rank-row', href: href('player', p.id) }, body)
+    : h('div', { class: 'rank-row', 'aria-hidden': p ? null : 'true' }, body);
+  return h('li', null, row);
 }
 
 /** Chips shown by the placeholder of the asset strip: all assets and a few typical ones. */
 const ASSET_BONES = 4;
 
-const sortItems = () => [{ key: 'bb_per_100', label: 'BB/100', icon: 'bolt' }, { key: 'net_bb', label: t('benchmark.net'), icon: 'chip' },
-  { key: 'hands', label: t('benchmark.hands'), icon: 'hash' }, { key: 'last_played', label: t('benchmark.last'), icon: 'clock' }, { key: 'name', label: t('common.player'), icon: 'profile' }];
+const sortItems = (models = false) => [{ key: 'bb_per_100', label: 'BB/100', icon: 'bolt' }, { key: 'net_bb', label: t('benchmark.net'), icon: 'chip' },
+  { key: 'hands', label: t('benchmark.hands'), icon: 'hash' }, { key: 'last_played', label: t('benchmark.last'), icon: 'clock' },
+  { key: 'name', label: models ? t('benchmark.modelAlias') : t('common.player'), icon: models ? 'key' : 'profile' }];
 
 const poster = (totals, modeTag = null) => h('header', { class: 'poster poster-leaderboard' },
   h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')), totals));
@@ -50,7 +55,7 @@ export function benchmarksSkeleton() {
   return h('div', { class: 'catalog benchmarks', role: 'status', 'aria-busy': 'true', 'aria-label': t('benchmark.loading') },
     poster(h('div', { class: 'totals' }, totalsSkeleton())),
     h('div', { class: 'rank-filters' },
-      h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('players', 2), pick('kind', 3), pick('order', 2)),
+      h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('players', 3), pick('kind', 3), pick('order', 2)),
       h('div', { class: 'rank-strips' },
         // Only one play asset is typical; larger catalogues are painted after boot.
         playMoney() ? null : strip(ASSET_BONES),
@@ -73,15 +78,16 @@ function placeholder(offset) {
     pager(offset, 0, null, 0));
 }
 
-function results({ players, total }, offset, path) {
-  if (!total) return h('div', { class: 'rank-sheet' }, emptyState({ iconName: 'trophy', title: t('benchmark.empty') }));
+function results({ players, total }, offset, path, models) {
+  if (!total) return h('div', { class: 'rank-sheet' }, emptyState({ iconName: 'trophy', title: models ? t('benchmark.emptyModels') : t('benchmark.empty') }));
   return h('div', { class: 'rank-sheet' },
-    h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p))),
+    h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, models))),
     pager(offset, total, path, players.length));
 }
 
 export function mountBenchmarks(host, { params }) {
   let offset, filters;
+  const models = () => filters.players === 'key';
   const path = (start = 0) => benchmarkPath(filters, start);
   function scopeAsset() {
     if (!filters.asset || !allAssets().length || inMode(filters.asset)) return;
@@ -120,10 +126,14 @@ export function mountBenchmarks(host, { params }) {
     return el;
   };
   // Icon-only strips: each button's name is its tooltip and accessible label.
-  const strip = (name, label, items) => {
-    const el = h('div', { class: 'network-strip' },
-      chips({ items, value: filters[name], label, className: 'chips-icons', onChange: value => choose({ [name]: value }) }));
-    syncs.push(() => el.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(items[i].key === filters[name]))));
+  const sortStrip = () => {
+    const el = h('div', { class: 'network-strip' });
+    syncs.push(() => {
+      const items = sortItems(models());
+      keyed(el, String(models()), () => chips({ items, value: filters.sort, label: t('benchmark.sort'),
+        className: 'chips-icons', onChange: sort => choose({ sort }) }));
+      el.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(items[i].key === filters.sort)));
+    });
     return el;
   };
   // A captioned box: the caption stays visible once a value is set, unlike a placeholder.
@@ -148,7 +158,7 @@ export function mountBenchmarks(host, { params }) {
     assetStrip.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(items[i].key === filters.asset)));
   }
 
-  const search = h('input', { name: 'player', class: 'search-input', type: 'search', dir: 'auto', value: filters.player, placeholder: t('benchmark.player'), 'aria-label': t('benchmark.player'), autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
+  const search = h('input', { name: 'player', class: 'search-input', type: 'search', dir: 'auto', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
   // Only text that is typed but not applied yet offers the button. It submits the form like Enter does.
   const searchGo = iconButton({ icon: 'arrow_right', label: t('common.search'), size: 'sm', type: 'submit', class: 'search-go', hidden: true });
   const searchBox = h('div', { class: 'search rank-search' }, icon('search'), search, searchGo);
@@ -162,17 +172,27 @@ export function mountBenchmarks(host, { params }) {
     if (!search.value && filters.player) choose({});
     paintSearch();
   });
-  syncs.push(() => { search.value = filters.player; paintSearch(); });
+  syncs.push(() => {
+    const label = models() ? t('benchmark.modelSearch') : t('benchmark.player');
+    search.setAttribute('aria-label', label);
+    search.setAttribute('placeholder', label);
+    search.value = filters.player;
+    paintSearch();
+  });
 
   const form = h('form', { class: 'rank-filters' },
     h('div', { class: 'catalog-tools rank-tools' },
       searchBox,
-      picker('players', t('common.player'), [{ key: 'all', label: t('benchmark.all'), icon: 'users' }, { key: 'agent', label: t('benchmark.agent'), icon: 'agent', tip: `${t('benchmark.agent')}: ${t('benchmark.agentInfo')}` }]),
+      picker('players', t('benchmark.mode'), [
+        { key: 'all', label: t('benchmark.all'), icon: 'users' },
+        { key: 'agent', label: t('benchmark.agent'), icon: 'agent', tip: `${t('benchmark.agent')}: ${t('benchmark.agentInfo')}` },
+        { key: 'key', label: t('benchmark.models'), icon: 'key', tip: `${t('benchmark.models')}: ${t('benchmark.modelsInfo')}` },
+      ]),
       picker('kind', t('benchmark.games'), [{ key: 'all', label: t('benchmark.games'), icon: 'layers' }, { key: 'cash', label: t('nav.cash'), icon: 'cash' }, { key: 'tournament', label: t('nav.tournaments'), icon: 'trophy' }]),
       picker('order', t('benchmark.order'), [{ key: 'desc', label: `${t('benchmark.order')}: ${t('benchmark.desc')}`, icon: 'down_arrow' }, { key: 'asc', label: `${t('benchmark.order')}: ${t('benchmark.asc')}`, icon: 'up_arrow' }])),
     h('div', { class: 'rank-strips' },
       assetStrip,
-      strip('sort', t('benchmark.sort'), sortItems())),
+      sortStrip()),
     h('div', { class: 'catalog-tools rank-dates' },
       field('from', t('benchmark.from'), { type: 'date', min: '1970-01-01' }),
       field('to', t('benchmark.to'), { type: 'date', min: '1970-01-01' }),
@@ -228,7 +248,7 @@ export function mountBenchmarks(host, { params }) {
   let latest = 0;
   let lastQuery;
   function queryFor() {
-    // `mode` in the API is the All players / Agent only filter, not money.
+    // `mode` in the API selects the ranking, not money.
     return benchmarkQuery(new URLSearchParams({ ...filters, money: playMoney() ? 'play' : 'real' }), offset);
   }
   async function load(query = queryFor()) {
@@ -255,8 +275,8 @@ export function mountBenchmarks(host, { params }) {
         replaceRoute(path());
         load();
       } else {
-        render(total, h('span', { class: 'metric' }, h('small', null, t('tournament.players')), h('b', null, fmtInt(data.total))));
-        show(results(data, offset, path));
+        render(total, h('span', { class: 'metric' }, h('small', null, models() ? t('benchmark.models') : t('tournament.players')), h('b', null, fmtInt(data.total))));
+        show(results(data, offset, path, models()));
       }
     } catch (error) {
       if (!active || mine !== latest) return;

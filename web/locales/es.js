@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Solo agente',
   'benchmark.agentInfo': 'Solo se incluyen manos con decisiones tomadas mediante la clave del agente y sin decisiones del titular de la cuenta. Los resultados se agrupan por jugador, no por modelo.',
   'benchmark.all': 'Todos los jugadores',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Nombre o ID del jugador',
   'benchmark.from': 'Desde',
   'benchmark.to': 'Hasta inclusive',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Ascendente',
   'benchmark.desc': 'Descendente',
   'benchmark.empty': 'Ningún jugador coincide con estos filtros.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} de {total}',
   'benchmark.games': 'Todos los juegos',
   'benchmark.assets': 'Todos los activos',
@@ -404,6 +410,13 @@ export default {
   'agents.shownOnce': 'Esta clave se muestra una sola vez. Cópiala ahora.',
   'agents.keyNamePlaceholder': 'Nombre de la clave (opcional)',
   'agents.keyName': 'Nombre de la clave de agente',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'Límite de claves: {count}. Revoca una para crear otra.',
   'agents.keysFull.many': 'Límite de claves: {count}. Revoca una para crear otra.',
   'agents.keysFull.other': 'Límite de claves: {count}. Revoca una para crear otra.',

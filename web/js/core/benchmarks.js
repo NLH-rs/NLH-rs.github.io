@@ -23,7 +23,7 @@ export const FILTER_DEFAULTS = {
   players: 'all', kind: 'all', asset: '', from: '', to: '', player: '', min_hands: '', sort: 'bb_per_100', order: 'desc',
 };
 const CHOICES = {
-  players: ['all', 'agent'],
+  players: ['all', 'agent', 'key'],
   kind: ['all', 'cash', 'tournament'],
   sort: ['bb_per_100', 'net_bb', 'hands', 'last_played', 'name'],
   order: ['desc', 'asc'],

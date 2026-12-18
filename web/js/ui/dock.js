@@ -2,7 +2,7 @@ import { h, render } from '../core/dom.js';
 import { locale, t } from '../core/i18n.js';
 import { canSwitchMoneyMode, modeChanged, playMoney, togglePlayMoney } from '../core/mode.js';
 import { setPref } from '../core/prefs.js';
-import { roomLogo } from '../core/room.js';
+import { roomChanged, roomLogo } from '../core/room.js';
 import { configurable } from '../core/server.js';
 import { session } from '../core/session.js';
 import { account, assetsChanged } from '../core/store.js';
@@ -56,6 +56,7 @@ function watchPlayMoney(dock) {
   };
   modeChanged.on(repaint);
   assetsChanged.on(repaint);
+  roomChanged.on(repaint);
 }
 
 function utilities() {

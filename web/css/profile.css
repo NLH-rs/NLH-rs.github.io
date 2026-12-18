@@ -53,6 +53,9 @@
 .profile .agent-prompt p { margin: 0; line-height: 1.5; }
 .profile .agent-fold[open] .agent-fold:not([open]) > summary > svg { rotate: none; }
 .profile .agents :is(.agent-keys li, .snippet-head) { flex-wrap: wrap; overflow-wrap: anywhere; }
+.ak-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ak-edit { flex: 1 0 100%; min-width: 0; }
+.ak-edit-controls { display: grid; gap: 10px; min-width: 0; border: 0; margin: 0; padding: 8px 0 0; }
 .profile .ak-main { flex: 1 1 10rem; min-width: 0; }
 .profile .ak-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
 .profile .agents .snippet pre { direction: ltr; text-align: left; }

@@ -7,9 +7,9 @@
 //   setPlayMoney(on)       the visitor's choice: saved, shown in the address, announced
 //   modeChanged            fires with the new `playMoney()` after any change
 //
-// Precedence: an explicit `mode=play|real` in the address wins for that view
-// without being saved; a visitor's toggle is saved (per account) and becomes
-// the address's mode; otherwise the saved choice, then the room's default.
+// A single-mode room always uses its only mode. With both available, an
+// explicit `mode=play|real` in the address wins for that view without being
+// saved; otherwise use the saved choice, then the room's default.
 import { Emitter } from './emitter.js';
 import { room, roomChanged } from './room.js';
 import { registerViewParam, routeChanged, syncView, viewParam } from './router.js';
@@ -49,8 +49,13 @@ function save(enabled) {
   } catch { /* Keep the selection for this session. */ }
 }
 
-export const hasPlay = () => allAssets().some((asset) => asset.kind === 'play');
-const hasReal = () => allAssets().some((asset) => asset.kind !== 'play');
+// Older servers don't declare a mode; infer it from the asset catalogue.
+export const hasPlay = () => room.money_mode === null
+  ? allAssets().some((asset) => asset.kind === 'play')
+  : room.money_mode !== 'real';
+const hasReal = () => room.money_mode === null
+  ? allAssets().some((asset) => asset.kind !== 'play')
+  : room.money_mode !== 'play';
 export const canSwitchMoneyMode = () => hasPlay() && hasReal();
 
 // An old choice must not hide the only kind of game this room offers.
@@ -58,7 +63,7 @@ export const playMoney = () => hasPlay() && (!hasReal() || (explicit ?? selected
 
 // Every way the effective mode can change (the toggle, a link, a sign-in with
 // another saved choice, the play currency appearing) is announced once, as a change.
-let announced = false; // no play currency is known before the assets arrive
+let announced = playMoney();
 function announce(route) {
   const now = playMoney();
   if (now === announced) return;

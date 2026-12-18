@@ -20,7 +20,7 @@ import { t } from '../core/i18n.js';
 import { invitedBy } from '../core/invitations.js';
 import { promptBox } from './play-prompt.js';
 import { button } from './button.js';
-import { busy, cardTitle, confirmButton, copyButton, emptyState, errorText, field, sk, skeleton, toast } from './components.js';
+import { busy, cardTitle, confirmButton, copyButton, emptyState, errorText, field, sk, skeleton, toast, toggle } from './components.js';
 import { icon } from './icons.js';
 import { infoTip } from './tooltip.js';
 
@@ -202,6 +202,66 @@ export function agentsCard() {
     return h('div', { class: 'agent-revealed', role: 'status' }, snippet(revealed.name, revealed.token, t('agents.shownOnce')));
   }
 
+  function keyEditor(k, edit) {
+    const text = (value) => h('input', { class: 'input', type: 'text', value, maxlength: '40', required: true, autocomplete: 'off', spellcheck: 'false' });
+    const name = text(k.name);
+    const alias = text(k.benchmark_label ?? '');
+    const nameField = field({ label: t('agents.privateKeyName'), control: name });
+    const aliasField = field({ label: t('agents.benchmarkLabel'), control: alias });
+    const publication = toggle({
+      label: t('agents.publishBenchmark'),
+      checked: Boolean(k.benchmark_label),
+      hint: t('agents.publishBenchmarkHelp'),
+      onChange: (checked) => {
+        aliasField.el.hidden = alias.disabled = !checked;
+      },
+    });
+    aliasField.el.hidden = alias.disabled = !k.benchmark_label;
+    const save = button({ type: 'submit', label: t('agents.saveKey'), variant: 'primary', collapse: false });
+    const cancel = button({ label: t('common.cancel'), variant: 'secondary', collapse: false, onclick: () => {
+      name.value = k.name;
+      alias.value = k.benchmark_label ?? '';
+      publication.querySelector('input').checked = Boolean(k.benchmark_label);
+      aliasField.el.hidden = alias.disabled = !k.benchmark_label;
+      nameField.msg.clear();
+      form.hidden = true;
+      edit.setAttribute('aria-expanded', 'false');
+      edit.focus();
+    } });
+    const controls = h('fieldset', { class: 'ak-edit-controls' }, nameField.el, publication, aliasField.el, h('div', { class: 'ak-actions' }, save, cancel));
+    const form = h('form', { class: 'ak-edit', id: `edit-key-${k.id}`, hidden: true }, controls);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      busy(save, async () => {
+        const body = { name: name.value.trim(), benchmark_label: alias.disabled ? null : alias.value.trim() };
+        controls.disabled = true;
+        try {
+          const updated = await api.patch(`/v1/me/agent-keys/${encodeURIComponent(k.id)}`, body);
+          if (revealed?.id === updated.id) revealed.name = updated.name;
+          keys = keys?.map((key) => key.id === updated.id ? updated : key) ?? null;
+          if (!el.contains(form)) return;
+          open.add('keys');
+          paint();
+          el.querySelector(`[aria-controls="edit-key-${k.id}"]`)?.focus();
+        } catch (error) {
+          nameField.msg.error(errorText(error));
+        } finally {
+          controls.disabled = false;
+        }
+      });
+    });
+    edit.addEventListener('click', () => {
+      if (form.hidden) {
+        form.hidden = false;
+        edit.setAttribute('aria-expanded', 'true');
+        name.focus();
+      } else {
+        cancel.click();
+      }
+    });
+    return form;
+  }
+
   function keyList() {
     if (keys === null) {
       const name = h('span', { class: 'ak-main' }, sk('line', 'w-40'), sk('line', 'w-70'));
@@ -212,29 +272,36 @@ export function agentsCard() {
     return h(
       'ul',
       { class: 'agent-keys', role: 'list' },
-      keys.map((k) =>
-        h(
+      keys.map((k) => {
+        const edit = button({ label: t('agents.editKey'), icon: 'edit', variant: 'secondary', size: 'sm', 'aria-expanded': 'false', 'aria-controls': `edit-key-${k.id}` });
+        const revoke = confirmButton({
+          // The default key is never gone: revoking it issues a new one for the message.
+          label: t(k.default ? 'agents.reset' : k.app ? 'agents.disconnect' : 'agents.revoke'),
+          confirmLabel: t(k.default ? 'agents.resetConfirm' : k.app ? 'agents.disconnectConfirm' : 'agents.revokeConfirm'),
+          variant: 'danger',
+          size: 'sm',
+          icon: k.default ? 'refresh' : 'trash',
+          onConfirm: (b) =>
+            busy(b, async () => {
+              await api.del(`/v1/me/agent-keys/${encodeURIComponent(k.id)}`);
+              if (revealed?.id === k.id) revealed = null;
+              if (k.default) await refreshDefault();
+              else await load();
+              if (k.default) toast(t('agents.wasReset'), { kind: 'success' });
+            }),
+        });
+        return h(
           'li',
           null,
-          h('span', { class: 'ak-main' }, h('strong', null, k.app?.name ?? k.name, k.default ? h('span', { class: 'pill ak-default' }, t('agents.inMessage')) : k.app ? h('span', { class: 'pill ak-default' }, t('agents.connectedApp')) : null), h('small', { class: 'muted' }, k.last_used_at ? t('agents.lastUsed', { date: fmtDateTime(k.last_used_at) }) : t('agents.neverUsed', { date: fmtDateTime(k.created_at) }))),
-          confirmButton({
-            // The default key is never gone: revoking it issues a new one for the message.
-            label: t(k.default ? 'agents.reset' : k.app ? 'agents.disconnect' : 'agents.revoke'),
-            confirmLabel: t(k.default ? 'agents.resetConfirm' : k.app ? 'agents.disconnectConfirm' : 'agents.revokeConfirm'),
-            variant: 'danger',
-            size: 'sm',
-            icon: k.default ? 'refresh' : 'trash',
-            onConfirm: (b) =>
-              busy(b, async () => {
-                await api.del(`/v1/me/agent-keys/${encodeURIComponent(k.id)}`);
-                if (revealed?.id === k.id) revealed = null;
-                if (k.default) await refreshDefault();
-                else await load();
-                if (k.default) toast(t('agents.wasReset'), { kind: 'success' });
-              }),
-          }),
-        ),
-      ),
+          h('span', { class: 'ak-main' },
+            h('strong', null, k.name, k.default ? h('span', { class: 'pill ak-default' }, t('agents.inMessage')) : k.app ? h('span', { class: 'pill ak-default' }, t('agents.connectedApp')) : null),
+            k.app && k.app.name !== k.name ? h('small', { class: 'muted' }, k.app.name) : null,
+            k.benchmark_label ? h('small', { class: 'muted' }, t('agents.publicAlias', { name: k.benchmark_label })) : null,
+            h('small', { class: 'muted' }, k.last_used_at ? t('agents.lastUsed', { date: fmtDateTime(k.last_used_at) }) : t('agents.neverUsed', { date: fmtDateTime(k.created_at) }))),
+          h('div', { class: 'ak-actions' }, edit, revoke),
+          keyEditor(k, edit),
+        );
+      }),
     );
   }
 

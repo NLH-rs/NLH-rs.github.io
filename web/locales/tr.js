@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Yalnızca ajan',
   'benchmark.agentInfo': 'Yalnızca ajan anahtarıyla karar alınan ve hesap sahibinin karar almadığı eller dahildir. Sonuçlar modele göre değil, oyuncuya göre gruplandırılır.',
   'benchmark.all': 'Tüm oyuncular',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Oyuncu adı veya kimliği',
   'benchmark.from': 'Başlangıç',
   'benchmark.to': 'Bitiş (dahil)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Artan',
   'benchmark.desc': 'Azalan',
   'benchmark.empty': 'Bu filtrelere uyan oyuncu yok.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} / {total}',
   'benchmark.games': 'Tüm oyunlar',
   'benchmark.assets': 'Tüm varlıklar',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'Bu anahtar yalnızca bir kez gösterilir. Şimdi kopyalayın.',
   'agents.keyNamePlaceholder': 'Anahtar adı (isteğe bağlı)',
   'agents.keyName': 'Ajan anahtarının adı',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'En fazla {count} anahtarınız olabilir. Yeni anahtar oluşturmak için birini iptal edin.',
   'agents.keysFull.other': 'En fazla {count} anahtarınız olabilir. Yeni anahtar oluşturmak için birini iptal edin.',
   'agents.create': 'Anahtar oluştur',

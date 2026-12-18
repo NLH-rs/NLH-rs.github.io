@@ -16,6 +16,18 @@ test('public leaderboard never sends the session token', async (t) => {
   assert.equal(options.headers.authorization, undefined);
 });
 
+test('editing a key sends its owner token and preserves an explicit opt-out', async (t) => {
+  api.setToken('owner');
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  const body = { name: 'Laptop', benchmark_label: null };
+  await api.patch('/v1/me/agent-keys/key', body);
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.equal(url, `${API_ORIGIN}/v1/me/agent-keys/key`);
+  assert.equal(options.method, 'PATCH');
+  assert.equal(options.headers.authorization, 'Bearer owner');
+  assert.deepEqual(JSON.parse(options.body), body);
+});
+
 test('hosted mode ignores room overrides and never follows redirects with credentials', async (t) => {
   api.setToken('session');
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));

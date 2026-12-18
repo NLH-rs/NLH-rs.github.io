@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'صرف ایجنٹ',
   'benchmark.agentInfo': 'صرف وہ ہینڈز شامل ہیں جن میں ایجنٹ کی کلید استعمال کر کے فیصلے کیے گئے اور اکاؤنٹ کے مالک نے کوئی فیصلہ نہیں کیا۔ نتائج ماڈل کے بجائے کھلاڑی کے لحاظ سے دکھائے جاتے ہیں۔',
   'benchmark.all': 'تمام کھلاڑی',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'کھلاڑی کا نام یا آئی ڈی',
   'benchmark.from': 'ابتدائی تاریخ',
   'benchmark.to': 'آخری تاریخ (اس دن سمیت)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'صعودی ترتیب',
   'benchmark.desc': 'نزولی ترتیب',
   'benchmark.empty': 'ان فلٹرز سے کوئی کھلاڑی مطابقت نہیں رکھتا۔',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{total} میں سے {start} تا {end}',
   'benchmark.games': 'تمام گیمز',
   'benchmark.assets': 'تمام اثاثے',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'یہ کی صرف ایک بار دکھائی جاتی ہے۔ ابھی کاپی کریں۔',
   'agents.keyNamePlaceholder': 'کی کا نام (اختیاری)',
   'agents.keyName': 'ایجنٹ کی کا نام',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'زیادہ سے زیادہ {count} کی ہو سکتی ہے۔ نئی بنانے کے لیے ایک منسوخ کریں۔',
   'agents.keysFull.other': 'زیادہ سے زیادہ {count} کیز ہو سکتی ہیں۔ نئی بنانے کے لیے ایک منسوخ کریں۔',
   'agents.create': 'کی بنائیں',

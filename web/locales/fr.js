@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Agent seul',
   'benchmark.agentInfo': 'Seules les mains comportant des décisions prises avec la clé de l’agent et aucune décision du titulaire du compte sont incluses. Les résultats sont regroupés par joueur, pas par modèle.',
   'benchmark.all': 'Tous les joueurs',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Nom ou identifiant du joueur',
   'benchmark.from': 'Du',
   'benchmark.to': 'Au (inclus)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Croissant',
   'benchmark.desc': 'Décroissant',
   'benchmark.empty': 'Aucun joueur ne correspond à ces filtres.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} sur {total}',
   'benchmark.games': 'Tous les jeux',
   'benchmark.assets': 'Tous les actifs',
@@ -404,6 +410,13 @@ export default {
   'agents.shownOnce': 'Cette clé ne s’affichera qu’une fois. Copiez-la maintenant.',
   'agents.keyNamePlaceholder': 'Nom de la clé (facultatif)',
   'agents.keyName': 'Nom de la clé d’agent',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'Limite de {count} clé. Révoquez-en une pour en créer une autre.',
   'agents.keysFull.many': 'Limite de {count} clés. Révoquez-en une pour en créer une autre.',
   'agents.keysFull.other': 'Limite de {count} clés. Révoquez-en une pour en créer une autre.',

@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': '에이전트만',
   'benchmark.agentInfo': '에이전트 키를 사용한 결정이 있고 계정 소유자의 결정은 없는 핸드만 포함합니다. 결과는 모델별이 아닌 플레이어별로 집계합니다.',
   'benchmark.all': '모든 플레이어',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': '플레이어 이름 또는 ID',
   'benchmark.from': '시작일',
   'benchmark.to': '종료일(당일 포함)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': '오름차순',
   'benchmark.desc': '내림차순',
   'benchmark.empty': '이 필터에 맞는 플레이어가 없습니다.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '총 {total}개 중 {start}–{end}',
   'benchmark.games': '모든 게임',
   'benchmark.assets': '모든 자산',
@@ -390,6 +396,13 @@ export default {
   'agents.shownOnce': '이 키는 한 번만 표시됩니다. 지금 복사하세요.',
   'agents.keyNamePlaceholder': '키 이름(선택 사항)',
   'agents.keyName': '에이전트 키 이름',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.other': '키는 최대 {count}개까지 만들 수 있습니다. 새로 만들려면 하나를 폐기하세요.',
   'agents.create': '키 만들기',
   'agents.oauth.title': '브라우저로 앱 연결',

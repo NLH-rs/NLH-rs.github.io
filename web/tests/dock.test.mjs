@@ -12,15 +12,17 @@ test('the masthead carries the one play-money switch, only while both kinds of m
   globalThis.localStorage = { getItem: name => storage.get(name) ?? null, setItem: (name, value) => storage.set(name, value) };
   globalThis.document = Object.assign(new EventTarget(), {
     body: new Node('body'), documentElement: new Node('html'),
-    querySelector: () => null, querySelectorAll: () => [],
+    querySelector: () => null, querySelectorAll: () => [], getElementById: () => null,
     createElement: tag => new Node(tag), createElementNS: (_, tag) => new Node(tag),
   });
   const dock = new Node('nav');
   document.body.append(dock);
   let catalogue = [{ id: 'play', kind: 'play' }];
-  t.mock.method(globalThis, 'fetch', async () => Response.json(catalogue));
+  const room = { name: 'NLH', play_money_default: true };
+  t.mock.method(globalThis, 'fetch', async (url) => Response.json(url.endsWith('/v1/room') ? room : catalogue));
 
   const { paintDock } = await import('../js/ui/dock.js');
+  const { loadRoom } = await import('../js/core/room.js');
   const { loadAssets } = await import('../js/core/store.js');
   const { playMoney } = await import('../js/core/mode.js');
   const route = { name: 'lobby', section: 'cash', params: new URLSearchParams(), view: new URLSearchParams() };
@@ -46,6 +48,16 @@ test('the masthead carries the one play-money switch, only while both kinds of m
   paintDock(dock, { ...route, section: 'tournaments' });
   assert.equal(dock.querySelectorAll('.play-control').length, 1, 'every page has the same single switch');
 
+  room.money_mode = playMoney() ? 'play' : 'real';
+  await loadRoom();
+  assert.equal(playMoney(), !before, 'a late room answer can leave the effective mode unchanged');
+  assert.equal(control(), undefined, 'the room declaration hides the switch even when the mode did not change');
+  room.money_mode = 'both';
+  await loadRoom();
+  assert.ok(control(), 'a mixed declaration restores the switch without changing the preference');
+
+  delete room.money_mode;
+  await loadRoom();
   catalogue = [{ id: 'coin', kind: 'native' }];
   await loadAssets();
   assert.equal(control(), undefined, 'the switch leaves when a kind of money does');

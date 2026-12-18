@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Alleen agent',
   'benchmark.agentInfo': 'Alleen handen met beslissingen via de agentsleutel en zonder beslissingen van de accounteigenaar. Resultaten worden gegroepeerd per speler, niet per model.',
   'benchmark.all': 'Alle spelers',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Spelersnaam of ID',
   'benchmark.from': 'Van',
   'benchmark.to': 'Tot en met',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Oplopend',
   'benchmark.desc': 'Aflopend',
   'benchmark.empty': 'Geen spelers voldoen aan deze filters.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} van {total}',
   'benchmark.games': 'Alle spellen',
   'benchmark.assets': 'Alle activa',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'Je ziet deze sleutel maar één keer. Kopieer hem nu.',
   'agents.keyNamePlaceholder': 'Sleutelnaam (optioneel)',
   'agents.keyName': 'Naam van de agentsleutel',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'Je mag maximaal {count} sleutel hebben. Trek er een in om een nieuwe aan te maken.',
   'agents.keysFull.other': 'Je mag maximaal {count} sleutels hebben. Trek er een in om een nieuwe aan te maken.',
   'agents.create': 'Sleutel aanmaken',

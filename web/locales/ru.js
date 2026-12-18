@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Только агент',
   'benchmark.agentInfo': 'Учитываются только раздачи, в которых были решения с использованием ключа агента и не было решений владельца аккаунта. Результаты сгруппированы по игрокам, а не по моделям.',
   'benchmark.all': 'Все игроки',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Имя или ID игрока',
   'benchmark.from': 'С',
   'benchmark.to': 'По включительно',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'По возрастанию',
   'benchmark.desc': 'По убыванию',
   'benchmark.empty': 'Нет игроков, соответствующих этим фильтрам.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} из {total}',
   'benchmark.games': 'Все игры',
   'benchmark.assets': 'Все активы',
@@ -411,6 +417,13 @@ export default {
   'agents.shownOnce': 'Этот ключ показывается только один раз. Скопируйте его сейчас.',
   'agents.keyNamePlaceholder': 'Название ключа (необязательно)',
   'agents.keyName': 'Название ключа агента',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': '{count} ключ — максимум. Отзовите один, чтобы создать другой.',
   'agents.keysFull.few': '{count} ключа — максимум. Отзовите один, чтобы создать другой.',
   'agents.keysFull.many': '{count} ключей — максимум. Отзовите один, чтобы создать другой.',

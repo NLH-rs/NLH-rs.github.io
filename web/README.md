@@ -135,6 +135,11 @@ Balances, Profile, and Benchmarks; it does not change existing
 seats. Always check the token and network in the seat sheet, especially when
 following a direct game link.
 
+The client uses the room's `money_mode` from `GET /v1/room` to decide which
+modes are available, falling back to the asset catalogue on older servers.
+In a single-mode room, the only available mode overrides preferences and
+links without changing the saved choice.
+
 Play money in the address: `mode=play` (or `mode=real`) in the route's query
 selects the mode for that view on the lobbies and Benchmarks, in every
 routing mode, for example `/tournaments?mode=play`. It outranks the saved

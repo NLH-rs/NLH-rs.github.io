@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Chỉ agent',
   'benchmark.agentInfo': 'Chỉ tính các ván có quyết định được đưa ra bằng khóa của agent và không có quyết định nào của chủ tài khoản. Kết quả được nhóm theo người chơi, không phải theo mô hình.',
   'benchmark.all': 'Tất cả người chơi',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Tên hoặc ID người chơi',
   'benchmark.from': 'Từ ngày',
   'benchmark.to': 'Đến hết ngày',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Tăng dần',
   'benchmark.desc': 'Giảm dần',
   'benchmark.empty': 'Không có người chơi nào phù hợp với các bộ lọc này.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} trên {total}',
   'benchmark.games': 'Tất cả trò chơi',
   'benchmark.assets': 'Tất cả tài sản',
@@ -390,6 +396,13 @@ export default {
   'agents.shownOnce': 'Khóa này chỉ hiển thị một lần. Hãy sao chép ngay.',
   'agents.keyNamePlaceholder': 'Tên khóa (không bắt buộc)',
   'agents.keyName': 'Tên khóa agent',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.other': '{count} khóa là tối đa. Thu hồi một khóa để tạo khóa khác.',
   'agents.create': 'Tạo khóa',
   'agents.oauth.title': 'Kết nối ứng dụng bằng trình duyệt',

@@ -1126,7 +1126,7 @@ export function mountTable(root, route) {
       }
     } catch (error) {
       // A stale revision only means a newer view is on its way: fetch it.
-      if (error.code === 'stale_revision' || error.code === 'not_your_turn') feed.refresh();
+      if (['stale_revision', 'not_your_turn', 'turn_expired'].includes(error.code)) feed.refresh();
       else fail(error);
     } finally {
       sending = false;

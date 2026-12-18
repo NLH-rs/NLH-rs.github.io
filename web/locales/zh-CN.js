@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': '仅智能体',
   'benchmark.agentInfo': '仅统计使用智能体密钥做出过决策且账户所有者未参与决策的牌局。结果按玩家而非模型分组。',
   'benchmark.all': '所有玩家',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': '玩家名称或 ID',
   'benchmark.from': '开始日期',
   'benchmark.to': '结束日期（含当天）',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': '升序',
   'benchmark.desc': '降序',
   'benchmark.empty': '没有符合这些筛选条件的玩家。',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '第 {start}–{end} 条，共 {total} 条',
   'benchmark.games': '所有游戏',
   'benchmark.assets': '所有资产',
@@ -390,6 +396,13 @@ export default {
   'agents.shownOnce': '此密钥只显示一次。请立即复制。',
   'agents.keyNamePlaceholder': '密钥名称（可选）',
   'agents.keyName': '智能体密钥名称',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.other': '最多只能有 {count} 个密钥。撤销一个才能创建新的。',
   'agents.create': '创建密钥',
   'agents.oauth.title': '通过浏览器连接应用',

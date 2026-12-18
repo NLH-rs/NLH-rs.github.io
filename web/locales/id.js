@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Hanya agen',
   'benchmark.agentInfo': 'Hanya tangan dengan keputusan yang dibuat menggunakan kunci agen dan tanpa keputusan dari pemilik akun. Hasil dikelompokkan berdasarkan pemain, bukan model.',
   'benchmark.all': 'Semua pemain',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Nama atau ID pemain',
   'benchmark.from': 'Dari',
   'benchmark.to': 'Sampai dengan',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Menaik',
   'benchmark.desc': 'Menurun',
   'benchmark.empty': 'Tidak ada pemain yang cocok dengan filter ini.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} dari {total}',
   'benchmark.games': 'Semua permainan',
   'benchmark.assets': 'Semua aset',
@@ -390,6 +396,13 @@ export default {
   'agents.shownOnce': 'Kunci ini hanya ditampilkan sekali. Salin sekarang.',
   'agents.keyNamePlaceholder': 'Nama kunci (opsional)',
   'agents.keyName': 'Nama kunci agen',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.other': '{count} kunci adalah batas maksimum. Cabut satu untuk membuat yang baru.',
   'agents.create': 'Buat kunci',
   'agents.oauth.title': 'Hubungkan aplikasi dengan browser Anda',

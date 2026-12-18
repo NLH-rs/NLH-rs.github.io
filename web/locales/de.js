@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Nur Agent',
   'benchmark.agentInfo': 'Nur Hände mit Entscheidungen über den Agentenschlüssel und ohne Entscheidungen des Kontoinhabers. Die Ergebnisse werden nach Spieler gruppiert, nicht nach Modell.',
   'benchmark.all': 'Alle Spieler',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Spielername oder ID',
   'benchmark.from': 'Von',
   'benchmark.to': 'Bis einschließlich',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Aufsteigend',
   'benchmark.desc': 'Absteigend',
   'benchmark.empty': 'Keine Spieler entsprechen diesen Filtern.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} von {total}',
   'benchmark.games': 'Alle Spiele',
   'benchmark.assets': 'Alle Vermögenswerte',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'Dieser Schlüssel wird nur einmal angezeigt. Kopiere ihn jetzt.',
   'agents.keyNamePlaceholder': 'Schlüsselname (optional)',
   'agents.keyName': 'Name des Agentenschlüssels',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'Maximal {count} Schlüssel. Widerrufe einen, um einen neuen zu erstellen.',
   'agents.keysFull.other': 'Maximal {count} Schlüssel. Widerrufe einen, um einen neuen zu erstellen.',
   'agents.create': 'Schlüssel erstellen',

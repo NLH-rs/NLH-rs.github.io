@@ -64,6 +64,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   let legacy = false;
   const queries = [];
   const players = [{ id: 'alice', name: 'Alice', bb_per_100: 1, hands: 10, net_bb: 5, last_played: 0 }];
+  const model = { ...players[0], id: 'bd0eefa4-16f7-4d0b-b46e-bc58c08d684e', name: 'Model One' };
   t.mock.method(globalThis, 'fetch', async (url) => {
     const parsed = new URL(url);
     assert.equal(parsed.origin, preset);
@@ -72,6 +73,10 @@ test('benchmarks shares the room preference and restores applied controls from b
     queries.push(parsed.searchParams);
     if (legacy && parsed.searchParams.has('money')) {
       return Response.json({ error: 'invalid_query', message: 'unknown field `money`' }, { status: 400 });
+    }
+    if (parsed.searchParams.get('mode') === 'key') {
+      const match = !parsed.searchParams.has('player') || [model.name, model.id].includes(parsed.searchParams.get('player'));
+      return Response.json({ total: +match, players: match ? [model] : [] });
     }
     return Response.json({ total: 100, players: Number(parsed.searchParams.get('offset')) < 100 ? players : [] });
   });
@@ -187,6 +192,45 @@ test('benchmarks shares the room preference and restores applied controls from b
   type('');
   assert.equal(location.search, '?mode=real', 'clearing applies the empty filter');
   assert.equal(apply.hidden, true);
+
+  await tick();
+  const row = () => host.querySelector('.rank-row');
+  assert.equal(new URL(row().getAttribute('href')).pathname, '/player/alice');
+  const models = form.querySelector('[aria-label="Models"]');
+  assert.equal(models.value, 'key');
+  models.dispatchEvent(new Event('change'));
+  assert.equal(location.search, '?players=key&mode=real');
+  assert.equal(last('mode'), 'key', 'models are grouped by key by the API');
+  assert.equal(last('money'), 'real', 'model grouping is independent of the money filter');
+  assert.equal(search.getAttribute('aria-label'), 'Model alias or public ID');
+  assert.equal(search.getAttribute('placeholder'), 'Model alias or public ID');
+  assert.ok(form.querySelector('[data-tip="Model alias"]'), 'name sorting is labeled for models');
+  await tick();
+  assert.equal(row().tag, 'div', 'the public UUID does not identify a human profile');
+  assert.equal(row().getAttribute('href'), null);
+  assert.equal(row().querySelector('.rank-player').querySelector('bdi').textContent, model.name);
+  assert.equal(host.querySelector('.totals').querySelector('small').textContent, 'Models');
+  for (const query of [model.name, model.id]) {
+    type(query);
+    form.submit();
+    assert.equal(last('player'), query);
+    await tick();
+    assert.equal(row().tag, 'div');
+  }
+  type('Alice');
+  form.submit();
+  await tick();
+  assert.equal(host.querySelector('.empty').querySelector('strong').textContent, 'No models match these filters.');
+
+  form.querySelector('[aria-label="Agent only"]').dispatchEvent(new Event('change'));
+  assert.equal(last('mode'), 'agent');
+  assert.equal(search.getAttribute('aria-label'), 'Player name or ID');
+  await tick();
+  assert.equal(new URL(row().getAttribute('href')).pathname, '/player/alice');
+  traverse(-1);
+  assert.equal(models.checked, true, 'history restores the selected grouping');
+  assert.equal(last('mode'), 'key');
+  assert.equal(search.getAttribute('placeholder'), 'Model alias or public ID');
 
   assets = assets.filter(a => a.kind === 'play');
   await loadAssets();

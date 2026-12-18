@@ -14,6 +14,7 @@ import { API_ORIGIN, crossOrigin, roomKey } from './server.js';
 const KEY = roomKey('branding');
 
 export const DEFAULT_ROOM = Object.freeze({
+  money_mode: null,
   play_money_default: false,
   web_url: null,
   invitations: null,
@@ -70,7 +71,8 @@ function read() {
 
 function normalize(value) {
   const theme = { ...DEFAULT_ROOM.theme, ...(value.theme ?? {}) };
-  return { ...DEFAULT_ROOM, ...value, voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, dark: { ...(theme.dark ?? {}) }, light: { ...(theme.light ?? {}) } }, links: Array.isArray(value.links) ? value.links : [] };
+  const money_mode = ['play', 'real', 'both'].includes(value.money_mode) ? value.money_mode : null;
+  return { ...DEFAULT_ROOM, ...value, money_mode, voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, dark: { ...(theme.dark ?? {}) }, light: { ...(theme.light ?? {}) } }, links: Array.isArray(value.links) ? value.links : [] };
 }
 
 /** The current room (cached, then the server's). */

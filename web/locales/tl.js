@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'Agent lang',
   'benchmark.agentInfo': 'Mga hand lang na may desisyong ginawa gamit ang agent key at walang desisyon mula sa may-ari ng account. Nakapangkat ang mga resulta ayon sa manlalaro, hindi sa modelo.',
   'benchmark.all': 'Lahat ng manlalaro',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'Pangalan o ID ng manlalaro',
   'benchmark.from': 'Mula',
   'benchmark.to': 'Hanggang (kasama ang araw na ito)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'Pataas',
   'benchmark.desc': 'Pababa',
   'benchmark.empty': 'Walang manlalarong tumutugma sa mga filter na ito.',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{start}–{end} sa {total}',
   'benchmark.games': 'Lahat ng laro',
   'benchmark.assets': 'Lahat ng asset',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'Isang beses lang ipapakita ang key na ito. Kopyahin mo na ngayon.',
   'agents.keyNamePlaceholder': 'Pangalan ng key (optional)',
   'agents.keyName': 'Pangalan ng agent key',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': '{count} key ang maximum. I-revoke ang isa para makagawa ng bago.',
   'agents.keysFull.other': '{count} keys ang maximum. I-revoke ang isa para makagawa ng bago.',
   'agents.create': 'Gumawa ng key',

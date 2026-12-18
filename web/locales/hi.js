@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'सिर्फ़ एजेंट',
   'benchmark.agentInfo': 'सिर्फ़ वे हैंड शामिल हैं जिनमें एजेंट कुंजी से फ़ैसले लिए गए और खाते के मालिक ने कोई फ़ैसला नहीं लिया। नतीजे मॉडल के बजाय खिलाड़ी के हिसाब से दिखाए जाते हैं।',
   'benchmark.all': 'सभी खिलाड़ी',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'खिलाड़ी का नाम या आईडी',
   'benchmark.from': 'शुरू की तारीख',
   'benchmark.to': 'आखिरी तारीख (उस दिन सहित)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'बढ़ता क्रम',
   'benchmark.desc': 'घटता क्रम',
   'benchmark.empty': 'इन फ़िल्टर से मेल खाने वाला कोई खिलाड़ी नहीं मिला।',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{total} में से {start}–{end}',
   'benchmark.games': 'सभी गेम',
   'benchmark.assets': 'सभी एसेट',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'यह कुंजी केवल एक बार दिखाई जाती है। अभी कॉपी करें।',
   'agents.keyNamePlaceholder': 'कुंजी का नाम (वैकल्पिक)',
   'agents.keyName': 'एजेंट कुंजी का नाम',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'सबसे ज़्यादा {count} कुंजी हो सकती है। नई बनाने के लिए एक रद्द करें।',
   'agents.keysFull.other': 'सबसे ज़्यादा {count} कुंजियाँ हो सकती हैं। नई बनाने के लिए एक रद्द करें।',
   'agents.create': 'कुंजी बनाएँ',

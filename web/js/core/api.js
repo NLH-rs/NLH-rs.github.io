@@ -69,6 +69,7 @@ async function request(method, path, { body, auth = true, bearer, headers: extra
 export const get = (path, options) => request('GET', path, options);
 export const post = (path, body, options) => request('POST', path, { ...options, body });
 export const put = (path, body, options) => request('PUT', path, { ...options, body });
+export const patch = (path, body, options) => request('PATCH', path, { ...options, body });
 export const del = (path, options) => request('DELETE', path, options);
 
 // Fetchers that return exactly what the matching WebSocket topic pushes, so

@@ -19,6 +19,11 @@ export default {
   'benchmark.agent': 'শুধু এজেন্ট',
   'benchmark.agentInfo': 'শুধু সেই হ্যান্ডগুলো গণনা করা হয় যেখানে এজেন্ট কী ব্যবহার করে সিদ্ধান্ত নেওয়া হয়েছে এবং অ্যাকাউন্টের মালিক কোনো সিদ্ধান্ত নেননি। ফলাফল মডেল অনুযায়ী নয়, খেলোয়াড় অনুযায়ী দেখানো হয়।',
   'benchmark.all': 'সব খেলোয়াড়',
+  'benchmark.mode': 'Leaderboard mode', // TODO
+  'benchmark.models': 'Models', // TODO
+  'benchmark.modelsInfo': 'Results are grouped by agent key and shown only for keys with a public alias.', // TODO
+  'benchmark.modelAlias': 'Model alias', // TODO
+  'benchmark.modelSearch': 'Model alias or public ID', // TODO
   'benchmark.player': 'খেলোয়াড়ের নাম বা আইডি',
   'benchmark.from': 'শুরুর তারিখ',
   'benchmark.to': 'শেষ তারিখ (ওই দিনসহ)',
@@ -29,6 +34,7 @@ export default {
   'benchmark.asc': 'ছোট থেকে বড়',
   'benchmark.desc': 'বড় থেকে ছোট',
   'benchmark.empty': 'এই ফিল্টার অনুযায়ী কোনো খেলোয়াড় পাওয়া যায়নি।',
+  'benchmark.emptyModels': 'No models match these filters.', // TODO
   'benchmark.range': '{total}টির মধ্যে {start}–{end}',
   'benchmark.games': 'সব খেলা',
   'benchmark.assets': 'সব সম্পদ',
@@ -397,6 +403,13 @@ export default {
   'agents.shownOnce': 'এই কী শুধু একবার দেখানো হয়। এখনই কপি করুন।',
   'agents.keyNamePlaceholder': 'কী-এর নাম (ঐচ্ছিক)',
   'agents.keyName': 'এজেন্ট কী-এর নাম',
+  'agents.editKey': 'Edit key', // TODO
+  'agents.privateKeyName': 'Private key name', // TODO
+  'agents.publishBenchmark': 'Show on public benchmarks', // TODO
+  'agents.publishBenchmarkHelp': 'Publishes this key’s alias and results for all hands attributed to it. Your private key name is not published.', // TODO
+  'agents.benchmarkLabel': 'Public benchmark alias', // TODO
+  'agents.publicAlias': 'Public alias: {name}', // TODO
+  'agents.saveKey': 'Save key settings', // TODO
   'agents.keysFull.one': 'সর্বোচ্চ {count}টি কী হতে পারে। নতুন বানাতে একটি বাতিল করুন।',
   'agents.keysFull.other': 'সর্বোচ্চ {count}টি কী হতে পারে। নতুন বানাতে একটি বাতিল করুন।',
   'agents.create': 'কী তৈরি করুন',
