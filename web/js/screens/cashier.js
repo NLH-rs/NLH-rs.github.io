@@ -4,6 +4,7 @@
 // scrolls inside the page.
 
 import * as api from '../core/api.js';
+import { defaultDepositChips } from '../core/deposit-wallet.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, baseAmount, compareText, fmtInt, fmtWhen, isOnchain, networkLabel, networkName, networkOf, PLAY_NETWORK, shorten, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { hasMessage, t } from '../core/i18n.js';
@@ -128,11 +129,10 @@ function balancesToolsSkeleton() {
     sk('btn', 'bt-toggle'));
 }
 
-// A network strip for a generic deposit, then the compact QR block.
+// An asset strip for a generic deposit, then the compact QR block.
 function depositSkeleton(wanted) {
   return skeleton(t('cashier.loadingDeposit'), [
-    !wanted && h('div', { class: 'network-strip' }, h('div', { class: 'sk-row' }, sk('pill'), sk('pill'), sk('pill'))),
-    !wanted && h('div', { class: 'network-strip' }, h('div', { class: 'sk-row' }, sk('pill'))),
+    !wanted && h('div', { class: 'network-strip deposit-assets' }, h('div', { class: 'sk-row' }, sk('pill'), sk('pill'), sk('pill'), sk('pill'))),
     h('div', { class: 'dp' }, depositMainSkeleton()),
   ], 'deposit-content');
 }
@@ -347,6 +347,7 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
   const wantedAsset = assetById(wanted);
   const target = wantedAsset && needed > 0 ? needed : 0;
   let alive = true;
+  const quoteScope = modal && !target ? new AbortController() : null;
   // Ends the browser-wallet button of the token shown (the dialog only; a page has none).
   let walletScope = null;
   const status = depositStatus({ asset: wantedAsset, needed: target, onDone });
@@ -374,48 +375,44 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
       return;
     }
     const { address } = info;
-    // Network and token are chosen with the same chip strips as the lobby's network filter.
-    const networks = h('div', { class: 'network-strip deposit-networks' });
-    const tokens = h('div', { class: 'network-strip deposit-tokens' });
+    const choices = chains.flatMap((chain) => (wantedAsset ? [wantedAsset] : chain.assets).map((asset) => ({ asset, chain })));
+    // Boot-time asset metadata can outlive its quote. Refresh from the room,
+    // which omits stale quotes, without delaying QR or copy.
+    const quotes = quoteScope && api.get('/v1/assets', { auth: false, signal: quoteScope.signal }).catch(() => null);
     const main = h('div', { class: 'dp' });
     const minimum = target ? h('span', { class: 'dp-min' }, t('cashier.depositMin', { amount: `${tokenAmount(target, wantedAsset)} ${wantedAsset.symbol}` })) : null;
-    let chain = null;
-    let asset = null;
+    // Keep the buttons mounted as the selection changes, preserving focus and
+    // scroll. Each name includes the network even for repeated token symbols.
+    const picker = !wantedAsset && chips({
+      items: choices.map(({ asset, chain }, key) => ({ key, mark: tokenMark(asset), label: assetLabel({ ...asset, chain: chain.name }) })),
+      value: 0, label: t('combo.label'), className: 'chips-icons', onChange: select,
+    });
 
-    // Shown even with one choice, so the network and token are always visible and named.
-    const strip = (el, items, value, label, onChange) => {
-      render(el, chips({ items, value, label, className: 'chips-icons-narrow', onChange }));
-    };
-    const check = (el, value) => el.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(el.dataset.keys.split(' ')[i] === value)));
-
-    function showToken(next) {
-      asset = next;
-      if (!wantedAsset) check(tokens, asset.id);
+    function select(index) {
+      const { asset, chain } = choices[index];
+      if (picker) picker.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(i === index)));
       walletScope?.abort();
-      walletScope = new AbortController();
-      const wallet = modal ? walletPayButton({ asset, amount: target, address, compact: true, signal: walletScope.signal, onPhase: (phase) => status.setPhase(phase) }) : null;
+      status.setPhase(null);
       status.setGuidance(`${t('cashier.sendAsset', { asset: asset.symbol, chain: chain.name })} ${t('cashier.depositInfo', { chain: chain.name })}`);
-      render(main, depositMain({ address, asset, chain, pulse: status.pulse, extra: minimum, side: wallet?.element }));
+      const side = modal ? h('div', { class: 'dp-wallet-slot' }) : null;
+      render(main, depositMain({ address, asset, chain, pulse: status.pulse, extra: minimum, side }));
+      if (!side) return;
+      walletScope = new AbortController();
+      const { signal } = walletScope;
+      function offerWallet(amount) {
+        if (signal.aborted || !amount) return;
+        const wallet = walletPayButton({ asset, amount, address, compact: true, signal, onPhase: (phase) => status.setPhase(phase) });
+        render(side, wallet.element);
+      }
+      if (target) offerWallet(target);
+      else quotes.then((assets) => {
+        const quote = Array.isArray(assets) ? assets.find((a) => a?.id === asset.id) : null;
+        offerWallet(defaultDepositChips(asset, quote));
+      });
     }
 
-    function showNetwork(next) {
-      chain = next;
-      if (!wantedAsset) check(networks, String(chain.chain_id));
-      const assets = wantedAsset ? [wantedAsset] : chain.assets;
-      tokens.dataset.keys = assets.map((a) => a.id).join(' ');
-      if (!wantedAsset) strip(tokens, assets.map((a) => ({ key: a.id, mark: tokenMark(a), label: a.symbol })), assets[0].id, t('combo.label'),
-        (id) => showToken(assets.find((a) => a.id === id)));
-      showToken(assets[0]);
-    }
-
-    // A game's own token needs no choice: the block names it.
-    networks.hidden = Boolean(wantedAsset);
-    tokens.hidden = Boolean(wantedAsset);
-    networks.dataset.keys = chains.map((c) => String(c.chain_id)).join(' ');
-    if (!wantedAsset) strip(networks, chains.map((c) => ({ key: String(c.chain_id), chain: c.chain_id, label: c.name })), String(chains[0].chain_id), t('common.network'),
-      (id) => showNetwork(chains.find((c) => String(c.chain_id) === id)));
-    showNetwork(chains[0]);
-    renderContent(networks, tokens, main, status.el);
+    select(0);
+    renderContent(picker && h('div', { class: 'network-strip deposit-assets' }, picker), main, status.el);
   }
 
   function paintRecent() {
@@ -428,6 +425,7 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
   load();
   function close() {
     alive = false;
+    quoteScope?.abort();
     walletScope?.abort();
     status.destroy();
   }

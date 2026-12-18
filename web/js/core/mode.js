@@ -17,7 +17,7 @@ import { session, sessionChanged } from './session.js';
 import { roomKey } from './server.js';
 import { allAssets, assetById, assetsChanged } from './store.js';
 
-/** Fires with the new `playMoney()` value after the visitor (or a sign-in) changes the mode. */
+/** Fires with the new `playMoney()` value and, if triggered by navigation, the destination route. */
 export const modeChanged = new Emitter();
 
 const MODES = { play: true, real: false };
@@ -59,15 +59,15 @@ export const playMoney = () => hasPlay() && (!hasReal() || (explicit ?? selected
 // Every way the effective mode can change (the toggle, a link, a sign-in with
 // another saved choice, the play currency appearing) is announced once, as a change.
 let announced = false; // no play currency is known before the assets arrive
-function announce() {
+function announce(route) {
   const now = playMoney();
   if (now === announced) return;
   announced = now;
-  modeChanged.emit(now);
+  modeChanged.emit(now, route);
 }
 
-assetsChanged.on(announce);
-roomChanged.on(announce);
+assetsChanged.on(() => announce());
+roomChanged.on(() => announce());
 
 sessionChanged.on((event) => {
   if (event?.registered) {
@@ -82,7 +82,7 @@ routeChanged.on((route) => {
   const wanted = fromParam(route.view.get('mode'));
   if (wanted === null || wanted === explicit) return;
   explicit = wanted;
-  announce();
+  announce(route);
 });
 
 // The mode matters on the catalogues and the leaderboard only. Links to

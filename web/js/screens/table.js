@@ -876,7 +876,8 @@ export function mountTable(root, route) {
     }
     const wide = WIDE.matches;
     const bb = m.config.big_blind;
-    const start = Math.min(max, Math.max(range.min, bb * 100));
+    const usual = bb * 100;
+    const start = Math.min(max, Math.max(range.min, usual));
     const def = { id: 'amount', title: range.min > m.config.min_buy_in ? t('table.buyInAtLeast') : t('table.buyIn'), content: null };
     let split = null;
     const control = amountControl({
@@ -887,7 +888,7 @@ export function mountTable(root, route) {
       label: t('table.buyIn'),
       presets: [
         { label: t('table.min'), value: range.min },
-        { label: '100 BB', value: start },
+        ...(usual > range.min && usual < max ? [{ label: '100 BB', value: usual }] : []),
         { label: t('table.maxPreset'), value: max },
       ],
       onChange: (v) => split?.set(v),

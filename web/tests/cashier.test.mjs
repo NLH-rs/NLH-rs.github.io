@@ -300,42 +300,41 @@ test('deposit retries in the same sheet and keeps targeted routes and dialogs on
   assert.equal(loading.querySelector('.address'), undefined);
 });
 
-test('generic deposit switches networks in place and copies the full address with local feedback', async (ctx) => {
+test('generic deposit uses one badged asset strip and copies the full address with local feedback', async (ctx) => {
   const dai = { ...real, id: 'dai', symbol: 'DAI' };
+  const optimismUsdc = { ...other, id: 'usdc-op', symbol: 'USDC' };
   const info = { address: destination, chains: [
     { chain_id: 1, name: 'Ethereum', assets: [real.id, dai.id, other.id] },
     { chain_id: 2, name: 'Unsupported', assets: [play.id] },
-    { chain_id: 10, name: 'Optimism', assets: [other.id] },
+    { chain_id: 10, name: 'Optimism', assets: [optimismUsdc.id] },
   ] };
-  ctx.mock.method(globalThis, 'fetch', async (url) => Response.json(new URL(url).pathname === '/v1/assets' ? [real, dai, other, play] : info));
+  ctx.mock.method(globalThis, 'fetch', async (url) => Response.json(new URL(url).pathname === '/v1/assets' ? [real, dai, other, optimismUsdc, play] : info));
   await loadAssets();
-  openDeposit();
-  const dialog = document.body.querySelector('dialog');
-  ctx.after(() => dialog.close());
+  const root = new Node('div');
+  const screen = mountCashier(root, route('deposit'));
+  ctx.after(() => screen.destroy());
+  assert.equal(root.querySelectorAll('.network-strip').length, 1, 'the placeholder also has one strip');
   await tick();
-  const picker = dialog.querySelector('.deposit-networks').querySelector('.chips');
-  assert.equal(picker.getAttribute('aria-label'), t('common.network'));
-  assert.deepEqual(picker.querySelectorAll('.chip-label').map((node) => node.textContent), ['Ethereum', 'Optimism']);
-  assert.equal(picker.children[0].getAttribute('aria-checked'), 'true');
-  const tokens = dialog.querySelector('.deposit-tokens');
-  assert.deepEqual(tokens.querySelectorAll('.chip-label').map((node) => node.textContent), ['USDC', 'DAI']);
-  tokens.querySelectorAll('.chip')[1].click();
-  assert.equal(dialog.querySelector('.dp-symbol').textContent, 'DAI');
-  assert.equal(tokens.querySelectorAll('.chip')[1].getAttribute('aria-checked'), 'true');
-  assert.equal(tokens.querySelectorAll('.chip')[0].getAttribute('aria-checked'), 'false');
-  picker.children[1].focus();
+  assert.equal(root.querySelectorAll('.network-strip').length, 1);
+  const picker = root.querySelector('.deposit-assets').querySelector('.chips');
+  assert.ok(picker.classList.contains('chips-icons'));
+  assert.equal(picker.getAttribute('aria-label'), t('combo.label'));
+  assert.deepEqual(picker.querySelectorAll('.chip-label').map((node) => node.textContent), ['USDC (Ethereum)', 'DAI (Ethereum)', 'USDC (Optimism)']);
+  assert.ok(picker.children.every((chip) => chip.querySelector('.token-mark').querySelector('.tm-chain')));
+  assert.equal(picker.children[0], picker.querySelector('[aria-checked="true"]'));
   picker.children[1].click();
-  assert.equal(document.activeElement, picker.children[1]);
-  assert.equal(picker.children[0].getAttribute('aria-checked'), 'false');
-  assert.equal(picker.children[1].getAttribute('aria-checked'), 'true');
-  assert.deepEqual(tokens.querySelectorAll('.chip-label').map((node) => node.textContent), ['ETH'], 'one token is still shown, selected');
-  assert.equal(tokens.querySelector('.chip').getAttribute('aria-checked'), 'true');
-  assert.equal(dialog.querySelector('.dp-symbol').textContent, 'ETH');
-  assert.equal(dialog.querySelector('.dp-chain').textContent, 'Optimism');
-  assert.equal(dialog.querySelector('.dp-min'), undefined);
-  assert.equal(dialog.querySelector('.qr').getAttribute('aria-label'), t('cashier.qr', { chain: 'Optimism' }));
-  assert.equal(dialog.querySelector('.deposit-pulse').dataset.tip.includes(t('cashier.sendAsset', { asset: 'ETH', chain: 'Optimism' })), true);
-  const row = dialog.querySelector('.deposit-address-row');
+  assert.equal(root.querySelector('.dp-symbol').textContent, 'DAI');
+  assert.deepEqual(picker.querySelectorAll('[aria-checked="true"]'), [picker.children[1]]);
+  picker.children[2].focus();
+  picker.children[2].click();
+  assert.equal(document.activeElement, picker.children[2]);
+  assert.deepEqual(picker.querySelectorAll('[aria-checked="true"]'), [picker.children[2]]);
+  assert.equal(root.querySelector('.dp-symbol').textContent, 'USDC');
+  assert.equal(root.querySelector('.dp-chain').textContent, 'Optimism');
+  assert.equal(root.querySelector('.dp-min'), undefined);
+  assert.equal(root.querySelector('.qr').getAttribute('aria-label'), t('cashier.qr', { chain: 'Optimism' }));
+  assert.equal(root.querySelector('.deposit-pulse').dataset.tip.includes(t('cashier.sendAsset', { asset: 'USDC', chain: 'Optimism' })), true);
+  const row = root.querySelector('.deposit-address-row');
   assert.equal(row.querySelector('.address').getAttribute('dir'), 'ltr');
   assert.equal(row.querySelector('.address').textContent, destination);
 
@@ -356,13 +355,13 @@ test('generic deposit switches networks in place and copies the full address wit
   assert.equal(copy.getAttribute('aria-label'), t('cashier.copyAddress'));
   copy.click();
   await tick();
-  assert.equal(dialog.querySelector('.deposit-feedback').textContent, t('common.copyBlocked'));
+  assert.equal(root.querySelector('.deposit-feedback').textContent, t('common.copyBlocked'));
   copy.click();
   await tick();
   assert.deepEqual(writes, [destination, destination]);
-  assert.equal(dialog.querySelector('.deposit-feedback').textContent, '');
+  assert.equal(root.querySelector('.deposit-feedback').textContent, '');
   assert.equal(copy.getAttribute('aria-label'), t('common.copied'));
-  assert.ok(dialog.querySelector('.dp-info').querySelectorAll('.sr-only').some((node) => node.textContent === t('common.copied')));
+  assert.ok(root.querySelector('.dp-info').querySelectorAll('.sr-only').some((node) => node.textContent === t('common.copied')));
   ctx.mock.timers.tick(2000);
   assert.equal(copy.getAttribute('aria-label'), t('cashier.copyAddress'));
 });
@@ -396,7 +395,7 @@ test('an arriving deposit is confirmed in the open dialog, and "deposit more" re
 });
 
 test('a targeted deposit opens the browser wallet with the exact shortfall', async (ctx) => {
-  const asset = { ...other, kind: 'native', decimals: 2, unit: '10' };
+  const asset = { ...other, kind: 'native', decimals: 2, unit: '10', usd_price: 2 };
   const from = `0x${'b'.repeat(40)}`;
   const calls = [];
   window.ethereum = { async request(request) {
@@ -428,6 +427,74 @@ test('a targeted deposit opens the browser wallet with the exact shortfall', asy
     method: 'eth_sendTransaction', params: [{ from, to: destination, chainId: '0xa', value: '0x46' }],
   });
   assert.equal(panel.querySelector('.wallet-pay-status').textContent, t('cashier.walletSubmitted'));
+});
+
+test('balances dialogs use fresh USD quotes for ERC-20 and native payments and stay manual without one', async (ctx) => {
+  const contract = `0x${'d'.repeat(40)}`;
+  const usd = { ...other, id: 'usdc-op', symbol: 'USDC', kind: 'erc20', contract, decimals: 6, unit: '10000', usd_price: 1 };
+  const eth = { ...other, kind: 'native', decimals: 18, unit: '1000000000000', usd_price: 1250 };
+  const unknown = { ...usd, id: 'unknown', symbol: 'XYZ', contract: `0x${'e'.repeat(40)}`, usd_price: 99 };
+  const from = `0x${'b'.repeat(40)}`;
+  const calls = [];
+  window.ethereum = { async request(request) {
+    calls.push(request);
+    return ({ eth_requestAccounts: [from], eth_chainId: '0xa', eth_sendTransaction: `0x${'c'.repeat(64)}`, eth_getTransactionReceipt: { status: '0x1' } })[request.method];
+  } };
+  ctx.after(() => { document.body.querySelector('dialog')?.close(); delete window.ethereum; });
+  let catalogReads = 0;
+  let resolvePrices;
+  ctx.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).pathname === '/v1/deposit-address') return Response.json({
+      address: destination, chains: [{ chain_id: 10, name: 'Optimism', assets: [eth.id, usd.id, unknown.id] }],
+    });
+    assert.equal(new URL(url).pathname, '/v1/assets');
+    if (++catalogReads === 1) return Response.json([usd, eth, unknown]);
+    assert.equal(options.headers.authorization, undefined, 'quotes use public asset metadata');
+    return new Promise((resolve) => { resolvePrices = resolve; });
+  });
+  await loadAssets();
+  const root = new Node('div');
+  const screen = mountCashier(root, route('balances'));
+  ctx.after(() => screen.destroy());
+  const open = async (asset) => {
+    root.querySelector(`[aria-label="${t('cashier.depositAsset', { asset: `${asset.symbol} (Optimism)` })}"]`).click();
+    const dialog = document.body.querySelector('dialog');
+    await tick();
+    assert.equal(dialog.querySelector('.address').textContent, destination, 'manual deposit is ready before quotes');
+    assert.ok(dialog.querySelector('.qr'));
+    assert.ok(dialog.querySelector('.copy'));
+    assert.equal(dialog.querySelector('.wallet-pay'), undefined);
+    assert.equal(calls.length, 0, 'no wallet request before an explicit press');
+    return dialog;
+  };
+  const quotes = [{ ...usd, usd_price: 0.8 }, { ...eth, usd_price: 2500 }, { ...unknown, usd_price: undefined }];
+  for (const asset of [usd, eth, unknown]) {
+    const dialog = await open(asset);
+    resolvePrices(Response.json(quotes));
+    await tick();
+    assert.equal(dialog.querySelector('.dp-min'), undefined, 'a suggestion is not a required amount');
+    assert.equal(dialog.querySelector('input'), undefined, 'the form has no amount step');
+    if (asset === unknown) {
+      assert.equal(dialog.querySelector('.wallet-pay'), undefined, 'no dust or unpriced default');
+      assert.equal(dialog.querySelector('.address').textContent, destination);
+    } else {
+      const pay = dialog.querySelector('.wallet-pay').querySelector('.btn-icon');
+      assert.equal(pay.disabled, false);
+      pay.click();
+      await tick();
+      const [transaction] = calls.find(({ method }) => method === 'eth_sendTransaction').params;
+      const params = { from, chainId: '0xa' };
+      if (asset === usd) assert.deepEqual(transaction, { ...params, to: contract, data: `0xa9059cbb${destination.slice(2).padStart(64, '0')}${(25_000_000).toString(16).padStart(64, '0')}` });
+      else assert.deepEqual(transaction, { ...params, to: destination, value: `0x${(8_000_000_000_000_000).toString(16)}` });
+      calls.length = 0;
+    }
+    dialog.close();
+  }
+  const dialog = await open(eth);
+  resolvePrices(Response.json({}, { status: 503 }));
+  await tick();
+  assert.equal(dialog.querySelector('.wallet-pay'), undefined, 'a quote error leaves manual payment available');
+  assert.ok(dialog.querySelector('.copy'));
 });
 
 test('the wallet block is absent without a wallet and recovers after a rejected request', async (ctx) => {

@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { watchToken, createWalletFlow, depositTransaction, safeWalletIcon, sendDeposit, waitForReceipt, walletErrorKind, watchWallets } from '../js/core/deposit-wallet.js';
+import { watchToken, createWalletFlow, defaultDepositChips, depositTransaction, safeWalletIcon, sendDeposit, waitForReceipt, walletErrorKind, watchWallets } from '../js/core/deposit-wallet.js';
 
 const recipient = `0x${'a'.repeat(40)}`;
 const sender = `0x${'b'.repeat(40)}`;
 const contract = `0x${'c'.repeat(40)}`;
 const native = { kind: 'native', chain_id: 8453, unit: '1000000000000000' };
 const token = { kind: 'erc20', chain_id: 8453, unit: '10000', contract };
+
+test('the cashier suggestion rounds to valid whole chips near $20 or declines', () => {
+  const asset = { ...token, id: 'usd', decimals: 6, usd_price: 1 };
+  assert.equal(defaultDepositChips(asset, { ...asset, usd_price: 0.8 }), 2500, 'use the quote, not the assumed peg');
+  const ether = { ...native, id: 'eth', decimals: 18 };
+  assert.equal(defaultDepositChips(ether, { ...ether, usd_price: 2200 }), 9, 'round to the nearest whole chip');
+  assert.equal(defaultDepositChips(ether, { ...ether, usd_price: 20000 }), 1, 'one chip is fine if it really is $20');
+  for (const usd_price of [undefined, 0, -1, Infinity, NaN, '1', Number.MIN_VALUE, 40000]) {
+    assert.equal(defaultDepositChips(ether, { ...ether, usd_price }), null);
+  }
+  for (const change of [{ chain_id: 1 }, { contract: sender }, { unit: '1' }, { decimals: 18 }]) {
+    assert.equal(defaultDepositChips(asset, { ...asset, ...change }), null, 'refuse quotes for a different asset configuration');
+  }
+  assert.equal(defaultDepositChips(asset, null), null, 'do not reuse the cached quote');
+});
 
 test('native and ERC-20 deposits use exact base units and only transfer', () => {
   assert.deepEqual(depositTransaction(native, recipient, 2), { to: recipient, value: '0x71afd498d0000' });

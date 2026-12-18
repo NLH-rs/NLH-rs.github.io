@@ -534,6 +534,7 @@
   .act-body:not(.has-side) .act-row { width: min(100%, 760px); justify-self: center; }
   .act-side { display: block; min-width: 0; }
   .act-side .amount-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "presets readout" "slider slider"; gap: 6px 10px; align-items: center; }
+  .act-side .amount-control.ac-fixed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "readout"; }
   .act-side .ac-presets { grid-area: presets; flex-wrap: nowrap; }
   .act-side .ac-preset { min-width: 0; }
   .act-side .ac-row { grid-area: slider; }

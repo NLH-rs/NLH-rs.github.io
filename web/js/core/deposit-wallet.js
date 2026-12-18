@@ -2,6 +2,28 @@ import { validDestination } from './payout.js';
 
 const address = (value) => typeof value === 'string' && validDestination(value) && !/^0x0+$/.test(value);
 const quantity = (value) => `0x${value.toString(16)}`;
+const DEFAULT_USD = 20;
+
+/**
+ * Approximate $20 in whole chips for an untargeted cashier payment. Use a fresh
+ * quote for the same asset, never a symbol match or a presumed stablecoin peg.
+ * If the chip size cannot get within 10% of the target, leave payment manual.
+ */
+export function defaultDepositChips(asset, quote) {
+  if (!asset || !quote || (asset.kind !== 'native' && !(asset.kind === 'erc20' && address(asset.contract))) ||
+    !Number.isSafeInteger(asset.chain_id) || asset.chain_id <= 0 ||
+    ['id', 'kind', 'chain_id', 'contract', 'unit', 'decimals'].some((key) => asset[key] !== quote[key])) return null;
+  const price = quote.usd_price;
+  if (!(Number.isFinite(price) && price > 0) ||
+    !Number.isInteger(asset.decimals) || asset.decimals < 0 || asset.decimals > 36 ||
+    !(typeof asset.unit === 'string' || Number.isSafeInteger(asset.unit)) ||
+    !/^\d{1,78}$/.test(asset.unit)) return null;
+  const chipPrice = Number(asset.unit) / 10 ** asset.decimals * price;
+  const chips = Math.round(DEFAULT_USD / chipPrice);
+  if (!Number.isSafeInteger(chips) || chips <= 0 || Math.abs(chips * chipPrice - DEFAULT_USD) > DEFAULT_USD / 10 ||
+    BigInt(asset.unit) * BigInt(chips) >= 1n << 256n) return null;
+  return chips;
+}
 
 /** Build a single transfer, never a token approval or signature. */
 export function depositTransaction(asset, recipient, chips) {

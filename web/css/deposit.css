@@ -1,13 +1,13 @@
-/* Deposit views: the Cashier's Deposit tab and dialog pick a network and a token with the
-   lobby's chip strips, then show the same compact block as game pages (.dp, below). */
+/* The Cashier picks an asset with a Benchmarks-style strip, then shows the same
+   compact deposit block as game pages (.dp, below). */
 .deposit .deposit-content { display: grid; gap: 12px; min-width: 0; }
-.deposit .network-strip { margin: 0; min-width: 0; }
-.deposit .network-strip .chips { flex-wrap: wrap; }
+.deposit .deposit-assets { margin: 0; min-width: 0; }
+.deposit .deposit-assets .chip { flex: none; width: 44px; padding: 0; }
+.deposit .deposit-assets .token-mark { width: 28px; height: 28px; font-size: 8px; }
+.deposit .deposit-assets .token-mark .tm-chain { width: 51%; height: 51%; }
+.deposit .deposit-assets > .sk-row .sk-pill { width: 44px; }
+.deposit .dp-wallet-slot { display: contents; }
 .cashier .deposit .dp { --dp-qr: 132px; }
-/* Token chips carry a small coin, the size of the chain logos in the network chips. */
-.deposit .chip .token-mark { width: 20px; height: 20px; font-size: 6px; margin-inline-start: -4px; }
-@media (max-width: 820px) { .deposit .chips-icons-narrow .chip .token-mark { margin-inline-start: 0; } }
-.deposit .network-strip > .sk-row .sk-pill { height: 38px; width: 120px; }
 /* The browser-wallet payment (js/ui/deposit-wallet.js): one tap, no amount step. */
 .wallet-pay[hidden] { display: none; }
 .wallet-pay { display: grid; gap: 6px; animation: wallet-in 160ms ease-out; }

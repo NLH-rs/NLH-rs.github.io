@@ -95,9 +95,10 @@ function ticket(item, cash) {
     [item.alive, item.entrants] : [item.entrants, item.max_entrants];
   const players = counts.map(n => fmtInt(n)).join(' / ');
   const availability = cash ? `${t('lobby.openSeats')}: ${fmtInt(item.free_seats)}` : '';
-  const occupancy = h('span', { class: 'occupancy', 'data-tip': availability || null }, icon('users'),
+  const countsHint = cash ? `${t('lobby.tablesLabel')}: ${fmtInt(item.tables)} · ${availability}` : null;
+  const occupancy = h('span', { class: 'occupancy', 'data-tip': countsHint }, icon('users'),
     h('span', { class: 'sr-only' }, t('tournament.players')), ltr(players),
-    cash ? h('span', { class: 'sr-only' }, availability) : null);
+    countsHint ? h('span', { class: 'sr-only' }, countsHint) : null);
   return h('a', { class: 'ticket', href: target, 'aria-haspopup': cash ? 'dialog' : null },
     h('span', { class: 'ticket-head' }, tokenMark(asset),
       h('span', { class: 'asset-copy' },
@@ -309,8 +310,9 @@ export function mountLobby(root, route) {
     const players = item => cash ? item.players : item.entrants;
     visible.sort((a, b) => (filter.sort === 'players' ? players(b) - players(a) : 0) || price(a) - price(b));
     const sum = fn => fmtInt(visible.reduce((total, item) => total + fn(item), 0));
-    const totals = [cash ? sum(item => item.tables) : fmtInt(visible.length), sum(players), cash ? sum(item => item.free_seats) : null];
-    keyed(stats, JSON.stringify(totals), () => [stat(cash ? 'lobby.tablesLabel' : 'title.tournaments', totals[0]),
+    // One cash card is a group of tables with identical conditions.
+    const totals = [fmtInt(visible.length), sum(players), cash ? sum(item => item.free_seats) : null];
+    keyed(stats, JSON.stringify(totals), () => [stat(cash ? 'title.cashGames' : 'title.tournaments', totals[0]),
       stat(cash ? 'lobby.playersNow' : 'tournament.registered', totals[1]), cash ? stat('lobby.openSeats', totals[2]) : null]);
     reconcile(visible, ({ revision, ...item }) => JSON.stringify([item, assetById(item.asset)]));
     if (visible.length) delete grid.dataset.key;
@@ -334,8 +336,8 @@ export function mountLobby(root, route) {
     modeTag.hidden = !play;
     modeTag.textContent = play ? t('network.play') : '';
   }
-  // The visitor switched mode: show the other mode's games from the cached
-  // catalog at once, keep its running games listed, and refetch quietly.
+  // The feed already includes both modes. Refilter the same snapshot for the
+  // tickets and hero instead of racing the live feed with a redundant poll.
   function switchMode() {
     network = 'all';
     paintMode();
@@ -343,7 +345,6 @@ export function mountLobby(root, route) {
     fade(grid);
     paint();
     modeStatus.textContent = t(playMoney() ? 'lobby.mode.play' : 'lobby.mode.real');
-    lobbyFeed().refresh()?.catch?.(() => {});
     if (!playMoney()) loadAssets().catch(() => {});
   }
   paintMine();

@@ -45,20 +45,58 @@ globalThis.document = Object.assign(new EventTarget(), {
   createElementNS: (_, tag) => new Node(tag),
 });
 const { detailVariant, gameDetail, gameDetailSkeleton } = await import('../js/screens/seat-flow.js');
+const { amountControl } = await import('../js/ui/components.js');
 const { account, session } = await import(stubs);
 hooks.deregister();
 
 const game = { id: 'g1', asset: 'usdc', seats: 6, tables: 1, players: 2, free_seats: 4, small_blind: 1, big_blind: 2, min_buy_in: 100, max_buy_in: 400, watch_table: 't1' };
 const tick = () => new Promise(setImmediate);
 
-function mount(context, balance) {
+function mount(context, balance, row = game) {
   globalThis.testDeposit = { address: `0x${'ab'.repeat(20)}`, chains: [{ chain_id: 8453, name: 'Base', assets: ['usdc'] }] };
   account.balances.usdc = balance;
   account.value = { me: { games: { tables: [], tournaments: [] }, balances: account.balances } };
-  const detail = gameDetail(game);
+  const detail = gameDetail(row);
   context.after(() => detail.destroy());
   return detail;
 }
+
+test('a single legal buy-in has no dead slider; changing bounds enables sizing without replacing the control', (context) => {
+  const detail = mount(context, 300, { ...game, max_buy_in: 100 });
+  const control = detail.el.querySelector('.amount-control');
+  const range = control.querySelector('.ac-range');
+  const field = control.querySelector('.ac-field');
+  assert.equal(control.querySelector('.ac-row').hidden, true);
+  assert.equal(control.querySelector('.ac-presets').hidden, true);
+  assert.equal(field.readOnly, true);
+  assert.equal(field.value, '100');
+
+  detail.update({ ...game, min_buy_in: 120, max_buy_in: 190 });
+  assert.equal(detail.el.querySelector('.amount-control'), control);
+  assert.equal(control.querySelector('.ac-row').hidden, false);
+  assert.equal(field.readOnly, false);
+  assert.deepEqual(control.querySelectorAll('.ac-preset').map(preset => Number(preset.dataset.value)), [120, 190]);
+  range.value = '165';
+  range.dispatchEvent(new Event('input'));
+  assert.equal(field.value, '165');
+
+  account.balances.usdc = 140;
+  account.changed.emit(account.value);
+  assert.equal(field.value, '140', 'a lower balance clamps the amount');
+  assert.equal(range.max, '140');
+  assert.equal(control.querySelectorAll('.ac-preset').at(-1).getAttribute('aria-pressed'), 'true');
+});
+
+test('the slider, exact value, and callback agree when a step starts at a nonzero minimum', () => {
+  const values = [];
+  const control = amountControl({ min: 3, max: 13, step: 5, onChange: value => values.push(value) });
+  const range = control.el.querySelector('.ac-range');
+  range.value = '8';
+  range.dispatchEvent(new Event('input'));
+  assert.equal(range.value, '8');
+  assert.equal(control.el.querySelector('.ac-field').value, '8');
+  assert.deepEqual(values, [8]);
+});
 
 test('a short balance shows the deposit panel on the page, not a button that opens a dialog', async (context) => {
   const detail = mount(context, 0);

@@ -331,8 +331,9 @@
   border: 2px solid;
   border-radius: var(--r-round);
 }
-/* Virtual rows have a fixed height set by the list, including these rules. */
-.player-row, .bal-row { border-block-end: 1px solid var(--line); }
+/* The last rendered virtual row isn't necessarily the end of the list. */
+.vl-window > :is(.player-row, .bal-row):not([data-last-row]),
+.bal-list > .bal-row:not(:last-child) { border-block-end: 1px solid var(--line); }
 .player-row { gap: var(--tourney-row-gap); padding-inline: var(--tourney-inset); }
 .player-row.me, .ttable.mine { background: var(--sel-bg); box-shadow: inset 0 -3px var(--fill); }
 .player-row .tourney-rank { flex: none; }

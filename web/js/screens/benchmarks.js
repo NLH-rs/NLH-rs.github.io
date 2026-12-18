@@ -4,8 +4,8 @@ import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { go, href, replaceRoute, routePath } from '../core/router.js';
-import { allAssets, assetById, assetsChanged } from '../core/store.js';
-import { modeChanged, playMoney } from '../core/mode.js';
+import { allAssets, assetsChanged } from '../core/store.js';
+import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { roomTagline } from '../ui/brand.js';
 import { button, iconButton } from '../ui/button.js';
 import { avatar, chips, emptyState, errorText, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
@@ -52,7 +52,7 @@ export function benchmarksSkeleton() {
     h('div', { class: 'rank-filters' },
       h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('players', 2), pick('kind', 3), pick('order', 2)),
       h('div', { class: 'rank-strips' },
-        // Play money lists one asset, which the screen hides; otherwise the room's assets get a strip of their own.
+        // Only one play asset is typical; larger catalogues are painted after boot.
         playMoney() ? null : strip(ASSET_BONES),
         strip(sortItems().length)),
       h('div', { class: 'catalog-tools rank-dates' }, field('from'), field('to'), field('min_hands'), sk('btn', 'view-switch'))),
@@ -83,9 +83,15 @@ function results({ players, total }, offset, path) {
 export function mountBenchmarks(host, { params }) {
   let offset, filters;
   const path = (start = 0) => benchmarkPath(filters, start);
+  function scopeAsset() {
+    if (!filters.asset || !allAssets().length || inMode(filters.asset)) return;
+    filters.asset = '';
+    offset = 0;
+  }
   const read = next => {
     offset = readOffset(next);
     filters = readFilters(next);
+    scopeAsset();
     replaceRoute(path(offset));
   };
   read(params);
@@ -128,20 +134,14 @@ export function mountBenchmarks(host, { params }) {
   };
   const assetStrip = h('div', { class: 'network-strip' });
   const modeTag = h('span', { class: 'mode-tag' }, t('network.play'));
-  const playAsset = () => playMoney() ? allAssets().find(a => a.kind === 'play') : null;
   function paintMoney() {
     modeTag.hidden = !playMoney();
-    const assets = allAssets().filter(a => a.id === filters.asset || (a.kind === 'play') === playMoney());
-    const fallback = playAsset();
-    // Play money with its one asset: that asset alone, selected, instead of an empty row.
-    const only = fallback && !filters.asset && assets.length === 1 && assets[0] === fallback;
-    const items = only ? [{ key: '', label: assetLabel(fallback), mark: tokenMark(fallback) }]
-      : [{ key: '', label: fallback ? assetLabel(fallback) : t('benchmark.assets'), icon: 'grid' },
-          ...assets.map(a => ({ key: a.id, label: assetLabel(a), mark: tokenMark(a) }))];
-    if (filters.asset && !assets.some(a => a.id === filters.asset)) {
-      items.push({ key: filters.asset, label: filters.asset, icon: 'chip' });
-    }
-    assetStrip.hidden = !only && items.length < 2;
+    const assets = allAssets().filter(a => inMode(a.id));
+    const only = !filters.asset && playMoney() && assets.length === 1;
+    const items = only ? [{ key: '', label: assetLabel(assets[0]), mark: tokenMark(assets[0]) }]
+      : [{ key: '', label: t('benchmark.assets'), icon: 'grid' },
+        ...assets.map(a => ({ key: a.id, label: assetLabel(a), mark: tokenMark(a) }))];
+    assetStrip.hidden = !items[1] && !only;
     const key = JSON.stringify(items.map(({ key, label }) => [key, label]));
     keyed(assetStrip, key, () => chips({ items, value: filters.asset, label: t('benchmark.assets'),
       className: 'chips-icons', onChange: value => choose({ asset: value }) }));
@@ -228,10 +228,8 @@ export function mountBenchmarks(host, { params }) {
   let latest = 0;
   let lastQuery;
   function queryFor() {
-    // Explicit asset links are reproducible; otherwise the shared room
-    // preference narrows the all-assets leaderboard to the first play asset.
-    const asset = filters.asset || playAsset()?.id;
-    return benchmarkQuery(new URLSearchParams({ ...filters, asset: asset ?? '' }), offset);
+    // `mode` in the API is the All players / Agent only filter, not money.
+    return benchmarkQuery(new URLSearchParams({ ...filters, money: playMoney() ? 'play' : 'real' }), offset);
   }
   async function load(query = queryFor()) {
     const mine = ++latest;
@@ -239,7 +237,18 @@ export function mountBenchmarks(host, { params }) {
     render(total, totalsSkeleton());
     if (!output.querySelector('.is-loading')) show(placeholder(offset));
     try {
-      const data = await fetchBenchmarks(query);
+      const data = await fetchBenchmarks(query).catch(error => {
+        // Older servers reject `money`. An exact asset is the only safe
+        // fallback: don't fetch mixed rankings or merge paginated results.
+        if (!active || mine !== latest || error.code !== 'invalid_query') throw error;
+        const assets = allAssets().filter(a => inMode(a.id));
+        const asset = query.get('asset') || (assets.length === 1 ? assets[0].id : null);
+        if (!asset || !inMode(asset)) throw error;
+        const compatible = new URLSearchParams(query);
+        compatible.delete('money');
+        compatible.set('asset', asset);
+        return fetchBenchmarks(compatible);
+      });
       if (!active || mine !== latest) return;
       if (offset && !data.players.length) {
         offset = 0;
@@ -268,24 +277,18 @@ export function mountBenchmarks(host, { params }) {
     }
   }
   function moneyChanged() {
+    scopeAsset();
+    replaceRoute(path(offset));
     paintMoney();
     const query = queryFor();
     if (!lastQuery || query.toString() === lastQuery) return;
-    if (offset) {
-      offset = 0;
-      replaceRoute(path());
-      load();
-    } else load(query);
+    load(query);
   }
   // Switching the money mode drops an asset of the other mode and the page offset.
   // A link to another mode follows with `update`, which reads its own filters.
-  function modeSwitched() {
-    const stale = filters.asset && assetById(filters.asset) && (assetById(filters.asset).kind === 'play') !== playMoney();
-    if (stale || offset) {
-      if (stale) filters.asset = '';
-      offset = 0;
-      replaceRoute(path());
-    }
+  function modeSwitched(_play, route) {
+    if (route) return; // Navigation will read the destination's filters and offset.
+    offset = 0;
     moneyChanged();
   }
   refresh();

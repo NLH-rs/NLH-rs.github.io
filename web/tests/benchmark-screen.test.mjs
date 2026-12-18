@@ -59,7 +59,9 @@ test('benchmarks shares the room preference and restores applied controls from b
   });
   t.after(() => hooks.deregister());
 
-  let assets = [{ id: 'practice-chips', kind: 'play', symbol: 'PLAY' }, { id: 'coin', kind: 'native', symbol: 'COIN' }];
+  let assets = [{ id: 'practice-chips', kind: 'play', symbol: 'PLAY' }, { id: 'training', kind: 'play', symbol: 'TRAIN' },
+    { id: 'coin', kind: 'native', symbol: 'COIN' }];
+  let legacy = false;
   const queries = [];
   const players = [{ id: 'alice', name: 'Alice', bb_per_100: 1, hands: 10, net_bb: 5, last_played: 0 }];
   t.mock.method(globalThis, 'fetch', async (url) => {
@@ -68,6 +70,9 @@ test('benchmarks shares the room preference and restores applied controls from b
     if (parsed.pathname === '/v1/assets') return Response.json(assets);
     assert.equal(parsed.pathname, '/v1/benchmarks');
     queries.push(parsed.searchParams);
+    if (legacy && parsed.searchParams.has('money')) {
+      return Response.json({ error: 'invalid_query', message: 'unknown field `money`' }, { status: 400 });
+    }
     return Response.json({ total: 100, players: Number(parsed.searchParams.get('offset')) < 100 ? players : [] });
   });
 
@@ -91,6 +96,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.equal(urls.length, 1, 'normalization replaces rather than pushes');
   assert.equal(last('offset'), '25');
   assert.equal(last('asset'), null);
+  assert.equal(last('money'), 'real');
   assert.equal(playMoney(), false);
 
   search.value = ' Alice ';
@@ -114,7 +120,8 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.equal(playMoney(), true);
   assert.equal(inMode('practice-chips'), true, 'lobby and cashier see the same preference');
   assert.equal(location.search, '?kind=cash&player=Alice&mode=play', 'the mode is part of the address');
-  assert.equal(last('asset'), 'practice-chips');
+  assert.equal(last('asset'), null, 'All assets includes both configured play assets');
+  assert.equal(last('money'), 'play');
   assert.equal(urls.length, 2, 'a mode-only change is not navigation');
   assert.equal(storage.get('nlh.room@https%3A%2F%2Froom.example.playMoney.guest'), 'true', 'a toggle is saved');
   assert.equal(new URL(publicRoute('/benchmarks')).search, '', 'the share helper in server.js knows no view state');
@@ -125,10 +132,32 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.equal(last('asset'), null);
 
   go('/benchmarks?asset=practice-chips&offset=125');
+  assert.equal(location.search, '?mode=real', 'an asset outside the mode is discarded along with its offset');
+  assert.equal(last('asset'), null);
+  assert.equal(last('money'), 'real');
+
+  const beforeLink = queries.length;
+  go('/benchmarks?asset=training&players=agent&offset=25&mode=play');
+  assert.equal(queries.length, beforeLink + 1, 'a mode-changing link never loads the previous filters');
+  assert.equal(location.search, '?players=agent&asset=training&offset=25&mode=play');
+  assert.equal(last('asset'), 'training');
+  assert.equal(last('offset'), '25');
+  assert.equal(last('mode'), 'agent', 'agent-only is independent of the money filter');
+  assert.equal(last('money'), 'play');
+  traverse(-1);
+  assert.equal(last('money'), 'real');
+  traverse(1);
+  assert.equal(last('asset'), 'training');
+  assert.equal(last('offset'), '25');
+
+  go('/benchmarks?asset=training&offset=125');
   await tick();
-  assert.equal(location.search, '?asset=practice-chips&mode=real', 'an empty page replaces its offset and keeps the chosen mode');
-  assert.equal(last('asset'), 'practice-chips', 'an explicit asset wins over the room preference');
+  assert.equal(location.search, '?asset=training&mode=play', 'an empty page replaces its offset and keeps the chosen mode');
+  assert.equal(last('asset'), 'training');
   assert.equal(last('offset'), '0');
+  setPlayMoney(false);
+  assert.equal(last('asset'), null, 'the toggle drops an asset from the previous mode');
+  go('/benchmarks?asset=coin');
   search.value = 'draft';
   form.querySelector('[aria-label="Reset filters"]').click();
   assert.equal(location.search, '?mode=real', 'resetting filters keeps the view state');
@@ -161,10 +190,20 @@ test('benchmarks shares the room preference and restores applied controls from b
 
   assets = assets.filter(a => a.kind === 'play');
   await loadAssets();
-  assert.equal(last('asset'), 'practice-chips');
+  assert.equal(last('asset'), null);
+  assert.equal(last('money'), 'play');
 
   assert.equal(new URL(linkHref('/profile?42')).search, '?42');
   assert.equal(new URL(publicRoute('/profile?42')).search, '?42', 'shared links do not name a locked room');
   storage.set('nlh.server', alternate);
   assert.equal(new URL(linkHref('/profile?42')).search, '?42', 'a saved room cannot override a preset');
+
+  legacy = true;
+  go('/benchmarks?asset=training&mode=play');
+  await tick();
+  assert.equal(last('asset'), 'training', 'older servers can still filter by a single exact asset');
+  assert.equal(last('money'), null);
+  go('/benchmarks?mode=play');
+  await tick();
+  assert.equal(last('money'), 'play', 'never retries with mixed results on a legacy server');
 });

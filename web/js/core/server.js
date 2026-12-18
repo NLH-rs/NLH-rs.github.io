@@ -1,6 +1,7 @@
-import { PUBLIC_CLIENT_URL, SERVER_PRESET, WEB_MODE } from '../../config.js';
+import * as build from '../../config.js';
 import { selectServer, serverOrigin } from './server-url.js';
 
+const { PUBLIC_CLIENT_URL, SERVER_PRESET, WEB_MODE, ROOM_STORAGE_ORIGIN } = build;
 const SELECTION_KEY = 'nlh.server';
 /** The client is served apart from its room, so the address may carry a `server` parameter. */
 export const crossOrigin = WEB_MODE !== 'hosted';
@@ -24,9 +25,14 @@ export const selection = serverFor(globalThis.location);
 // document, with new session, caches, live connections and in-flight work.
 export const API_ORIGIN = selection.origin;
 
+// The room can move to the existing client's origin without dropping its
+// accounts or preferences. This is a build-time alias for the same room only.
+const storageOrigin = !crossOrigin && ROOM_STORAGE_ORIGIN && API_ORIGIN === new URL(PUBLIC_CLIENT_URL).origin
+  ? ROOM_STORAGE_ORIGIN : API_ORIGIN;
+
 export function roomKey(key) {
-  if (!API_ORIGIN) return null;
-  return `nlh.room@${encodeURIComponent(API_ORIGIN)}.${key}`;
+  if (!storageOrigin) return null;
+  return `nlh.room@${encodeURIComponent(storageOrigin)}.${key}`;
 }
 
 /** A real entry URL with an outer server parameter and an inner route. */

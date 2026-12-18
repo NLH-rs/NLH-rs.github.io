@@ -91,6 +91,7 @@ export function gameDetail(g) {
   const body = h('div', { class: 'detail-body' });
   const action = h('div', { class: 'detail-action' });
   let control = null;
+  let bounds = '';
   let deposit = null;
   let shortNotice = null;
 
@@ -162,8 +163,9 @@ export function gameDetail(g) {
       return;
     }
     const balance = account.balance(g.asset);
+    const min = g.min_buy_in;
     const max = Math.min(g.max_buy_in, balance);
-    if (max < g.min_buy_in) {
+    if (max < min) {
       control = null;
       // The page keeps its deposit panel while the balance moves; only the sentence is redrawn.
       setBody(`short:${g.asset}`, () => {
@@ -175,13 +177,15 @@ export function gameDetail(g) {
       render(action, button({ label: t('lobby.takeSeat'), icon: 'seat', variant: 'primary', size: 'lg', disabled: true, class: 'detail-main' }), watchButton());
       return;
     }
+    const usual = g.big_blind * 100;
     const presets = [
-      { label: t('lobby.presetMin'), value: g.min_buy_in },
-      { label: '100 BB', value: Math.min(max, Math.max(g.min_buy_in, g.big_blind * 100)) },
+      { label: t('lobby.presetMin'), value: min },
+      ...(usual > min && usual < max ? [{ label: '100 BB', value: usual }] : []),
       { label: t('lobby.presetMax'), value: max },
     ];
-    if (setBody(`buy:${max}`, () => {
-      control = amountControl({ min: g.min_buy_in, max, value: Math.min(max, Math.max(g.min_buy_in, g.big_blind * 100)), asset, presets, label: t('tournament.buyIn') });
+    const nextBounds = `${min}:${max}:${usual}`;
+    if (setBody('buy', () => {
+      control = amountControl({ min, max, value: Math.min(max, Math.max(min, usual)), asset, presets, label: t('tournament.buyIn') });
       return h('div', { class: 'detail-section' }, h('div', { class: 'section-row' }, h('h3', null, t('tournament.buyIn')), h('span', { class: 'muted detail-balance' })), control.el);
     })) {
       const sit = button({ label: t('lobby.takeSeat'), icon: 'seat', variant: 'primary', size: 'lg', class: 'detail-main' });
@@ -200,7 +204,8 @@ export function gameDetail(g) {
         }),
       );
       render(action, sit, watchButton());
-    }
+    } else if (bounds !== nextBounds) control.setBounds(min, max, presets);
+    bounds = nextBounds;
     body.querySelector('.detail-balance').textContent = t('tournament.balance', { amount: money(balance, asset, { mode: 'coin' }) });
   }
 
@@ -211,8 +216,10 @@ export function gameDetail(g) {
     el: pane,
     head,
     update(next) {
+      const limitsChanged = next.min_buy_in !== g.min_buy_in || next.max_buy_in !== g.max_buy_in || next.big_blind !== g.big_blind;
       g = next;
       paintFacts();
+      if (limitsChanged) paintAction();
     },
     destroy() {
       deposit?.destroy();

@@ -398,6 +398,8 @@ export class VirtualList {
     for (let i = first; i < last; i += 1) {
       const row = this.renderRow(this.#items[i], i);
       row.setAttribute('role', row.getAttribute('role') ?? 'listitem');
+      if (i === this.#items.length - 1) row.setAttribute('data-last-row', '');
+      else row.removeAttribute('data-last-row');
       row.style.setProperty('height', `${this.rowHeight}px`);
       rows.push(row);
     }
@@ -631,9 +633,10 @@ export function amountControl({ min, max, value, step = 1, asset = null, presets
   const presetRow = h('div', { class: 'ac-presets' });
 
   function clamp(v) {
-    const n = Math.round(Number(v) / step) * step;
+    const n = Math.round((Number(v) - min) / step);
     if (!Number.isFinite(n)) return min;
-    return Math.min(max, Math.max(min, n));
+    // HTML ranges measure steps from min, not from zero.
+    return min + Math.min(Math.floor((max - min) / step), Math.max(0, n)) * step;
   }
 
   function paint() {
@@ -656,7 +659,9 @@ export function amountControl({ min, max, value, step = 1, asset = null, presets
     const digits = field.value.replace(/[^\d]/g, '');
     if (digits && Number(digits) >= min && Number(digits) <= max) set(digits);
   });
-  field.addEventListener('blur', () => set(field.value.replace(/[^\d]/g, '') || min));
+  field.addEventListener('blur', () => {
+    if (!field.readOnly) set(field.value.replace(/[^\d]/g, '') || min);
+  });
   field.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') field.blur();
   });
@@ -674,35 +679,43 @@ export function amountControl({ min, max, value, step = 1, asset = null, presets
       ),
     );
   }
-  setPresets(presets);
+  const sliderRow = h(
+    'div',
+    { class: 'ac-row' },
+    iconButton({ icon: 'minus', label: t('amount.less'), variant: 'secondary', size: 'sm', class: 'ac-step', onclick: () => stepBy(-1) }),
+    range,
+    iconButton({ icon: 'plus', label: t('amount.more'), variant: 'secondary', size: 'sm', class: 'ac-step', onclick: () => stepBy(1) }),
+  );
 
   const el = h(
     'div',
     { class: 'amount-control' },
     presetRow,
-    h(
-      'div',
-      { class: 'ac-row' },
-      iconButton({ icon: 'minus', label: t('amount.less'), variant: 'secondary', size: 'sm', class: 'ac-step', onclick: () => stepBy(-1) }),
-      range,
-      iconButton({ icon: 'plus', label: t('amount.more'), variant: 'secondary', size: 'sm', class: 'ac-step', onclick: () => stepBy(1) }),
-    ),
+    sliderRow,
     h('div', { class: 'ac-readout' }, field, token),
   );
-  paint();
+  function updateBounds() {
+    const fixed = max - min < step;
+    el.classList.toggle('ac-fixed', fixed);
+    field.readOnly = presetRow.hidden = sliderRow.hidden = fixed;
+    setPresets(presets);
+    set(current, false);
+    field.value = String(current); // Bounds changed even if the exact field has focus.
+  }
+  updateBounds();
   return {
     el,
     get value() {
       return current;
     },
     set,
-    setBounds(nextMin, nextMax, nextPresets) {
+    setBounds(nextMin, nextMax, nextPresets = presets) {
       min = nextMin;
       max = nextMax;
       range.min = String(min);
       range.max = String(max);
-      if (nextPresets) setPresets(nextPresets);
-      set(current, false);
+      presets = nextPresets;
+      updateBounds();
     },
   };
 }

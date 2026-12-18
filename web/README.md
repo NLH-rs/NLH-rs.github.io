@@ -13,6 +13,15 @@ origin root and fall back to `/index.html` for client routes, not API or
 agent endpoints. Use `NLH_WEB_MODE=path` for a separate client origin with
 the same slash-route rewrites. The build replaces `dist/`; do not store
 deployment data there.
+
+The [server deployment guide](https://nlh-rs.github.io/NLH/guide/deployment#same-origin-example-caddy)
+has a complete same-origin proxy example, including WebSockets, Payroof,
+MCP and OAuth's shared `/authorize` path. For a hosted build that moves an
+existing API to the **same browser origin**, use `NLH_ROOM_STORAGE_ORIGIN`
+with the former API origin (e.g. `https://api.example.com`) to keep the same
+room's account and preference keys. Keep this setting on subsequent hosted
+builds. It does not change API requests and does not apply on another browser
+origin; never set it for a different room.
 Publish the versioned `club-<version>/` folder and favicon before replacing
 `index.html`. Keep previous assets until old tabs no longer need them.
 For a client release, keep `web/VERSION` and the native Cargo package version
@@ -137,10 +146,11 @@ UI code uses `playMoney()`, `setPlayMoney(on)`, `togglePlayMoney()`,
 state (`lang`, `mode`) is registered with the router (`registerViewParam`)
 and is separate from `route.params`.
 
-On Benchmarks, **All assets** includes both real and play results. With Play
-money on, the first configured play asset is the default. An explicit asset
-filter in a link takes precedence, without changing the visitor's room
-preference. Switching Play money clears pagination and an asset filter of the other mode.
+On Benchmarks, **All assets** ranks all assets in the current money mode
+(requires server support for `GET /v1/benchmarks?money=play|real`).
+An explicit asset filter narrows those results only if the asset is in that
+mode. Older servers can still return rankings for a single asset.
+Switching Play money clears pagination and an asset filter of the other mode.
 Applied filters and pages can be bookmarked and restored with Back/Forward;
 defaults are omitted and unsubmitted form edits are not in the URL.
 

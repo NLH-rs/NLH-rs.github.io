@@ -18,6 +18,10 @@ if (!['standalone', 'hosted', 'path'].includes(mode)) throw new Error('NLH_WEB_M
 const preset = serverOrigin(process.env.NLH_SERVER_URL);
 if (process.env.NLH_SERVER_URL && !preset) throw new Error('NLH_SERVER_URL must be an HTTPS origin (HTTP is allowed for loopback)');
 if (preset && mode === 'hosted') throw new Error('Hosted mode always uses the same origin; omit NLH_SERVER_URL');
+const storageOrigin = serverOrigin(process.env.NLH_ROOM_STORAGE_ORIGIN);
+if (process.env.NLH_ROOM_STORAGE_ORIGIN && (mode !== 'hosted' || !storageOrigin)) {
+  throw new Error('NLH_ROOM_STORAGE_ORIGIN requires hosted mode and a valid former API origin');
+}
 const publicURL = new URL(process.env.NLH_WEB_ORIGIN || PUBLIC_CLIENT_URL);
 if (!/^https?:$/.test(publicURL.protocol) || publicURL.username || publicURL.password || publicURL.search || publicURL.hash) {
   throw new Error('NLH_WEB_ORIGIN must be an HTTP(S) site URL without credentials, query, or fragment');
@@ -47,6 +51,7 @@ const text = (file) => readFileSync(file, 'utf8');
 writeFileSync(`${out}/config.js`, [
   `export const WEB_MODE = ${JSON.stringify(mode)};`,
   `export const SERVER_PRESET = ${JSON.stringify(preset)};`,
+  `export const ROOM_STORAGE_ORIGIN = ${JSON.stringify(storageOrigin)};`,
   `export const PUBLIC_CLIENT_URL = ${JSON.stringify(publicURL.href)};`,
   '',
 ].join('\n'));
