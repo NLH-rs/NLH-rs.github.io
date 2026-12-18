@@ -708,7 +708,7 @@ export function mountTable(root, route) {
     if (gone) return 'gone';
     if (!m) return 'loading';
     const seated = m.you !== null;
-    if (!seated) return `out:${session.signedIn}:${seatedElsewhere(m)?.id ?? ''}:${chosenSeat}:${JSON.stringify(m.buyIn)}:${account.value ? account.balance(m.asset?.id) : '-'}:${tournamentPlace()}:${m.seats.filter((x) => !x).length}:${m.handLive}`;
+    if (!seated) return `out:${session.signedIn}:${seatedElsewhere(m)?.id ?? ''}:${cashOutPending(m)}:${chosenSeat}:${JSON.stringify(m.buyIn)}:${account.value ? account.balance(m.asset?.id) : '-'}:${tournamentPlace()}:${m.seats.filter((x) => !x).length}:${m.handLive}`;
     if (myTurn(m)) return `turn:${m.revision}`;
     if (dockMode === 'topup') return `topup:${m.seats[m.you]?.stack}:${account.value ? account.balance(m.asset?.id) : '-'}`;
     const p = playerOf(m, m.you);
@@ -825,6 +825,11 @@ export function mountTable(root, route) {
     return account.value?.me?.games?.tables?.find((entry) => entry.game === m.game && entry.id !== m.id) ?? null;
   }
 
+  /** The table can report an empty seat before the account feed reports the returned chips. */
+  function cashOutPending(m) {
+    return kind === 'cash' && Boolean(account.value?.me?.games?.tables?.some((entry) => entry.id === m.id));
+  }
+
   function tournamentPlace() {
     const me = tournament?.tournament?.entrants?.find((e) => e.player === session.id);
     return me?.place ?? '';
@@ -863,7 +868,7 @@ export function mountTable(root, route) {
       });
     }
     if (!free) return dock({ status: status('users', t('table.isFull')), row: [lobby(), action({ href: back, label: t('table.findAnother'), icon: 'search', variant: 'primary', class: 'grow' })] });
-    if (!account.value) return dock({ status: busyStatus(t('table.loadingBalance')), row: skeletonRow() });
+    if (!account.value || cashOutPending(m)) return dock({ status: busyStatus(t('table.loadingBalance')), row: skeletonRow() });
     const range = m.buyIn ?? { min: m.config.min_buy_in, max: m.config.max_buy_in };
     const balance = account.balance(m.asset?.id);
     const max = Math.min(range.max, balance);
@@ -878,9 +883,16 @@ export function mountTable(root, route) {
     const bb = m.config.big_blind;
     const usual = bb * 100;
     const start = Math.min(max, Math.max(range.min, usual));
-    const def = { id: 'amount', title: range.min > m.config.min_buy_in ? t('table.buyInAtLeast') : t('table.buyIn'), content: null };
+    const required = range.min > m.config.min_buy_in;
+    const title = t(required ? 'table.buyInAtLeast' : 'table.buyIn');
+    const label = (v) => ({
+      label: chosenSeat === null ? t('table.sitDown') : t('table.sitAt', { number: chosenSeat + 1 }),
+      detail: t('table.buyInDetail', { amount: money(v, m.asset, { mode: 'coin' }) }),
+    });
     let split = null;
-    const control = amountControl({
+    // A fixed rejoin amount is already shown on Sit down; don't offer a
+    // sizing tray (or a read-only field) when there is nothing to choose.
+    const control = max > range.min ? amountControl({
       min: range.min,
       max,
       value: start,
@@ -892,14 +904,14 @@ export function mountTable(root, route) {
         { label: t('table.maxPreset'), value: max },
       ],
       onChange: (v) => split?.set(v),
-    });
-    def.content = control.el;
-    const sit = action({ label: t('table.sitDown'), icon: 'seat', variant: 'primary', class: 'act-main' });
-    split = splitAction({ main: sit, tray: def, wide, value: control.value, label: (v) => ({ label: chosenSeat === null ? t('table.sitDown') : t('table.sitAt', { number: chosenSeat + 1 }), detail: t('table.buyInDetail', { amount: money(v, m.asset, { mode: 'coin' }) }) }) });
+    }) : null;
+    const tray = control ? { id: 'amount', title, content: control.el } : null;
+    const sit = action({ ...label(start), icon: 'seat', variant: 'primary', class: 'act-main' });
+    if (control) split = splitAction({ main: sit, tray, wide, value: control.value, label });
     sit.addEventListener('click', () =>
       busy(sit, async () => {
         try {
-          const view = await api.post(`/v1/tables/${m.id}/join`, { buy_in: control.value, seat: chosenSeat ?? undefined });
+          const view = await api.post(`/v1/tables/${m.id}/join`, { buy_in: control?.value ?? start, seat: chosenSeat ?? undefined });
           chosenSeat = null;
           closeTray();
           feed.offer(view);
@@ -913,11 +925,11 @@ export function mountTable(root, route) {
       }),
     );
     return dock({
-      status: status('seat', chosenSeat !== null ? t('table.buyInToSit', { number: chosenSeat + 1 }) : m.handLive ? t('table.pickSeat') : waitingText(m)),
+      status: status('seat', required && !control ? title : chosenSeat !== null ? t('table.buyInToSit', { number: chosenSeat + 1 }) : m.handLive ? t('table.pickSeat') : waitingText(m)),
       meta: t('table.balance', { amount: money(balance, m.asset, { mode: 'coin' }) }),
-      side: wide ? control.el : null,
-      row: [split.el],
-      tray: wide ? null : def,
+      side: wide ? control?.el : null,
+      row: [split?.el ?? sit],
+      tray: wide ? null : tray,
     });
   }
 
@@ -1091,7 +1103,7 @@ export function mountTable(root, route) {
       const view = await api.post(`/v1/tables/${model.id}/leave`);
       preAction = null;
       feed.offer(view);
-      refreshAccount();
+      if (view.table.you !== null) refreshAccount();
       toast(view.table.you === null ? t('table.left') : t('table.leavesAfterShort'), { kind: 'success' });
     } catch (error) {
       fail(error);
@@ -1183,6 +1195,7 @@ export function mountTable(root, route) {
     lastActions = inferActions(model, next, lastActions);
     prev = model;
     model = next;
+    if (kind === 'cash' && prev && prev.you !== null && next.you === null) refreshAccount();
     noteRoster(model);
     syncShowdown(prev);
     if (chosenSeat !== null && model.seats[chosenSeat]) chosenSeat = null;
