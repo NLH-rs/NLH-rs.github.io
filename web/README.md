@@ -21,18 +21,23 @@ server crate or image.
 Never reuse a published asset path.
 
 Standalone and path deployments select a room from the outer `?server=`
-parameter, then a saved choice, then the optional `NLH_SERVER_URL` build
-preset. A bare hostname implies HTTPS. For example, `/?server=poker.example#/profile?123`
-invites player number 123's friend to that server. In path mode the same
-invitation is `/profile?123&server=https%3A%2F%2Fpoker.example`.
-Hosted mode ignores `server` parameters and always uses the page origin.
-Internal links omit `server` when the build preset already selects the
-active room. If a different room is saved, an explicit preset override stays
-in internal links so navigation does not switch rooms. Share and invitation
-links still include the selected room on configurable clients.
-Use **Room server** in the masthead to change or reset your choice. The URL can
-select a room, but it cannot transfer another room's account key. Changing
-the client site origin also does not migrate keys.
+parameter, then a saved choice. A bare hostname implies HTTPS. For example,
+`/?server=poker.example#/profile?123` invites player number 123's friend to
+that server. In path mode the same invitation is
+`/profile?123&server=https%3A%2F%2Fpoker.example`. Hosted mode ignores
+`server` parameters and always uses the page origin.
+
+`NLH_SERVER_URL` presets a room and **locks** the build to it. A locked client
+ignores `?server=` and any saved choice, removes a stray `server` parameter
+from the address bar, never adds one to internal, share, invitation or copied
+links, and hides **Room server**. `configurable` in `js/core/server.js` is the
+one flag for room-choice UI: true only when the client is not hosted and has
+no preset. (`crossOrigin` says the client is served apart from its room, e.g.
+for CORS and room stylesheets; `locked` says a preset exists.)
+Without a preset, internal, share and invitation links name the selected
+room, and **Room server** in the masthead changes or resets your choice. The
+URL can select a room, but it cannot transfer another room's account key.
+Changing the client site origin also does not migrate keys.
 
 For cross-origin access, allow the client origin in `server.cors_origins`
 and the server's HTTPS and WSS origins in the client's `connect-src` policy.
@@ -46,8 +51,31 @@ local development; browser policies may still restrict it.
 Edit `web/locales/en.js`, then run `node web/tools/i18n.mjs sync` and
 translate the new entries in each dictionary. `--check` validates all 20
 languages, including placeholders and the pinned plural forms in
-`web/tools/plurals.json`. Keep `web/js/core/i18n.js` and `web/theme-init.js`
-in sync when adding a language.
+`web/tools/plurals.json`. Add a new language to `LOCALES` in
+`web/js/core/locales.js` (also read by the build) and keep `web/theme-init.js`
+in sync; `--check` compares them.
+
+### Sharing a link in a language
+
+`lang=<code>` in the route's query selects the language of that view, for
+example `/tournaments?lang=pt-BR` (path and hosted routing) or
+`/#/tournaments?lang=pt-BR` (hash routing; the fragment's query, not the outer
+`?`). Codes are the 20 locale codes; browser-style tags and aliases such as
+`pt-PT` or `zh` also match. Precedence: the address, then the saved choice,
+then the browser's languages, then English. A language from the address is a
+view only and is not saved. Choosing a language in the menu is saved and puts
+`lang` in the address (replaceState, no history entry). Links followed inside
+the app keep the view's `lang`, and links to share (`shareRoute` in
+`router.js`) carry it when it was chosen or is not English. Invitation links
+stay bare (`?123`).
+
+Search engines: for every non-private page the document sets `<html lang dir>`,
+a canonical link that includes `?lang=` (English is the bare address), and
+`<link rel="alternate" hreflang>` for all languages plus `x-default`.
+Hash routes are not crawlable, so they get no alternates. `NLH_WEB_MODE=hosted`,
+or `path` with `NLH_SERVER_URL`, also writes `dist/sitemap.xml` (public routes
+in `js/core/routes.js`, one entry per language with `xhtml:link` alternates,
+based on `NLH_WEB_ORIGIN`) and adds a `Sitemap:` line to `dist/robots.txt`.
 
 ## Interaction checks
 
@@ -90,15 +118,39 @@ Publish all four HTML files. Each uses the same app and large image; no
 account or private hand details are included. Regenerate the image after
 artwork changes with `rsvg-convert web/share.svg > web/art/share.png`.
 
-The masthead includes a language menu and a light/dark switch. Profile also
-offers automatic theme selection. **Play money** is a room preference shared
-by the lobbies, Balances, Profile, and Benchmarks; it does not change existing
+The masthead includes a language menu, a light/dark switch and, when the room
+has both play and real money, the **Play money** switch: a single icon toggle
+that lights up while play money is on. Profile also offers automatic theme
+selection. **Play money** is a room preference shared by the lobbies,
+Balances, Profile, and Benchmarks; it does not change existing
 seats. Always check the token and network in the seat sheet, especially when
 following a direct game link.
+
+Play money in the address: `mode=play` (or `mode=real`) in the route's query
+selects the mode for that view on the lobbies and Benchmarks, in every
+routing mode, for example `/tournaments?mode=play`. It outranks the saved
+preference but does not overwrite it; the visitor's own toggle is saved and
+rewrites the address. Share links carry `mode=play` when it is on (and
+`mode=real` in a room whose default is play). Other pages do not carry it.
+UI code uses `playMoney()`, `setPlayMoney(on)`, `togglePlayMoney()`,
+`canSwitchMoneyMode()` and `modeChanged` from `js/core/mode.js`. Shared view
+state (`lang`, `mode`) is registered with the router (`registerViewParam`)
+and is separate from `route.params`.
 
 On Benchmarks, **All assets** includes both real and play results. With Play
 money on, the first configured play asset is the default. An explicit asset
 filter in a link takes precedence, without changing the visitor's room
-preference. Switching Play money clears the asset filter and pagination.
+preference. Switching Play money clears pagination and an asset filter of the other mode.
 Applied filters and pages can be bookmarked and restored with Back/Forward;
 defaults are omitted and unsubmitted form edits are not in the URL.
+
+## Visual system
+
+`css/tokens.css` is the only place that defines radii, borders, elevation and
+colours; its header comment states the rules (radius by element role, one
+border treatment per tier, the `--elev-1/2/3` ink-offset shadows). Components
+use those role tokens and never a literal value. Every accent shade derives
+from `--accent-src`, and text on an accent fill is `--on-accent`, computed from
+the fill. Browsers without relative colour syntax get `--on-accent-fallback`
+from `js/core/contrast.js`. `tests/accent.test.mjs` fails on a literal colour
+in a component stylesheet.

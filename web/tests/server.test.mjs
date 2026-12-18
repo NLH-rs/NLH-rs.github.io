@@ -22,6 +22,7 @@ const asStorage = (map) => ({
   removeItem: (k) => map.delete(k),
 });
 globalThis.location = page;
+globalThis.history = { replaceState: (_, __, path) => { page.href = new URL(path, page).href; } };
 globalThis.document = { documentElement: {} };
 globalThis.localStorage = asStorage(storage);
 globalThis.sessionStorage = asStorage(invitations);
@@ -55,76 +56,73 @@ test('server URL validates origins and allows only loopback over HTTP', () => {
   }
 });
 
-test('standalone precedence: URL, saved origin, build preset, unconfigured', () => {
+test('a preset locks the room; without one the URL, then the saved choice, selects it', () => {
   const choice = (query, saved, preset, mode = 'standalone') => selectServer({
     mode, saved, preset, page: new URL(`https://play.example/${query}`),
   });
-  assert.deepEqual(choice('?server=https://room-b.example', A, A), { origin: B, invalid: false });
-  assert.deepEqual(choice('?server=room-b.example', A, A), { origin: B, invalid: false });
-  assert.deepEqual(choice('', A, B), { origin: A, invalid: false });
-  assert.deepEqual(choice('', 'bad', B), { origin: B, invalid: false });
+  for (const query of ['', '?server=https://room-b.example', '?server=', `?server=${A}&server=${B}`]) {
+    assert.deepEqual(choice(query, A, B), { origin: B, invalid: false }, `preset wins over ${query || 'nothing'} and a saved room`);
+  }
+  assert.deepEqual(choice('?server=https://room-b.example', A, null), { origin: B, invalid: false });
+  assert.deepEqual(choice('?server=room-b.example', A, null), { origin: B, invalid: false });
+  assert.deepEqual(choice('', A, null), { origin: A, invalid: false });
+  assert.deepEqual(choice('', 'bad', null), { origin: null, invalid: false });
   assert.deepEqual(choice('#/profile?server=https://room-b.example'), { origin: null, invalid: false });
   for (const query of ['?server=', '?server=http://room-b.example', `?server=${A}&server=${B}`]) {
-    assert.deepEqual(choice(query, A, B), { origin: null, invalid: true });
+    assert.deepEqual(choice(query, A, null), { origin: null, invalid: true });
   }
   assert.deepEqual(choice(`?server=${A}`, A, B, 'hosted'), { origin: 'https://play.example', invalid: false });
 });
 
-test('hash and slash links preserve server selection without leaking it into route params', () => {
+test('a preset build is not configurable, and its address bar loses a stray server parameter', () => {
+  assert.equal(server.locked, true);
+  assert.equal(server.configurable, false, 'the one flag that shows the Room server control');
+  assert.equal(server.crossOrigin, true);
+  assert.equal(server.API_ORIGIN, B, 'neither the address nor the saved room (A) applies');
+  assert.equal(page.search, '');
+  assert.equal(page.hash, '#/profile?42');
+});
+
+test('links never name a locked room', () => {
   const target = router.linkHref('/authorize?request=secret');
   const url = new URL(target);
   assert.equal(url.pathname, '/project/');
-  assert.equal(url.searchParams.get('server'), B);
+  assert.equal(url.search, '');
   assert.equal(url.hash, '#/authorize?request=secret');
   assert.deepEqual([...router.parse(url).params], [['request', 'secret']]);
   assert.equal(router.linkHref('/skill.md?42'), '/skill.md?42');
   assert.equal(router.linkHref('https://external.example/'), 'https://external.example/');
-  const slash = server.clientURL(page, '/profile?42', B, false);
-  assert.equal(slash.pathname, '/profile');
-  assert.equal(slash.search, `?42&server=${encodeURIComponent(B)}`);
-  assert.equal(router.invitationSearch(slash, false, true), '?42');
+  assert.equal(server.publicRoute('/benchmarks?kind=cash'), 'https://play.example/project/#/benchmarks?kind=cash');
+  assert.equal(server.publicRoute('/tournament/1?1'), 'https://play.example/project/#/tournament/1?1');
+  const slash = server.clientURL(page, '/profile?42', null, false);
+  assert.equal(slash.href, 'https://play.example/profile?42');
+  // A stray parameter in a pasted link is not route data, and does not hide an invitation.
+  const stray = new URL(`/profile?42&server=${encodeURIComponent(A)}`, page);
+  assert.equal(router.invitationSearch(stray, false, true), '?42');
   const authorize = new URL(`/authorize?server=${encodeURIComponent(B)}&request=1`, page);
   assert.deepEqual([...router.parse(authorize, false, true).params], [['request', '1']]);
   assert.equal(router.invitationSearch(new URL('/?42#/profile', page)), '?42');
+  assert.equal(router.invitationSearch(new URL('/?42&lang=de#/profile?42&lang=de', page)), '?42', 'view state is not an invitation');
 });
 
-test('standalone links drop only redundant preset selection; share links still pin it', () => {
-  storage.delete('nlh.server');
-  try {
-    const internal = router.linkHref('/benchmarks?kind=cash');
-    assert.equal(internal, 'https://play.example/project/#/benchmarks?kind=cash');
-    assert.equal(server.serverFor(new URL(internal)).origin, B);
-    assert.equal(server.publicRoute('/benchmarks?kind=cash'), `https://play.example/project/?server=${encodeURIComponent(B)}#/benchmarks?kind=cash`);
-    assert.equal(page.searchParams.get('server'), B, 'rendering links does not rewrite the incoming explicit room');
-  } finally {
-    storage.set('nlh.server', A);
-  }
-});
-
-test('canonicalizing a route removes only a redundant preset room parameter', () => {
-  globalThis.history = { replaceState: (_, __, path) => { page.href = new URL(path, page).href; } };
+test('navigation keeps the address free of the room, even from a stray parameter', () => {
   const old = page.href;
   try {
+    page.href = `https://play.example/project/?server=${encodeURIComponent(A)}#/benchmarks`;
     router.replaceRoute('/benchmarks?order=asc');
-    assert.equal(page.searchParams.get('server'), B, 'a saved different room requires the override');
-    storage.delete('nlh.server');
-    router.replaceRoute('/benchmarks?order=asc');
-    assert.equal(page.search, '', 'the preset restores the room without address parameters');
+    assert.equal(page.search, '');
     assert.equal(page.hash, '#/benchmarks?order=asc');
   } finally {
-    storage.set('nlh.server', A);
     page.href = old;
-    delete globalThis.history;
   }
 });
 
-test('URL-selected room has only its own session, branding and invitation storage', async (t) => {
+test('the preset room has only its own session, branding and invitation storage', async (t) => {
   assert.equal(server.API_ORIGIN, B);
   assert.equal(room.name, 'Room B');
   assert.equal(session.signedIn, false);
   assert.equal(invite.invitedBy, 42);
-  assert.equal(invite.invitationLink('/profile?old=secret#bad', 42),
-    `https://play.example/project/?server=${encodeURIComponent(B)}#/profile?42`);
+  assert.equal(invite.invitationLink('/profile?old=secret#bad', 42), 'https://play.example/project/#/profile?42');
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
   await api.get('/v1/me');
   assert.equal(fetch.mock.calls[0].arguments[0], `${B}/v1/me`);

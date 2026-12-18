@@ -5,7 +5,7 @@
 import { projectedField } from '../core/catalog.js';
 import * as api from '../core/api.js';
 import { h, keyed, ltr, render } from '../core/dom.js';
-import { assetLabel, fmtClock, fmtInt, fmtPercent, fmtSpan, money } from '../core/format.js';
+import { assetLabel, fmtClock, fmtInt, fmtPercent, fmtSpan, isOnchain, money } from '../core/format.js';
 import { hasMessage, t } from '../core/i18n.js';
 import { go, href } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
@@ -16,8 +16,9 @@ import { button } from '../ui/button.js';
 import { avatar, busy, confirmButton, emptyState, everySecond, phasePill, sk, skeleton, tokenMark, VirtualList } from '../ui/components.js';
 import { icon, tableIcon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
-import { openDeposit } from './cashier.js';
+import { depositPanel, depositPanelSkeleton } from '../ui/deposit-panel.js';
 import { joinPanel } from '../ui/join.js';
+import { openModal } from '../ui/modal.js';
 import { infoTip } from '../ui/tooltip.js';
 
 /** Back to the tournament lobby: an icon button, the same on every tournament page. */
@@ -36,19 +37,31 @@ const sheetHead = (iconName, title, ...meta) => h('header', { class: 'tourney-sh
 
 const levelPath = rows => h('ol', { class: 'blind-path', role: 'list', 'aria-label': t('tournament.levels') }, rows);
 
+/**
+ * The hero's boxes, built from the classes of the loaded hero so both take the same space.
+ * An account that holds nothing will most likely be shown the deposit panel under the card.
+ */
 export function tournamentSkeleton() {
-  const stats = Array.from({ length: 4 }, () => h('div', { class: 'stat' }, sk('line', 'w-60'), sk('line', 'lg w-40')));
+  const short = session.signedIn && account.value && !account.hasFunds();
+  const stat = (className = '') => h('div', { class: `stat ${className}`.trim() },
+    h('small', null, sk('line', 'w-50')), h('span', { class: 'stat-value' }, sk('line', 'w-70')));
   return {
     header: skeleton(t('tournament.loading'), [
-      h('div', { class: 'th-top' }, sk('btn'), sk('circle'), h('div', { class: 'th-title' }, sk('line', 'xl w-60'), sk('line', 'w-40')), sk('btn')),
-      h('div', { class: 'th-stats' }, stats),
+      h('div', { class: 'th-top' }, sk('btn'), sk('circle'),
+        h('div', { class: 'th-title' }, h('h1', null, sk('line', 'w-60')), h('div', { class: 'th-sub' }, sk('pill'), sk('line', 'w-30'))),
+        sk('btn')),
+      h('div', { class: 'th-stats' }, stat('stat-key'), stat(), stat()),
     ], 'sk-tourney'),
-    action: h('div', { class: 'cta-card' }, sk('circle'), h('div', { class: 'cta-text' }, sk('line', 'w-40'), sk('line', 'w-70')), h('div', { class: 'cta-actions' }, sk('btn'))),
+    action: h('div', { class: `cta-card${short ? ' warn' : ''}` }, sk('circle'),
+      h('div', { class: 'cta-text' }, h('strong', null, sk('line', 'w-40')), h('small', null, sk('line', 'w-70'))),
+      short ? depositPanelSkeleton() : h('div', { class: 'cta-actions' }, sk('btn'))),
     tabs: h('div', { class: 'sk-tabs tourney-tab-rail', 'aria-hidden': 'true' },
       Array.from({ length: 3 }, () => h('div', null, sk('box'), sk('line')))),
     payouts: h('div', { class: 'tourney-sheet tourney-payouts sk-payouts', 'aria-hidden': 'true' },
       h('header', { class: 'tourney-sheet-head' }, h('div', null, sk('box'), sk('line')), sk('line')),
-      h('div', { class: 'payout-summary' }, h('div', null, sk('line', 'w-40')), sk('line', 'w-20')),
+      h('div', { class: 'payout-summary' },
+        h('div', null, h('h3', null, sk('line', 'w-40')), h('p', null, sk('line', 'w-80'), sk('line', 'w-50 sk-wrap'), sk('line', 'w-30 sk-wrap-more'))),
+        h('strong', null, sk('line', 'w-20'))),
       h('ol', { class: 'payouts' }, Array.from({ length: 3 }, () => h('li', { class: 'payout' },
         h('span', { class: 'tourney-rank' }, sk('line')), sk('line', 'w-50'), sk('line', 'w-60'))))),
   };
@@ -99,6 +112,8 @@ export function mountTournament(root, route) {
   let hands = null;
   let playersList = null;
   let playerRowsKey;
+  let deposit = null;
+  let shortText = null;
 
   const hero = h('section', { class: 'tourney-hero' });
   const cta = h('div', { class: 'tourney-cta', tabindex: '-1' });
@@ -153,27 +168,22 @@ export function mountTournament(root, route) {
     inviteNumber = account.value?.me?.invite_number;
     const signature = [data.name, data.asset, tn.phase, tn.entrants.length, tn.alive, level, tn.next_level_at,
       tn.inactivity_timeout_secs, tn.finished_inactive, tn.tables.length, String(pool), payouts.rows.length, inviteNumber];
-    keyed(hero, JSON.stringify(signature), () => h(
-        'div',
-        { class: 'th-top' },
+    // Header row, then the three figures: the prize pool leads, then the field or the blinds, then the stacks.
+    keyed(hero, JSON.stringify(signature), () => [
+      h('div', { class: 'th-top' },
         backLink(),
         tokenMark(asset),
-        h('div', { class: 'th-title' }, h('h1', null, data.name), h('div', { class: 'th-sub' }, phasePill(tn.phase), h('span', null, assetLabel(asset)))),
+        h('div', { class: 'th-title' }, h('h1', { title: data.name }, data.name), h('div', { class: 'th-sub' }, phasePill(tn.phase), h('span', null, assetLabel(asset)))),
         inactivityTip(tn),
-        inviteButton(href('tournament', data.id)),
-      ),
-      h(
-        'div',
-        { class: 'th-stats' },
-        stat(t('tournament.buyIn'), money(c.entry_fee + c.fee, asset, { mode: 'coin' }), c.fee ? t('tournament.feeBreakdown', { entry: money(c.entry_fee, asset, { mode: 'coin' }), fee: money(c.fee, asset, { mode: 'coin' }) }) : t('tournament.buyInAll'), null, 'stat-key'),
-        stat(t('tournament.prizePool'), money(pool, asset, { mode: 'coin' }), tn.phase === 'registering' ? payouts.note : tn.phase === 'cancelled' ? payouts.note : t('tournament.placesPaid', { count: payouts.rows.length })),
+        inviteButton(href('tournament', data.id))),
+      h('div', { class: 'th-stats' },
+        stat(t('tournament.prizePool'), money(pool, asset, { mode: 'coin' }), tn.phase === 'registering' || tn.phase === 'cancelled' ? payouts.note : t('tournament.placesPaid', { count: payouts.rows.length }), null, 'stat-key'),
         running
           ? stat(t('tournament.blinds'), level ? `${fmtInt(level.small_blind)}/${fmtInt(level.big_blind)}` : '-', tn.next_level_at ? t('tournament.blindsRise', { span: fmtSpan(c.level_secs) }) : t('tournament.finalLevel'), tn.next_level_at ? h('span', { class: 'th-next', dataset: { at: String(tn.next_level_at) } }, icon('clock'), h('b')) : null)
-          : stat(t('tournament.players'), `${fmtInt(tn.entrants.length)} / ${fmtInt(c.max_entrants)}`, tn.phase === 'registering' ? (c.min_entrants < c.max_entrants && !data.lobby ? t('tournament.startsAt', { count: c.min_entrants }) : t('tournament.startsFull')) : t('tournament.left', { count: tn.alive })),
-        running ? stat(t('tournament.playersLeft'), `${fmtInt(tn.alive)} / ${fmtInt(tn.entrants.length)}`, t('tournament.tables', { count: tn.tables.length })) : stat(t('tournament.stack'), fmtInt(c.starting_stack), t('tournament.stackInfo', { span: fmtSpan(c.level_secs) })),
-      ),
-      tn.phase === 'registering' ? h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('tournament.registeredBar'), 'aria-valuemin': '0', 'aria-valuemax': String(c.max_entrants), 'aria-valuenow': String(tn.entrants.length), vars: { fill: `${Math.round(fill * 100)}%` } }) : null,
-    );
+          : stat(t('tournament.players'), `${fmtInt(tn.entrants.length)} / ${fmtInt(c.max_entrants)}`, tn.phase === 'registering' ? (c.min_entrants < c.max_entrants && !data.lobby ? t('tournament.startsAt', { count: c.min_entrants }) : t('tournament.startsFull')) : t('tournament.left', { count: tn.alive }), null, '',
+            tn.phase === 'registering' ? h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('tournament.registeredBar'), 'aria-valuemin': '0', 'aria-valuemax': String(c.max_entrants), 'aria-valuenow': String(tn.entrants.length), vars: { pct: `${Math.round(fill * 100)}%` } }) : null),
+        running ? stat(t('tournament.playersLeft'), `${fmtInt(tn.alive)} / ${fmtInt(tn.entrants.length)}`, t('tournament.tables', { count: tn.tables.length })) : stat(t('tournament.stack'), fmtInt(c.starting_stack), t('tournament.stackInfo', { span: fmtSpan(c.level_secs) }))),
+    ]);
     tickClock();
   }
 
@@ -187,11 +197,9 @@ export function mountTournament(root, route) {
     return text ? infoTip({ text, label: t('tournament.inactiveLabel'), className: 'th-info' }) : null;
   }
 
-  /** A figure: its label (with an info tip in place of a sentence) and its value. */
-  /** The figure a visitor looks for first: what it costs to play. */
-
-  function stat(label, value, info, extra = null, className = '') {
-    return h('div', { class: `stat ${className}`.trim() }, h('small', null, label, extra, infoTip({ text: info, label: t('common.about', { topic: label }) })), h('span', { class: 'stat-value' }, h('strong', null, ltr(value))));
+  /** A figure: its label (with an info tip in place of a sentence) and its value; `bar` sits on its lower edge. */
+  function stat(label, value, info, extra = null, className = '', bar = null) {
+    return h('div', { class: `stat ${className}`.trim() }, h('small', null, label, extra, infoTip({ text: info, label: t('common.about', { topic: label }) })), h('span', { class: 'stat-value' }, h('strong', null, ltr(value))), bar);
   }
 
   function tickClock() {
@@ -200,32 +208,35 @@ export function mountTournament(root, route) {
   }
 
   /** The one-row card under the hero: what the visitor can do now. */
-  function ctaCard({ iconName, title, text = null, tone = null, info = null }, ...actions) {
+  function ctaCard({ iconName, title, text = null, tone = null, info = null, below = null }, ...actions) {
     return h(
       'div',
       { class: `cta-card${tone ? ` ${tone}` : ''}` },
       icon(iconName),
       h('div', { class: 'cta-text' }, h('strong', null, title, info ? infoTip({ text: info, label: title }) : null), text ? h('small', null, text) : null),
       actions.length ? h('div', { class: 'cta-actions' }, actions) : null,
+      below,
     );
   }
 
   function openJoin() {
-    const title = t('tournament.joinTitle');
-    const dialog = h('dialog', { class: 'join-dialog', 'aria-label': title },
-      h('header', null, h('h2', null, icon('trophy'), title),
-        button({ iconOnly: true, icon: 'close', variant: 'ghost', label: t('common.cancel'), onclick: () => dialog.close() })),
-      joinPanel({ intro: t('tournament.joinInfo'), onReady: () => {
-        if (!dialog.open || !dialog.isConnected) return;
-        dialog.close();
+    // The modal lives outside the live CTA, so a phase change cannot discard the key reveal.
+    const modal = openModal({ icon: 'trophy', title: t('tournament.joinTitle'), className: 'join-modal',
+      body: joinPanel({ intro: t('tournament.joinInfo'), onReady: () => {
+        if (!modal.el.isConnected) return;
+        modal.close();
         // The session update replaces the opener with the registration controls.
         cta.focus({ preventScroll: true });
-      } }));
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
-    // Outside the live CTA so a phase change cannot discard the key reveal.
-    page.append(dialog);
-    dialog.showModal();
+      } }) });
   }
+
+  /** Fill the card slot once per `key`; the deposit panel of the card it replaces goes with it. */
+  const setCta = (key, build) => keyed(cta, key, () => {
+    deposit?.destroy();
+    deposit = null;
+    shortText = null;
+    return build();
+  });
 
   function paintCta() {
     const tn = data.tournament;
@@ -236,14 +247,28 @@ export function mountTournament(root, route) {
       const cost = tn.config.entry_fee + tn.config.fee;
       // What it costs to play is said in words next to the button, not only on the button.
       const costLine = `${t('tournament.buyIn')}: ${money(cost, asset, { mode: 'coin', compact: true })}`;
+      const feeInfo = tn.config.fee ? t('tournament.feeBreakdown', { entry: money(tn.config.entry_fee, asset, { mode: 'coin' }), fee: money(tn.config.fee, asset, { mode: 'coin' }) }) : t('tournament.buyInAll');
       if (!session.signedIn) {
-        keyed(cta, 'join', () => ctaCard({ iconName: 'seat', title: t('tournament.seatsOpen'), text: costLine },
+        setCta('join', () => ctaCard({ iconName: 'seat', title: t('tournament.seatsOpen'), text: costLine, info: feeInfo },
               button({ label: t('tournament.joinTitle'), icon: 'user_plus', variant: 'primary', 'aria-haspopup': 'dialog', onclick: openJoin })));
         return;
       }
       const balance = account.balance(data.asset);
+      const short = !entrant && balance < cost;
+      const balanceLine = `${costLine} · ${t('tournament.balance', { amount: money(balance, asset, { mode: 'coin', compact: true }) })}`;
+      if (short && isOnchain(asset)) {
+        // The deposit address is on the page itself. It stays put while the balance moves; only the sentence changes.
+        setCta('short', () => {
+          deposit = depositPanel({ asset, required: cost });
+          const card = ctaCard({ iconName: 'seat', title: t('tournament.seatsOpen'), text: balanceLine, tone: 'warn', below: deposit.el });
+          shortText = card.querySelector('small');
+          return card;
+        });
+        shortText.textContent = balanceLine;
+        return;
+      }
       const key = `reg:${Boolean(entrant)}:${balance}:${owner}:${tn.entrants.length}`;
-      keyed(cta, key, () => {
+      setCta(key, () => {
         if (entrant) {
           const leave = confirmButton({
             label: t('tournament.unregister'),
@@ -259,32 +284,39 @@ export function mountTournament(root, route) {
           const start = owner && tn.entrants.length >= tn.config.min_entrants ? button({ label: t('tournament.startNow'), icon: 'bolt', variant: 'primary', collapse: false, onclick: (e) => busy(e.currentTarget, async () => feed.offer(await api.post(`/v1/tournaments/${id}/start`))) }) : null;
           return ctaCard({ iconName: 'check', title: t('tournament.youRegistered'), tone: 'ok', info: t('tournament.registeredInfo') }, leave, start);
         }
-        const register = button({ label: t('tournament.register'), icon: 'trophy', variant: 'primary', collapse: false, disabled: balance < cost, detail: money(cost, asset, { mode: 'coin', compact: true }) });
+        const register = button({ label: t('tournament.register'), icon: 'trophy', variant: 'primary', collapse: false, disabled: short, detail: money(cost, asset, { mode: 'coin', compact: true }) });
         register.addEventListener('click', () =>
           busy(register, async () => {
             feed.offer(await api.post(`/v1/tournaments/${id}/register`));
             refreshAccount();
           }),
         );
-        const short = balance < cost;
         return ctaCard(
-          { iconName: 'seat', title: t('tournament.seatsOpen'), text: `${costLine} · ${t('tournament.balance', { amount: money(balance, asset, { mode: 'coin', compact: true }) })}`, tone: short ? 'warn' : null, info: short ? t('tournament.shortInfo', { cost: money(cost, asset, { mode: 'coin' }), balance: money(balance, asset, { mode: 'coin' }) }) : null },
-          short && asset?.unit ? button({ label: t('tournament.deposit'), detail: asset.symbol, icon: 'deposit', variant: 'primary', collapse: false, 'aria-haspopup': 'dialog', 'aria-description': assetLabel(asset), onclick: () => openDeposit(data.asset, cost - balance) }) : register,
+          { iconName: 'seat', title: t('tournament.seatsOpen'), text: balanceLine, tone: short ? 'warn' : null, info: short ? t('tournament.shortInfo', { cost: money(cost, asset, { mode: 'coin' }), balance: money(balance, asset, { mode: 'coin' }) }) : feeInfo },
+          register,
         );
       });
       return;
     }
     if (tn.phase === 'running' && entrant && entrant.place === null && tn.your_table !== null) {
-      keyed(cta, `play:${tn.your_table}`, () => ctaCard({ iconName: 'seat', title: t('tournament.youAtTable', { table: tn.your_table + 1 }), text: t('tournament.stackIs', { amount: fmtInt(entrant.stack) }), tone: 'ok' }, button({ label: t('tournament.myTable'), icon: 'arrow_right', variant: 'primary', collapse: false, href: href('tournament', id, 'table', tn.your_table) })));
+      setCta(`play:${tn.your_table}`, () => ctaCard({ iconName: 'seat', title: t('tournament.youAtTable', { table: tn.your_table + 1 }), text: t('tournament.stackIs', { amount: fmtInt(entrant.stack) }), tone: 'ok' }, button({ label: t('tournament.myTable'), icon: 'arrow_right', variant: 'primary', collapse: false, href: href('tournament', id, 'table', tn.your_table) })));
       return;
     }
     if (entrant?.place) {
       const standing = tn.standings.find((s) => s.player === session.id);
       const title = t(tn.finished_inactive && entrant.place === 1 ? 'tournament.sharedFirst' : 'tournament.finished', { place: entrant.place });
-      keyed(cta, `out:${title}:${standing?.prize}`, () => ctaCard({ iconName: 'trophy', title, text: standing?.prize ? t('tournament.prize', { amount: money(standing.prize, asset, { mode: 'coin', compact: true }) }) : t('tournament.luck') }));
+      setCta(`out:${title}:${standing?.prize}`, () => ctaCard({ iconName: 'trophy', title, text: standing?.prize ? t('tournament.prize', { amount: money(standing.prize, asset, { mode: 'coin', compact: true }) }) : t('tournament.luck') }));
       return;
     }
-    keyed(cta, 'none', () => null);
+    // Someone watching: the same card, so the page does not change height when the tournament loads.
+    if (tn.phase === 'running') {
+      setCta('watch', () => ctaCard({ iconName: 'eye', title: t('phase.running'), text: t('tournament.left', { count: tn.alive }) },
+        button({ label: t('lobby.watch'), icon: 'eye', variant: 'primary', collapse: false, onclick: () => selectTab('tables') })));
+    } else if (tn.phase === 'cancelled') {
+      setCta('cancelled', () => ctaCard({ iconName: 'close', title: t('phase.cancelled'), text: t('tournament.refunded') }));
+    } else {
+      setCta('finished', () => ctaCard({ iconName: 'trophy', title: t('phase.finished'), text: t('tournament.placesPaid', { count: payouts.rows.length }) }));
+    }
   }
 
   function paintTabs() {
@@ -460,7 +492,11 @@ export function mountTournament(root, route) {
       paintBody();
     }),
     account.changed.on(value => {
-      if (!data) return;
+      if (!data) {
+        // What the account holds decides which card the placeholder keeps room for.
+        if (page.contains(body)) render(cta, tournamentSkeleton().action);
+        return;
+      }
       if (inviteNumber !== value?.me?.invite_number) paintHero();
       paintCta();
     }),
@@ -482,6 +518,7 @@ export function mountTournament(root, route) {
   return {
     destroy() {
       hands?.destroy();
+      deposit?.destroy();
       playersList?.destroy();
       for (const release of releases) release();
     },

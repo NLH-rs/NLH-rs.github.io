@@ -129,6 +129,10 @@ export const account = {
   balance(assetId) {
     return this.value?.me.balances[assetId] ?? 0;
   },
+  /** Whether a loaded account holds anything at all: a screen that does not know its game yet can guess whether the buy-in will be short. */
+  hasFunds() {
+    return Object.values(this.value?.me.balances ?? {}).some((chips) => chips > 0);
+  },
 };
 
 let releaseAccount = null;

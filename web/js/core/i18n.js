@@ -8,6 +8,7 @@
 //   tRich('x.line', { link: h('a', ...) })        -> ['See ', <a>, ' for details'] (placeholders that are DOM nodes)
 //
 //   setLocale('fa')   loads /locales/fa.js, switches, sets <html lang dir>, saves the choice
+//                     and puts `lang=fa` in the address (`persist: false`: address only)
 //   localeChanged     an Emitter: fires after every switch (the app shell remounts the screen)
 //
 // English (`locales/en.js`) is always loaded and is the fallback for any key a
@@ -18,37 +19,11 @@
 
 import en from '../../locales/en.js';
 import { Emitter } from './emitter.js';
+import { DEFAULT_LOCALE, LOCALES, localeDef, match } from './locales.js';
+import { registerViewParam, routeChanged, syncView, viewParam } from './router.js';
 
-/**
- * The supported languages. `name` is the endonym shown in the picker. `dir` is
- * the writing direction. `intl` is the BCP 47 tag handed to `Intl` (it differs
- * from `code` only to name the script or region precisely). Numbers are set in
- * Latin digits in every language (see `NUMBERING`).
- */
-export const LOCALES = [
-  { code: 'de', name: 'Deutsch', dir: 'ltr', intl: 'de' },
-  { code: 'fr', name: 'Français', dir: 'ltr', intl: 'fr' },
-  { code: 'it', name: 'Italiano', dir: 'ltr', intl: 'it' },
-  { code: 'ja', name: '日本語', dir: 'ltr', intl: 'ja' },
-  { code: 'ko', name: '한국어', dir: 'ltr', intl: 'ko' },
-  { code: 'nl', name: 'Nederlands', dir: 'ltr', intl: 'nl' },
-  { code: 'tr', name: 'Türkçe', dir: 'ltr', intl: 'tr' },
-  { code: 'en', name: 'English', dir: 'ltr', intl: 'en' },
-  { code: 'vi', name: 'Tiếng Việt', dir: 'ltr', intl: 'vi' },
-  { code: 'pt-BR', name: 'Português (Brasil)', dir: 'ltr', intl: 'pt-BR' },
-  { code: 'id', name: 'Bahasa Indonesia', dir: 'ltr', intl: 'id' },
-  { code: 'zh-CN', name: '简体中文', dir: 'ltr', intl: 'zh-CN' },
-  { code: 'fa', name: 'فارسی', dir: 'rtl', intl: 'fa' },
-  { code: 'hi', name: 'हिन्दी', dir: 'ltr', intl: 'hi' },
-  { code: 'ur', name: 'اردو', dir: 'rtl', intl: 'ur' },
-  { code: 'uk', name: 'Українська', dir: 'ltr', intl: 'uk' },
-  { code: 'ru', name: 'Русский', dir: 'ltr', intl: 'ru' },
-  { code: 'es', name: 'Español', dir: 'ltr', intl: 'es' },
-  { code: 'tl', name: 'Tagalog', dir: 'ltr', intl: 'tl' },
-  { code: 'bn', name: 'বাংলা', dir: 'ltr', intl: 'bn' },
-];
+export { DEFAULT_LOCALE, LOCALES, match };
 
-export const DEFAULT_LOCALE = 'en';
 const STORAGE_KEY = 'nlh.lang';
 
 /**
@@ -59,19 +34,10 @@ const STORAGE_KEY = 'nlh.lang';
 const NUMBERING = 'latn';
 
 const root = document.documentElement;
-const byCode = new Map(LOCALES.map((l) => [l.code.toLowerCase(), l]));
 
-/** Languages the browser reports that map onto one of ours. */
-const ALIASES = { zh: 'zh-CN', pt: 'pt-BR', fil: 'tl', in: 'id' };
-
-/** The supported locale for a BCP 47 tag ("pt-PT" -> pt-BR, "zh-Hans-CN" -> zh-CN), or null. */
-export function match(tag) {
-  const lower = String(tag ?? '').toLowerCase();
-  if (byCode.has(lower)) return byCode.get(lower).code;
-  const language = lower.split('-')[0];
-  if (byCode.has(language)) return byCode.get(language).code;
-  return ALIASES[language] ?? null;
-}
+// The language the address or the visitor's own pick names for this view. It
+// outranks the saved choice, but only a pick through `setLocale` is saved.
+let explicit = match(viewParam('lang'));
 
 function stored() {
   try {
@@ -81,8 +47,9 @@ function stored() {
   }
 }
 
-/** The visitor's saved choice, else the first of the browser's languages we speak, else English. */
+/** The address's language, else the visitor's saved choice, else the first of the browser's languages we speak, else English. */
 export function negotiate() {
+  if (explicit) return explicit;
   const saved = stored();
   if (saved) return saved;
   for (const tag of navigator.languages ?? [navigator.language]) {
@@ -120,7 +87,7 @@ async function load(code) {
 }
 
 let active = DEFAULT_LOCALE;
-let activeDef = byCode.get('en');
+let activeDef = localeDef(DEFAULT_LOCALE);
 let formats = new Map();
 let rules = new Map();
 
@@ -155,7 +122,7 @@ export async function setLocale(code, { persist = true } = {}) {
   const ticket = (switching += 1);
   // A catalog that cannot load changes nothing; a later request supersedes this one.
   if (!(await load(found)) || ticket !== switching) return active;
-  const def = byCode.get(found.toLowerCase());
+  const def = localeDef(found);
   if (persist) {
     try {
       localStorage.setItem(STORAGE_KEY, def.code);
@@ -163,11 +130,27 @@ export async function setLocale(code, { persist = true } = {}) {
       // Storage unavailable: the choice lasts until reload.
     }
   }
+  // The address follows the view: a pick (saved or not) is what a copied link should show.
+  explicit = def.code;
+  syncView();
   if (def.code === active) return active;
   apply(def);
   localeChanged.emit(active);
   return active;
 }
+
+// `?lang=` in the address (see router.js) selects the language for this view
+// without saving it. Links the app builds carry the language of the view when
+// it was chosen or is not the default, so a recipient sees the same language.
+registerViewParam('lang', {
+  address: () => explicit,
+  share: () => explicit ?? (active === DEFAULT_LOCALE ? null : active),
+});
+// A link to another language, followed inside the app (or Back/Forward to one).
+routeChanged.on((route) => {
+  const wanted = match(route.view.get('lang'));
+  if (wanted && wanted !== active) setLocale(wanted, { persist: false }).catch(() => {});
+});
 
 // ----- messages ---------------------------------------------------------------------
 
@@ -175,7 +158,7 @@ const warned = new Set();
 
 function category(code, count) {
   let rule = rules.get(code);
-  if (!rule) rules.set(code, (rule = new Intl.PluralRules(byCode.get(code.toLowerCase()).intl)));
+  if (!rule) rules.set(code, (rule = new Intl.PluralRules(localeDef(code).intl)));
   return rule.select(count);
 }
 
@@ -263,5 +246,5 @@ export const collator = (options) => memo('collator', Intl.Collator, options);
 // language loaded (a file that fails to load leaves English).
 {
   const wanted = negotiate();
-  apply(byCode.get((wanted !== DEFAULT_LOCALE && (await load(wanted)) ? wanted : DEFAULT_LOCALE).toLowerCase()));
+  apply(localeDef(wanted !== DEFAULT_LOCALE && (await load(wanted)) ? wanted : DEFAULT_LOCALE));
 }

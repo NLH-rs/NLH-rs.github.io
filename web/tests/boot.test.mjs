@@ -22,6 +22,7 @@ test('the static shell is chosen from the route before any module loads', () => 
   assert.equal(bootFor('/'), 'cash');
   assert.equal(bootFor('/cash/abc'), 'cash');
   assert.equal(bootFor('/tournaments'), 'tournaments');
+  assert.equal(bootFor('/benchmarks'), 'benchmarks');
   assert.equal(bootFor('/profile'), 'profile');
   assert.equal(bootFor('/profile/extra'), 'page');
   assert.equal(bootFor('/tournament/5'), 'page');
@@ -54,13 +55,16 @@ test('the boot Profile mirrors the signed-out welcome and keeps the signed-in sk
   globalThis.location = new URL('https://club.test/profile');
   globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
-  globalThis.document = Object.assign(new EventTarget(), { documentElement: root, createElement: tag => new Node(tag) });
+  globalThis.document = Object.assign(new EventTarget(), { documentElement: root, createElement: tag => new Node(tag), createElementNS: (_, tag) => new Node(tag) });
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 
   const { bootSkeleton } = await import('../js/ui/boot.js');
   const { room } = await import('../js/core/room.js');
   const { session } = await import('../js/core/session.js');
   const profile = () => bootSkeleton({ name: 'profile' });
-  const page = profile();
+  const host = profile();
+  assert.match(host.getAttribute('class'), /\bscreen-host\b.*\bscreen-profile\b/, 'laid out like the mounted screen');
+  const page = host.firstElementChild;
   assert.equal(page.getAttribute('aria-busy'), 'true');
   const welcome = page.querySelector('.welcome');
   assert.equal(welcome.getAttribute('aria-hidden'), 'true');
@@ -71,12 +75,14 @@ test('the boot Profile mirrors the signed-out welcome and keeps the signed-in sk
   assert.ok(form.querySelector('.field').querySelector('.join-caption'));
   assert.equal(form.querySelectorAll('.sk-btn').length, 3);
   assert.equal(form.querySelectorAll('input,button,form').length, 0);
+  assert.equal(page.querySelector('.prefs').inert, true, 'the loaded page\'s own preferences, not reachable until it mounts');
 
   room.description = 'Cached room description';
   assert.equal(profile().querySelector('.welcome-art').querySelector('p').textContent, room.description);
   session.adopt({ token: 'test-token', id: 'test-user', name: 'Player' });
   assert.equal(profile().querySelector('.welcome'), undefined);
   assert.ok(profile().querySelector('.identity'));
+  assert.ok(profile().querySelector('.identity').querySelector('.profile-actions'), 'the identity card keeps room for its actions');
   assert.ok(profile().querySelector('.workspace'));
 });
 

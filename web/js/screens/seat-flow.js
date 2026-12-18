@@ -7,12 +7,12 @@ import { inMode } from '../core/mode.js';
 import { go, href } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, assetById, refreshAccount, tableFeed } from '../core/store.js';
-import { button, iconButton } from '../ui/button.js';
-import { amountControl, busy, sk, skeleton, tokenMark } from '../ui/components.js';
+import { button } from '../ui/button.js';
+import { amountControl, busy, sk, tokenMark } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
-import { openDeposit } from './cashier.js';
-import { joinPanel } from '../ui/join.js';
+import { depositPanel, depositPanelSkeleton } from '../ui/deposit-panel.js';
+import { joinPanel, joinSkeleton } from '../ui/join.js';
 import { infoTip, tip } from '../ui/tooltip.js';
 
 const formatLabel = (seats) => (seats === 2 ? t('lobby.headsUp') : t('lobby.seatsMax', { seats }));
@@ -50,13 +50,57 @@ export function mineStrip() {
 // ----- game detail ------------------------------------------------------------------------
 // Keep the facts, buy-in (or sign-up) and actions in one scrollable pane.
 
-export function gameDetail(g, { onClose }) {
+// ----- loading -----------------------------------------------------------------------------
+// The skeletons are built from the loaded pane's own classes, so facts, body and action row take the same room.
+
+const gameBodySkeleton = () => h('div', { class: 'detail-section', role: 'status', 'aria-busy': 'true', 'aria-label': t('lobby.loadingBalance') },
+  h('div', { class: 'section-row' }, h('h3', null, sk('line')), h('span', { class: 'detail-balance' }, sk('line'))),
+  h('div', { class: 'amount-control' },
+    h('div', { class: 'ac-presets' }, Array.from({ length: 3 }, () => sk('btn', 'sm'))),
+    h('div', { class: 'ac-row' }, sk('circle'), sk('line', 'lg'), sk('circle')),
+    h('div', { class: 'ac-readout' }, sk('btn', 'sm w-30'), sk('line', 'w-40'))));
+
+// What the pane will most likely hold, known before the game is: a visitor without an account gets the
+// sign-up form, an account with nothing in it the deposit panel, anyone else the buy-in.
+const detailBodySkeleton = (variant) => variant === 'join' ? joinSkeleton({ title: true })
+  : variant === 'short' ? h('div', { class: 'detail-short', role: 'status', 'aria-busy': 'true', 'aria-label': t('lobby.loadingBalance') },
+    h('div', { class: 'detail-short-notice' }, h('div', { class: 'detail-notice' }, sk('circle', 'sk-notice-icon'),
+      h('div', { class: 'detail-notice-text' }, h('strong', null, sk('line', 'w-40')), h('p', null, sk('line', 'w-80'))))),
+    depositPanelSkeleton())
+    : gameBodySkeleton();
+
+export function detailVariant() {
+  if (!session.signedIn) return 'join';
+  return account.value && !account.hasFunds() ? 'short' : 'buy';
+}
+
+/** The pane of a game that is still being looked up. */
+export function gameDetailSkeleton(variant = detailVariant()) {
+  const fact = () => h('div', { class: 'fact' }, h('dt', null, sk('line', 'w-50')), h('dd', null, sk('line', 'w-70')));
+  return h('div', { class: 'detail' },
+    h('dl', { class: 'facts', 'aria-hidden': 'true' }, fact(), fact()),
+    h('div', { class: 'detail-body' }, detailBodySkeleton(variant)),
+    h('div', { class: 'detail-action', 'aria-hidden': 'true' }, variant === 'join' ? sk('btn', 'lg') : [sk('btn', 'lg detail-sk-main'), sk('btn', 'lg detail-sk-side')]));
+}
+
+/** The facts and actions of a game. `head` is what the modal around it shows in its header. */
+export function gameDetail(g) {
   const asset = assetById(g.asset);
   const occupancy = h('span', { class: 'occupancy' });
   const pane = h('div', { class: 'detail' });
   const body = h('div', { class: 'detail-body' });
   const action = h('div', { class: 'detail-action' });
   let control = null;
+  let deposit = null;
+  let shortNotice = null;
+
+  /** Fill the body once per `key`; a deposit panel of the previous body goes with it. */
+  const setBody = (key, build) => keyed(body, key, () => {
+    deposit?.destroy();
+    deposit = null;
+    shortNotice = null;
+    return build();
+  });
 
   const factsEl = h('dl', { class: 'facts' });
   function paintFacts() {
@@ -77,20 +121,13 @@ export function gameDetail(g, { onClose }) {
   }
   paintFacts();
 
-  render(
-    pane,
-    h(
-      'header',
-      { class: 'detail-head' },
-      iconButton({ icon: 'back', label: t('lobby.backToGames'), variant: 'ghost', class: 'detail-close', onclick: onClose }),
-      tokenMark(asset, 'lg'),
-      h('div', { class: 'detail-title' }, h('h2', null, assetLabel(asset)), h('p', null, formatLabel(g.seats), occupancy)),
-      inviteButton(href('cash', g.id)),
-    ),
-    factsEl,
-    body,
-    action,
-  );
+  render(pane, factsEl, body, action);
+  const head = {
+    icon: tokenMark(asset, 'lg'),
+    title: assetLabel(asset),
+    subtitle: [formatLabel(g.seats), occupancy],
+    actions: inviteButton(href('cash', g.id)),
+  };
 
   // Anyone may watch, signed in or not.
   function watchButton({ block = false } = {}) {
@@ -106,13 +143,13 @@ export function gameDetail(g, { onClose }) {
   function paintAction() {
     if (!session.signedIn) {
       control = null;
-      keyed(body, 'join', () => joinPanel({ title: t('lobby.joinTitle'), intro: t('lobby.joinInfo'), onReady: () => paintAction() }));
+      setBody('join', () => joinPanel({ title: t('lobby.joinTitle'), intro: t('lobby.joinInfo'), onReady: () => paintAction() }));
       render(action, watchButton({ block: true }));
       return;
     }
     if (!account.value) {
       control = null;
-      keyed(body, 'loading', () => skeleton(t('lobby.loadingBalance'), [h('div', { class: 'section-row' }, sk('line', 'lg w-30'), sk('line', 'w-40')), h('div', { class: 'sk-row' }, sk('btn', 'w-30'), sk('btn', 'w-30'), sk('btn', 'w-30')), sk('line'), sk('btn')]));
+      setBody('loading', () => gameBodySkeleton());
       render(action, sk('btn', 'lg detail-sk-main'), sk('btn', 'lg detail-sk-side'));
       return;
     }
@@ -120,7 +157,7 @@ export function gameDetail(g, { onClose }) {
     const mine = account.value.me.games?.tables?.find((tn) => tn.game === g.id);
     if (mine) {
       control = null;
-      keyed(body, `seated:${mine.id}:${mine.leaving}`, () => noticeBlock('seat', t('lobby.playing', { table: mine.name }), t(mine.leaving ? 'lobby.playingLeaving' : 'lobby.playingInfo')));
+      setBody(`seated:${mine.id}:${mine.leaving}`, () => noticeBlock('seat', t('lobby.playing', { table: mine.name }), t(mine.leaving ? 'lobby.playingLeaving' : 'lobby.playingInfo')));
       render(action, button({ label: t('lobby.goTable'), icon: 'seat', variant: 'primary', size: 'lg', href: href('table', mine.id), class: 'detail-main' }), watchButton());
       return;
     }
@@ -128,14 +165,14 @@ export function gameDetail(g, { onClose }) {
     const max = Math.min(g.max_buy_in, balance);
     if (max < g.min_buy_in) {
       control = null;
-      keyed(body, `short:${balance}`, () => noticeBlock('info', t('lobby.short'), t('lobby.shortInfo', { min: money(g.min_buy_in, asset, { mode: 'coin' }), balance: money(balance, asset, { mode: 'coin' }) })));
-      render(
-        action,
-        isOnchain(asset)
-          ? button({ label: t('lobby.deposit', { symbol: asset.symbol }), icon: 'deposit', variant: 'primary', size: 'lg', collapse: false, 'aria-haspopup': 'dialog', 'aria-description': assetLabel(asset), onclick: () => openDeposit(g.asset, g.min_buy_in - balance), class: 'detail-main' })
-          : button({ label: t('lobby.takeSeat'), icon: 'seat', variant: 'primary', size: 'lg', disabled: true, class: 'detail-main' }),
-        watchButton(),
-      );
+      // The page keeps its deposit panel while the balance moves; only the sentence is redrawn.
+      setBody(`short:${g.asset}`, () => {
+        shortNotice = h('div', { class: 'detail-short-notice' });
+        deposit = isOnchain(asset) ? depositPanel({ asset, required: g.min_buy_in }) : null;
+        return h('div', { class: 'detail-short' }, shortNotice, deposit?.el);
+      });
+      render(shortNotice, noticeBlock('info', t('lobby.short'), t('lobby.shortInfo', { min: money(g.min_buy_in, asset, { mode: 'coin' }), balance: money(balance, asset, { mode: 'coin' }) })));
+      render(action, button({ label: t('lobby.takeSeat'), icon: 'seat', variant: 'primary', size: 'lg', disabled: true, class: 'detail-main' }), watchButton());
       return;
     }
     const presets = [
@@ -143,7 +180,7 @@ export function gameDetail(g, { onClose }) {
       { label: '100 BB', value: Math.min(max, Math.max(g.min_buy_in, g.big_blind * 100)) },
       { label: t('lobby.presetMax'), value: max },
     ];
-    if (keyed(body, `buy:${max}`, () => {
+    if (setBody(`buy:${max}`, () => {
       control = amountControl({ min: g.min_buy_in, max, value: Math.min(max, Math.max(g.min_buy_in, g.big_blind * 100)), asset, presets, label: t('tournament.buyIn') });
       return h('div', { class: 'detail-section' }, h('div', { class: 'section-row' }, h('h3', null, t('tournament.buyIn')), h('span', { class: 'muted detail-balance' })), control.el);
     })) {
@@ -172,10 +209,15 @@ export function gameDetail(g, { onClose }) {
   const offSession = sessionChanged.on(paintAction);
   return {
     el: pane,
+    head,
     update(next) {
       g = next;
       paintFacts();
     },
-    destroy: () => (offAccount(), offSession()),
+    destroy() {
+      deposit?.destroy();
+      offAccount();
+      offSession();
+    },
   };
 }

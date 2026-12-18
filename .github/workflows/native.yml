@@ -41,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: ${{ fromJSON(needs.targets.outputs.platforms) }}
-    runs-on: ${{ matrix.platform == 'windows' && 'windows-2025' || (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-26-intel' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-2025' || (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-26' || 'ubuntu-24.04' }}
     defaults:
       run:
         shell: bash

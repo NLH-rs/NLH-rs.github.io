@@ -8,7 +8,7 @@ import { modeChanged } from './js/core/mode.js';
 import './js/core/prefs.js';
 import { applyRoomDocument, loadRoom, roomChanged } from './js/core/room.js';
 import { isPrivate, parse, routeChanged } from './js/core/router.js';
-import { API_ORIGIN, configurable, hashRouting } from './js/core/server.js';
+import { API_ORIGIN, crossOrigin, hashRouting } from './js/core/server.js';
 import { sessionChanged } from './js/core/session.js';
 import { account, loadAssets, startSync } from './js/core/store.js';
 import { followDeposits } from './js/core/deposit-watch.js';
@@ -161,7 +161,7 @@ async function start() {
     phase = 'loading';
     paintRoute(parse(), { navigation: retry });
     if (retry) netStatus(live.status);
-    const controller = configurable ? new AbortController() : null;
+    const controller = crossOrigin ? new AbortController() : null;
     const timeout = controller ? setTimeout(() => controller.abort(), ROOM_CONNECT_TIMEOUT_MS) : null;
     const options = { signal: controller?.signal };
     // Branding and the catalogue load in parallel, and only the catalogue
@@ -169,7 +169,7 @@ async function start() {
     const roomReady = loadRoom(options);
     try {
       await Promise.all([
-        loadAssets(options).catch((error) => { if (configurable) throw error; fail(error); }),
+        loadAssets(options).catch((error) => { if (crossOrigin) throw error; fail(error); }),
         Promise.race([roomReady, new Promise((resolve) => setTimeout(resolve, BRANDING_GRACE_MS))]),
       ]);
     } catch {

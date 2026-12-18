@@ -7,7 +7,7 @@ const storage = new Map([['nlh.room@https%3A%2F%2Froom.test.session', JSON.strin
 const toasts = new Node('div');
 globalThis.Node = Node;
 globalThis.window = new EventTarget();
-globalThis.history = {};
+globalThis.history = { replaceState() {} };
 globalThis.location = new URL('https://room.test/cashier/balances');
 globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
 globalThis.document = Object.assign(new EventTarget(), {
@@ -19,7 +19,7 @@ globalThis.document = Object.assign(new EventTarget(), {
 });
 globalThis.ResizeObserver = class { observe() {} };
 const { mountCashier, openDeposit, waitingText, withdrawLimits } = await import('../js/screens/cashier.js');
-const { playMoney, setPlayMoney } = await import('../js/core/mode.js');
+const { playMoney, setPlayMoney, togglePlayMoney } = await import('../js/core/mode.js');
 const { parse, routeChanged } = await import('../js/core/router.js');
 const { session } = await import('../js/core/session.js');
 const { account, loadAssets } = await import('../js/core/store.js');
@@ -30,7 +30,7 @@ const real = { id: 'usdc', symbol: 'USDC', kind: 'token', chain_id: 1, chain: 'E
 const other = { ...real, id: 'eth', symbol: 'ETH', chain_id: 10, chain: 'Optimism' };
 const play = { id: 'play', symbol: 'PLAY', kind: 'play' };
 const destination = `0x${'a'.repeat(40)}`;
-const route = (tab, params) => ({ name: 'cashier', tab, params: new URLSearchParams(params) });
+const route = (tab, params) => ({ name: 'cashier', tab, params: new URLSearchParams(params), view: new URLSearchParams() });
 const tick = () => new Promise(setImmediate);
 
 test('Balances switches the lobby mode, summary and rows in place', async (ctx) => {
@@ -42,11 +42,10 @@ test('Balances switches the lobby mode, summary and rows in place', async (ctx) 
   const root = new Node('div');
   const screen = mountCashier(root, route('balances'));
   ctx.after(() => screen.destroy());
-  const mode = root.querySelector('.practice');
+  assert.equal(root.querySelector('.practice'), undefined, 'the switch lives in the masthead');
   const row = () => root.querySelector('.bal-name')?.querySelector('strong').textContent;
   const inPlay = () => root.querySelectorAll('.stat')[1].querySelector('strong').textContent;
-  assert.equal(mode.textContent, t('network.play'));
-  assert.equal(mode.getAttribute('aria-pressed'), 'false');
+  assert.equal(playMoney(), false);
   assert.equal(row(), 'USDC');
   assert.equal(inPlay(), '0');
 
@@ -56,26 +55,21 @@ test('Balances switches the lobby mode, summary and rows in place', async (ctx) 
   const search = root.querySelector('input');
   search.value = 'usdc';
   search.dispatchEvent(new Event('input'));
-  mode.focus();
-  mode.click();
-  assert.equal(mode, root.querySelector('.practice'));
-  assert.equal(document.activeElement, mode);
+  togglePlayMoney();
   assert.equal(search.value, '');
   assert.equal(playMoney(), true);
   assert.equal(storage.get('nlh.room@https%3A%2F%2Froom.test.playMoney.member'), 'true');
-  assert.equal(mode.getAttribute('aria-pressed'), 'true');
   assert.equal(row(), 'PLAY');
   assert.equal(inPlay(), '1');
   assert.equal(root.querySelector('.bal-actions').children.length, 0);
 
-  mode.click();
+  togglePlayMoney();
   assert.equal(root.querySelectorAll('.bal-row').length, 2);
-  mode.click();
+  togglePlayMoney();
   screen.update(route('balances'));
-  assert.equal(root.querySelector('.practice').getAttribute('aria-pressed'), 'true');
+  assert.equal(playMoney(), true);
   assets = [real];
   await loadAssets();
-  assert.equal(root.querySelector('.practice').hidden, true);
   assert.equal(row(), 'USDC');
 });
 
@@ -290,7 +284,7 @@ test('deposit retries in the same sheet and keeps targeted routes and dialogs on
   assert.equal(summary.querySelector('small').textContent, t('cashier.minimum', { amount: '7 USDC' }));
   assert.match(dialog.querySelector('.deposit-status').querySelector('.info-tip').dataset.tip, /Send only USDC on Ethereum/);
   assert.equal(dialog.querySelector('.deposit-chains'), undefined);
-  dialog.querySelector(`[aria-label="${t('cashier.closeDeposit')}"]`).click();
+  dialog.querySelector(`[aria-label="${t('common.close')}"]`).click();
   assert.equal(document.body.querySelector('dialog'), undefined);
 
   openDeposit(other.id);
@@ -399,19 +393,20 @@ test('a targeted deposit opens the browser wallet with the exact shortfall', asy
   const dialog = document.body.querySelector('dialog');
   ctx.after(() => dialog.close());
   await tick();
+  // Nothing opens until the button is pressed, and then there is no amount step.
   assert.equal(calls.length, 0);
   const panel = dialog.querySelector('.deposit-wallet');
-  assert.equal(panel.querySelector('summary').children.length, 2);
-  assert.equal(panel.querySelector('input').value, '0.7');
-  const form = panel.querySelector('form');
-  assert.equal(form.hidden, false);
-  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  assert.equal(panel.hidden, false);
+  assert.equal(panel.querySelector('input'), undefined);
+  assert.equal(panel.querySelector('details'), undefined);
+  const pay = panel.querySelector('.wallet-pay-button');
+  assert.equal(pay.querySelector('.btn-label').textContent, t('cashier.walletOpen'));
+  pay.click();
   await tick();
   assert.deepEqual(calls.find(({ method }) => method === 'eth_sendTransaction'), {
     method: 'eth_sendTransaction', params: [{ from, to: destination, chainId: '0xa', value: '0x46' }],
   });
-  assert.equal(panel.querySelector('input').value, '');
-  assert.equal(panel.querySelector('.deposit-wallet-status').textContent, t('cashier.walletSubmitted'));
+  assert.equal(panel.querySelector('.wallet-pay-status').textContent, t('cashier.walletSubmitted'));
 });
 
 test('the wallet block is absent without a wallet and recovers after a rejected request', async (ctx) => {
@@ -442,15 +437,15 @@ test('the wallet block is absent without a wallet and recovers after a rejected 
   assert.equal(panel.hidden, false);
   assert.equal(panel.querySelector('img'), undefined);
   assert.ok(panel.querySelector('.wallet-glyph'));
-  const submit = panel.querySelector('.btn-primary');
-  panel.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  const pay = panel.querySelector('.wallet-pay-button');
+  pay.click();
   await tick();
-  assert.equal(panel.querySelector('.deposit-wallet-status').textContent, t('cashier.walletRejected'));
-  assert.equal(submit.disabled, false);
+  assert.equal(panel.querySelector('.wallet-pay-status').textContent, t('cashier.walletRejected'));
+  assert.equal(pay.disabled, false);
   reject = false;
-  panel.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  pay.click();
   await tick();
-  assert.equal(panel.querySelector('.deposit-wallet-status').textContent, t('cashier.walletSubmitted'));
+  assert.equal(panel.querySelector('.wallet-pay-status').textContent, t('cashier.walletSubmitted'));
 });
 
 test('deposit never offers a QR or copy action for an invalid destination or a mismatched network', async (ctx) => {

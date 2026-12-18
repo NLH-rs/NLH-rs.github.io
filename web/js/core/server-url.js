@@ -17,16 +17,22 @@ export function serverOrigin(value) {
   }
 }
 
-/** An explicit but invalid override must not silently connect to another room. */
+/**
+ * The room for this document. A preset locks it: the address and the saved
+ * choice are ignored. Otherwise the address wins, then the saved choice. An
+ * explicit but invalid address must not silently connect to another room.
+ */
 export function selectServer({ mode, page, saved, preset }) {
   if (mode === 'hosted') {
     const origin = /^https?:$/.test(page?.protocol) ? page.origin : null;
     return { origin, invalid: false };
   }
+  const fixed = serverOrigin(preset);
+  if (fixed) return { origin: fixed, invalid: false };
   const overrides = new URLSearchParams(page?.search).getAll('server');
   if (overrides.length) {
     const origin = overrides.length === 1 ? serverOrigin(overrides[0]) : null;
     return { origin, invalid: !origin };
   }
-  return { origin: serverOrigin(saved) ?? serverOrigin(preset), invalid: false };
+  return { origin: serverOrigin(saved), invalid: false };
 }

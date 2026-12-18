@@ -4,12 +4,12 @@ import * as api from '../core/api.js';
 import { h, render } from '../core/dom.js';
 import { isOnchain } from '../core/format.js';
 import { locale, t } from '../core/i18n.js';
-import { canSwitchMoneyMode, playMoney, setPlayMoney } from '../core/mode.js';
+import { modeChanged, playMoney } from '../core/mode.js';
 import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { allNotes, notesChanged } from '../core/players.js';
 import { href } from '../core/router.js';
 import { room, roomPath } from '../core/room.js';
-import { configurable } from '../core/server.js';
+import { crossOrigin } from '../core/server.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, allAssets, assetsChanged } from '../core/store.js';
 import { card } from '../poker/cards.js';
@@ -20,10 +20,68 @@ import { avatar, busy, cardTitle, confirmButton, copyButton, emptyState, errorTe
 import { icon } from '../ui/icons.js';
 import { languagePicker } from '../ui/language.js';
 import { joinPanel } from '../ui/join.js';
+import { openModal } from '../ui/modal.js';
 import { invitePanel } from '../ui/invite.js';
 import { openDeposit } from './cashier.js';
 import { handRow, handSkeletons } from '../ui/hands.js';
 import { agentGuestCard, agentsCard } from '../ui/agents.js';
+
+export function preferences() {
+  const feltSwatches = h(
+    'div',
+    { class: 'swatches', role: 'radiogroup', 'aria-label': t('pref.felt.label') },
+    felts().map((f) => h('button', { type: 'button', role: 'radio', class: `swatch felt-${f}`, 'aria-checked': String(prefs.felt === f), 'aria-label': f === 'room' ? t('pref.felt.room', { room: roomName() }) : t(`pref.felt.${f}`), vars: f === 'room' ? roomSwatch() : null, onclick: () => setPref('felt', f) })),
+  );
+  const display = [
+    prefRow(t('pref.theme'), segmented({ label: t('pref.theme'), value: prefs.theme, items: [{ key: 'system', label: t('pref.theme.system'), icon: 'monitor' }, { key: 'dark', label: t('pref.theme.dark'), icon: 'moon' }, { key: 'light', label: t('pref.theme.light'), icon: 'sun' }], onChange: (v) => setPref('theme', v) })),
+    prefRow(t('pref.accent'), accentPicker()),
+    h('details', { class: 'language-settings', open: true }, h('summary', null, t('pref.language'), icon('down')), languagePicker()),
+  ];
+  const table = [
+    prefRow(t('pref.deck'), h('div', { class: 'deck-pick' }, segmented({ label: t('pref.deck.label'), value: prefs.deck, items: [{ key: 'two', label: t('pref.deck.two') }, { key: 'four', label: t('pref.deck.four') }], onChange: (v) => setPref('deck', v) }), h('span', { class: 'deck-preview' }, card(12), card(25), card(38), card(51)))),
+    prefRow(t('pref.felt'), feltSwatches),
+    prefRow(t('pref.amounts'), segmented({ label: t('pref.amounts.label'), value: prefs.amounts, items: [{ key: 'chips', label: t('pref.amounts.chips') }, { key: 'coin', label: t('pref.amounts.coin') }, { key: 'bb', label: t('pref.amounts.bb') }], onChange: (v) => setPref('amounts', v) })),
+  ];
+  const feedback = [
+    toggle({ label: t('pref.sound'), checked: prefs.sound, onChange: (v) => setPref('sound', v) }),
+    toggle({ label: t('pref.haptics'), hint: t('pref.hapticsHint'), checked: prefs.haptics, onChange: (v) => setPref('haptics', v) }),
+    toggle({ label: t('pref.handHints'), hint: t('pref.handHintsHint'), checked: prefs.handHints, onChange: (v) => setPref('handHints', v) }),
+  ];
+
+  return h('section', { class: 'prefs' },
+    h('div', { class: 'prefs-head' }, cardTitle('palette', t('pref.title'))),
+    h('div', { class: 'profile-columns' }, h('div', { class: 'card' }, display), h('div', { class: 'card' }, table, feedback)));
+}
+
+function roomSwatch() {
+  const colours = { ...room.theme.light, ...room.theme.dark };
+  return { 'sw-hi': colours.felt_hi ?? colours.felt_mid, 'sw-lo': colours.felt_lo ?? colours.felt_mid };
+}
+
+function prefRow(label, control) {
+  return h('div', { class: 'pref-row' }, h('span', { class: 'pref-label' }, label), control);
+}
+
+export function about() {
+  const links = room.links.flatMap(({ url, label }) => {
+    const local = typeof url === 'string' && url.startsWith('/');
+    const href = local ? roomPath(url) : /^https:\/\//.test(url) ? url : null;
+    return href ? [h('li', null, h('a', { href, target: local && !crossOrigin ? null : '_blank', rel: 'external noopener noreferrer' }, h('span', null, label), icon('external')))] : [];
+  });
+  return [
+    links.length ? h('section', { class: 'card' }, cardTitle('info', t('about.title', { room: roomName() })), h('ul', { class: 'room-links' }, links)) : null,
+  ];
+}
+
+/** The identity card before the account is known: the loaded card's tracks and actions. */
+export function identitySkeleton() {
+  return h('section', { class: 'card identity' }, sk('circle', 'lg avatar-bone'),
+    h('div', null,
+      h('div', { class: 'identity-head' }, h('h1', { class: 'sk-text' }, sk('line', 'w-50')), sk('btn', 'identity-stats-bone')),
+      h('p', { class: 'profile-since' }, sk('line', 'profile-since-sk'))),
+    h('div', { class: 'profile-actions' }, sk('btn'), sk('btn'), // Until the catalogue is known, expect the deposit that most rooms offer.
+      !allAssets().length || allAssets().some(isOnchain) ? sk('btn', 'identity-deposit') : null));
+}
 
 export function mountProfile(root) {
   const page = h('div', { class: 'page profile' });
@@ -39,13 +97,6 @@ export function mountProfile(root) {
   let inviteNumber;
   let notes = null;
   let memberSince = null;
-
-  function practice() {
-    return canSwitchMoneyMode() ? toggle({ label: t('network.play'), checked: playMoney(), onChange(value) {
-      setPlayMoney(value);
-      syncMode();
-    } }) : null;
-  }
 
   // Only the currency set affects the prompts. A price tick is not a reason
   // to discard someone's edited goal or to reload their credentials.
@@ -102,7 +153,7 @@ export function mountProfile(root) {
     });
     select(0);
     return h('section', { class: 'card workspace' },
-      h('div', { class: 'workspace-tools' }, tabs, practice()), panels);
+      h('div', { class: 'workspace-tools' }, tabs), panels);
   }
 
   function hydrate(data) {
@@ -119,7 +170,7 @@ export function mountProfile(root) {
   }
 
   function paint() {
-    if (handsDialog && handsDialog.player !== session.id) closeHands(false);
+    if (handsDialog && handsDialog.player !== session.id) closeHands();
     agents = inviteSlot = guest = notes = memberSince = null;
     inviteNumber = undefined;
     lastMode = modeKey();
@@ -164,45 +215,37 @@ export function mountProfile(root) {
     );
   }
 
-  function closeKey(restoreFocus = true) {
-    if (!keyDialog) return;
-    const { el } = keyDialog;
+  function closeKey() {
+    const open = keyDialog;
     keyDialog = null;
     revealed = null;
-    el.close();
-    el.remove();
-    if (restoreFocus) keyButton?.focus({ preventScroll: true });
+    open?.modal.close();
   }
 
   function openKey() {
     if (keyDialog || !session.signedIn) return;
-    const body = h('div', { class: 'key-dialog-body' });
-    const dialog = h('dialog', {
-      class: 'key-dialog',
-      'aria-labelledby': 'account-key-title',
-      oncancel: (event) => {
-        event.preventDefault();
-        closeKey();
-      },
-    },
-      h('header', null,
-        h('h2', { id: 'account-key-title' }, icon('key'), t('profile.key.title')),
-        button({ label: t('common.cancel'), icon: 'close', iconOnly: true, variant: 'ghost', autofocus: true, onclick: () => closeKey() })),
+    const body = h('div', { class: 'key-modal-body' });
+    const opened = {};
+    const modal = openModal({
+      icon: 'key',
+      title: t('profile.key.title'),
       body,
-    );
-    keyDialog = { el: dialog, paint: () => render(body, keyCard()) };
-    root.append(dialog);
-    dialog.showModal();
+      className: 'key-modal',
+      opener: keyButton,
+      onClose: () => {
+        if (keyDialog !== opened) return;
+        keyDialog = null;
+        revealed = null;
+      },
+    });
+    keyDialog = Object.assign(opened, { modal, el: modal.el, paint: () => render(body, keyCard()) });
     keyDialog.paint();
   }
 
-  function closeHands(restoreFocus = true) {
-    if (!handsDialog) return;
-    const { el } = handsDialog;
+  function closeHands() {
+    const open = handsDialog;
     handsDialog = null;
-    el.close();
-    el.remove();
-    if (restoreFocus) handsButton?.focus({ preventScroll: true });
+    open?.modal.close();
   }
 
   function openHands() {
@@ -215,28 +258,19 @@ export function mountProfile(root) {
     const newest = button({ label: t('hands.newest'), icon: 'first', variant: 'ghost', onclick: () => load(null, 1) });
     const newer = button({ label: t('hands.newer'), icon: 'arrow_left', variant: 'ghost', disabled: true });
     const older = button({ label: t('hands.older'), icon: 'arrow_right', variant: 'ghost', disabled: true });
-    const footer = h('footer', { hidden: true }, newest, newer, older);
-    const dialog = h(
-      'dialog',
-      {
-        class: 'profile-hands-dialog',
-        'aria-labelledby': 'profile-hands-title',
-        oncancel: (event) => {
-          event.preventDefault();
-          closeHands();
-        },
-      },
-      h('header', null,
-        h('h2', { id: 'profile-hands-title' }, t('profile.hands')),
-        button({ label: t('profile.handsClose'), icon: 'close', iconOnly: true, variant: 'ghost', autofocus: true, onclick: () => closeHands() }),
-      ),
-      results,
-      footer,
-    );
-    const opened = { el: dialog, player };
+    const pager = h('div', { class: 'profile-hands-pager', hidden: true }, newest, newer, older);
+    const opened = { player };
     handsDialog = opened;
-    root.append(dialog);
-    dialog.showModal();
+    opened.modal = openModal({
+      icon: 'history',
+      title: t('profile.hands'),
+      body: [results, pager],
+      className: 'profile-hands-modal',
+      opener: handsButton,
+      onClose: () => {
+        if (handsDialog === opened) handsDialog = null;
+      },
+    });
     load(null, 1, false);
 
     async function load(before, number, moveFocus = true) {
@@ -254,7 +288,7 @@ export function mountProfile(root) {
         const { hands, next } = await api.fetchHands({ player, before });
         if (handsDialog !== opened) return;
         // Paging means nothing until there is a page to leave.
-        footer.hidden = number === 1 && !next;
+        pager.hidden = number === 1 && !next;
         if (hands.length) {
           render(content, h('ul', { class: 'hand-list', role: 'list' }, hands.map((hand) => h('li', null, handRow(hand, player)))));
           status.textContent = t('hands.page', { page: number, count: hands.length });
@@ -329,58 +363,11 @@ export function mountProfile(root) {
     return h('div', { class: 'key-card' }, h('p', { class: 'muted', id: 'account-key-info' }, t('profile.key.info')), shown, actions);
   }
 
-  function preferences() {
-    const feltSwatches = h(
-      'div',
-      { class: 'swatches', role: 'radiogroup', 'aria-label': t('pref.felt.label') },
-      felts().map((f) => h('button', { type: 'button', role: 'radio', class: `swatch felt-${f}`, 'aria-checked': String(prefs.felt === f), 'aria-label': f === 'room' ? t('pref.felt.room', { room: roomName() }) : t(`pref.felt.${f}`), vars: f === 'room' ? roomSwatch() : null, onclick: () => setPref('felt', f) })),
-    );
-    const display = [
-      prefRow(t('pref.theme'), segmented({ label: t('pref.theme'), value: prefs.theme, items: [{ key: 'system', label: t('pref.theme.system'), icon: 'monitor' }, { key: 'dark', label: t('pref.theme.dark'), icon: 'moon' }, { key: 'light', label: t('pref.theme.light'), icon: 'sun' }], onChange: (v) => setPref('theme', v) })),
-      prefRow(t('pref.accent'), accentPicker()),
-      h('details', { class: 'language-settings', open: true }, h('summary', null, t('pref.language'), icon('down')), languagePicker()),
-    ];
-    const table = [
-      prefRow(t('pref.deck'), h('div', { class: 'deck-pick' }, segmented({ label: t('pref.deck.label'), value: prefs.deck, items: [{ key: 'two', label: t('pref.deck.two') }, { key: 'four', label: t('pref.deck.four') }], onChange: (v) => setPref('deck', v) }), h('span', { class: 'deck-preview' }, card(12), card(25), card(38), card(51)))),
-      prefRow(t('pref.felt'), feltSwatches),
-      prefRow(t('pref.amounts'), segmented({ label: t('pref.amounts.label'), value: prefs.amounts, items: [{ key: 'chips', label: t('pref.amounts.chips') }, { key: 'coin', label: t('pref.amounts.coin') }, { key: 'bb', label: t('pref.amounts.bb') }], onChange: (v) => setPref('amounts', v) })),
-    ];
-    const feedback = [
-      toggle({ label: t('pref.sound'), checked: prefs.sound, onChange: (v) => setPref('sound', v) }),
-      toggle({ label: t('pref.haptics'), hint: t('pref.hapticsHint'), checked: prefs.haptics, onChange: (v) => setPref('haptics', v) }),
-      toggle({ label: t('pref.handHints'), hint: t('pref.handHintsHint'), checked: prefs.handHints, onChange: (v) => setPref('handHints', v) }),
-    ];
-
-    return h('section', { class: 'prefs' },
-      h('div', { class: 'prefs-head' }, cardTitle('palette', t('pref.title')), session.signedIn ? null : practice()),
-      h('div', { class: 'profile-columns' }, h('div', { class: 'card' }, display), h('div', { class: 'card' }, table, feedback)));
-  }
-
-  function roomSwatch() {
-    const colours = { ...room.theme.light, ...room.theme.dark };
-    return { 'sw-hi': colours.felt_hi ?? colours.felt_mid, 'sw-lo': colours.felt_lo ?? colours.felt_mid };
-  }
-
-  function prefRow(label, control) {
-    return h('div', { class: 'pref-row' }, h('span', { class: 'pref-label' }, label), control);
-  }
-
-  function about() {
-    const links = room.links.flatMap(({ url, label }) => {
-      const local = typeof url === 'string' && url.startsWith('/');
-      const href = local ? roomPath(url) : /^https:\/\//.test(url) ? url : null;
-      return href ? [h('li', null, h('a', { href, target: local && !configurable ? null : '_blank', rel: 'external noopener noreferrer' }, h('span', null, label), icon('external')))] : [];
-    });
-    return [
-      links.length ? h('section', { class: 'card' }, cardTitle('info', t('about.title', { room: roomName() })), h('ul', { class: 'room-links' }, links)) : null,
-    ];
-  }
-
   paint();
   const releases = [
     notesChanged.on(() => { if (notes) render(notes, notesCard()); }),
-    sessionChanged.on(() => { revealed = null; closeKey(false); paint(); }),
-    account.changed.on(hydrate), assetsChanged.on(syncMode),
+    sessionChanged.on(() => { closeKey(); paint(); }),
+    account.changed.on(hydrate), assetsChanged.on(syncMode), modeChanged.on(syncMode),
     prefsChanged.on((key) => {
       if (['sound', 'haptics', 'handHints', 'accent'].includes(key)) return;
       const previous = page.querySelector('.prefs');
@@ -393,8 +380,8 @@ export function mountProfile(root) {
   ];
   return {
     destroy() {
-      closeHands(false);
-      closeKey(false);
+      closeHands();
+      closeKey();
       for (const release of releases) release();
     },
   };

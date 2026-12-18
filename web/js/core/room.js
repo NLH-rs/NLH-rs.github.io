@@ -8,7 +8,8 @@
 
 import * as api from './api.js';
 import { Emitter } from './emitter.js';
-import { API_ORIGIN, configurable, roomKey } from './server.js';
+import { readableOn } from './contrast.js';
+import { API_ORIGIN, crossOrigin, roomKey } from './server.js';
 
 const KEY = roomKey('branding');
 
@@ -32,7 +33,6 @@ export const DEFAULT_ROOM = Object.freeze({
 /** Theme keys from the server mapped to the CSS custom properties they set. */
 const TOKENS = {
   ink: ['--ink'],
-  spot: ['--sun'],
   accent: ['--accent-src'],
   accent_hi: ['--accent-hi'],
   accent_lo: ['--accent-lo'],
@@ -50,8 +50,8 @@ const TOKENS = {
   warn: ['--warn'],
   danger: ['--danger'],
   info: ['--info'],
-  rail: ['--rail-a'],
-  rail_edge: ['--rail-b'],
+  rail: ['--rail-mid'],
+  rail_edge: ['--rail-lo'],
 };
 const FELT_TOKENS = { felt_hi: '--felt-hi', felt_mid: '--felt-mid', felt_lo: '--felt-lo' };
 
@@ -104,7 +104,9 @@ const ACCENT_KEYS = ['accent', 'accent_hi', 'accent_lo', 'accent_text', 'on_acce
  */
 export function applyRoomTheme(theme, felt, accent = null) {
   const style = document.documentElement.style;
-  const colors = room.theme[theme] ?? {};
+  const themed = room.theme[theme] ?? {};
+  // The room's "spot colour" is its accent (`accent` wins when both are set).
+  const colors = { ...themed, accent: themed.accent ?? themed.spot };
   for (const [key, props] of Object.entries(TOKENS)) {
     const own = accent && ACCENT_KEYS.includes(key);
     for (const prop of props) {
@@ -113,6 +115,11 @@ export function applyRoomTheme(theme, felt, accent = null) {
     }
   }
   if (accent) style.setProperty('--accent-src', accent);
+  // For browsers without relative colours (css/tokens.css, `@supports not`): the black or
+  // white that reads on the accent as it is, since the stylesheet cannot work it out there.
+  const readable = readableOn(accent ?? colors.accent);
+  if (readable) style.setProperty('--on-accent-fallback', readable);
+  else style.removeProperty('--on-accent-fallback');
   // A configured surface also tints the translucent panels built from it.
   if (colors.surface) {
     style.setProperty('--surface', `color-mix(in srgb, ${colors.surface} 86%, transparent)`);
@@ -145,7 +152,7 @@ export function applyRoomDocument() {
     else icon.setAttribute('type', 'image/svg+xml');
   }
   // Only the site hosting the app may style it with an external CSS file.
-  const sheet = configurable ? null : safeAsset(room.stylesheet, false);
+  const sheet = crossOrigin ? null : safeAsset(room.stylesheet, false);
   let link = document.getElementById('room-css');
   if (sheet && !link) {
     link = document.createElement('link');

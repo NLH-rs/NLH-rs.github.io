@@ -2,9 +2,15 @@ import { PUBLIC_CLIENT_URL, SERVER_PRESET, WEB_MODE } from '../../config.js';
 import { selectServer, serverOrigin } from './server-url.js';
 
 const SELECTION_KEY = 'nlh.server';
-export const configurable = WEB_MODE !== 'hosted';
+/** The client is served apart from its room, so the address may carry a `server` parameter. */
+export const crossOrigin = WEB_MODE !== 'hosted';
 export const hashRouting = WEB_MODE === 'standalone';
-export const defaultServer = configurable ? serverOrigin(SERVER_PRESET) : null;
+/** The room built into this client, if any. */
+export const defaultServer = crossOrigin ? serverOrigin(SERVER_PRESET) : null;
+/** A preset room is the only room: no URL, saved choice or control selects another. */
+export const locked = defaultServer !== null;
+/** The visitor may choose the room: not hosted, and no preset. The one flag for room-server UI. */
+export const configurable = crossOrigin && !locked;
 
 function savedServer() {
   try {
@@ -12,7 +18,7 @@ function savedServer() {
   } catch { return null; }
 }
 
-export const serverFor = (page) => selectServer({ mode: WEB_MODE, page, saved: savedServer(), preset: defaultServer });
+export const serverFor = (page) => selectServer({ mode: WEB_MODE, page, saved: configurable ? savedServer() : null, preset: defaultServer });
 export const selection = serverFor(globalThis.location);
 // Fixed for the lifetime of this document. A room switch creates a new
 // document, with new session, caches, live connections and in-flight work.
@@ -39,18 +45,19 @@ export function clientURL(entry, path, server, hash = hashRouting) {
   return url;
 }
 
-/** Internal links can omit the preset only if a bare URL still selects it. */
+/** An internal link. It names the room only when the visitor can choose one, so navigation never switches it. */
 export function internalRoute(entry, path) {
-  const implicitPreset = API_ORIGIN === defaultServer && serverFor(undefined).origin === API_ORIGIN;
-  return clientURL(entry, path, configurable && !implicitPreset ? API_ORIGIN : null);
+  return clientURL(entry, path, configurable ? API_ORIGIN : null);
 }
 
+/** An absolute link to share. It names the room only when the visitor chose it. */
 export function publicRoute(path) {
-  if (!configurable) return new URL(path, location.href).href;
+  if (!crossOrigin) return new URL(path, location.href).href;
+  const room = configurable ? API_ORIGIN : null;
   if (!/^https?:$/.test(location.protocol) || location.hostname === 'tauri.localhost') {
-    return hashURL(PUBLIC_CLIENT_URL, path, API_ORIGIN).href;
+    return hashURL(PUBLIC_CLIENT_URL, path, room).href;
   }
-  return clientURL(location.href, path, API_ORIGIN).href;
+  return clientURL(location.href, path, room).href;
 }
 
 /** Save a deliberate choice, or clear it to fall back to the build preset. */

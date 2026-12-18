@@ -5,16 +5,23 @@ import { t } from '../core/i18n.js';
 import { invitedBy } from '../core/invitations.js';
 import { room } from '../core/room.js';
 import { session } from '../core/session.js';
+import { authorizeSkeleton } from '../screens/authorize.js';
+import { benchmarksSkeleton } from '../screens/benchmarks.js';
 import { cashierSkeleton } from '../screens/cashier.js';
 import { tileSkeleton } from '../screens/lobby.js';
 import { loadingPlayer } from '../screens/player.js';
+import { about, identitySkeleton, preferences } from '../screens/profile.js';
 import { tournamentSkeleton } from '../screens/tournament.js';
 import { roomName, roomTagline } from './brand.js';
-import { sk, skRow, stageSkeleton } from './components.js';
+import { agentGuestCard } from './agents.js';
+import { sk, skRow, stageSkeleton, totalsSkeleton } from './components.js';
+import { icon } from './icons.js';
+import { joinSkeleton } from './join.js';
 
 const block = (name, ...children) => h('div', { class: name }, children);
 const tabs = (n = 3) => block('sk-tabs', Array.from({ length: n }, () => sk('line')));
-const join = () => block('card', skRow('circle', ['xl w-70', 'w-80']), sk('line'), sk('btn'), sk('btn', 'lg'), sk('line', 'w-50'));
+// The cashier's guest card: its title and the sign-up form.
+const guest = () => block('card', h('h2', null, icon('cashier'), h('span', null, t('cashier.guestTitle')), sk('circle', 'sk-info')), joinSkeleton());
 
 function welcomeSkeleton() {
   // Reuse the welcome and join grids. Inert copy reserves the localized line
@@ -29,16 +36,18 @@ function welcomeSkeleton() {
       sk('btn'), sk('btn'))));
 }
 
-export function bootSkeleton(route) {
+function skeletonFor(route) {
   const wrap = (name, ...children) => h('div', { class: name, 'aria-busy': 'true', 'aria-label': t(route.name === 'lobby' ? 'boot.lobby' : 'common.loading'), role: 'status' }, children);
   switch (route.name) {
     case 'lobby':
       return wrap('catalog',
         block(`poster poster-${route.section}`, block('poster-type', h('p', null, roomTagline()),
-          h('h1', null, t(route.section === 'cash' ? 'title.cashGames' : 'title.tournaments')), block('totals', sk('line', 'w-60')))),
-        block('catalog-tools', sk('btn', 'search'), sk('btn', 'format-picker'), sk('btn'), sk('btn', 'practice'), sk('btn', 'view-switch')),
+          h('h1', null, t(route.section === 'cash' ? 'title.cashGames' : 'title.tournaments')), block('totals', totalsSkeleton(route.section === 'cash' ? 3 : 2)))),
+        block('catalog-tools', sk('btn', 'search'), sk('btn', 'format-picker'), sk('btn'), sk('btn', 'view-switch')),
         block('network-strip', block('sk-row', Array.from({ length: 5 }, () => sk('pill')))),
         block('tickets', Array.from({ length: 8 }, tileSkeleton)));
+    case 'benchmarks':
+      return benchmarksSkeleton();
     case 'tournament': {
       const { header, action, tabs, payouts } = tournamentSkeleton();
       return wrap('page tourney-page', block('tourney-hero', header), block('tourney-cta', action),
@@ -46,13 +55,19 @@ export function bootSkeleton(route) {
     }
     case 'cashier':
       return wrap('page cashier', block('cashier-head', h('h1', null, t('title.cashier')), block('cashier-tabs', tabs(4))),
-        block('cashier-body', session.signedIn ? cashierSkeleton(route.tab, route.params.get('asset')) : join()));
+        block('cashier-body', session.signedIn ? cashierSkeleton(route.tab, route.params.get('asset')) : guest()));
     case 'player':
       return wrap('page player-page', loadingPlayer(route.id === session.id));
-    case 'profile':
-      return wrap('page profile', session.signedIn && block('card identity', sk('circle', 'xl'), skRow(), sk('btn')),
+    case 'profile': {
+      // Preferences, the guest's agent card and the room's links need no data: the loaded page's own, inert.
+      const fixed = (el) => el && Object.assign(el, { inert: true });
+      const [links] = about();
+      return wrap('page profile', session.signedIn && identitySkeleton(),
         session.signedIn ? block('card workspace', skRow(), sk('box'), sk('btn')) : welcomeSkeleton(),
-        block('profile-columns', block('card', skRow()), block('card', skRow())));
+        session.signedIn ? null : fixed(agentGuestCard()),
+        fixed(preferences()), fixed(links),
+        block('profile-foot', session.signedIn && sk('btn', 'profile-signout')));
+    }
     case 'hand':
       return wrap('replay-screen loading',
         block('tbar rbar', sk('circle'), block('tbar-title rbar-title', sk('line'), sk('line')), sk('circle')),
@@ -68,8 +83,11 @@ export function bootSkeleton(route) {
         block('actions', block('act-head', sk('line', 'w-40'), sk('line', 'w-20')),
           block('act-body', block('act-row', sk('btn', 'act-sk'), sk('btn', 'act-sk'), sk('btn', 'act-sk')))));
     case 'authorize':
-      return wrap('page auth-page', block('auth-card', skRow(), skRow(), sk('line', 'w-80'), sk('line', 'w-60'), sk('btn', 'lg')));
+      return block('page auth-page', authorizeSkeleton());
     default:
       return wrap('page', block('card', sk('line', 'lg w-60'), sk('line', 'w-80'), sk('btn')));
   }
 }
+
+/** The placeholder in the host element of the mounted screen, so both are laid out by the same rules (height, footer room). */
+export const bootSkeleton = (route) => h('div', { class: `screen-host boot-skeleton screen-${route.name}` }, skeletonFor(route));

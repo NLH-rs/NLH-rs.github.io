@@ -41,18 +41,18 @@ globalThis.document = { documentElement: { dir: 'ltr' }, createElement: tag => n
 const session = { signedIn: false, id: 'player', name: 'Alice' };
 const account = { value: null, changed: new Emitter() };
 const assetsChanged = new Emitter();
+const modeChanged = new Emitter();
 const room = { web_url: 'https://club.test/', description: '', links: [], theme: {} };
 const buildButton = ({ label, ...props }) => h('button', props, label);
 let play = false;
 let assets = [];
 const stubs = {
-  'server.js': { API_ORIGIN: 'https://api.test', configurable: false, selection: {}, changeServer() {},
+  'server.js': { API_ORIGIN: 'https://api.test', crossOrigin: false, selection: {}, changeServer() {},
     roomKey: (key) => key, publicRoute: (path) => new URL(path, location).href },
   'api.js': {},
   'format.js': { isOnchain: () => false, fmtPercent: String },
   'i18n.js': { locale: () => 'en', t: (key, values) => [key, ...Object.values(values ?? {})].join(' ') },
-  'mode.js': { canSwitchMoneyMode: () => assets.some(a => a.kind === 'play') && assets.some(a => a.kind !== 'play'),
-    playMoney: () => play, inMode: id => (id === 'chips') === play, setPlayMoney: value => { play = value; } },
+  'mode.js': { modeChanged, playMoney: () => play, inMode: id => (id === 'chips') === play },
   'prefs.js': { felts: () => [], prefs: {}, prefsChanged: new Emitter(), setPref() {} },
   'players.js': { allNotes: () => [], notesChanged: new Emitter() },
   'router.js': { href: () => '/', routePath: () => '/profile', invitationSearch: () => '' },
@@ -113,7 +113,9 @@ test('guest agent prompt is visible without an expansion control and updates wit
   assert.ok(![...root.walk()].filter(node => node.tag === 'details').some(node => [...node.walk()].includes(quote(root))));
   assert.doesNotMatch(quote(root).textContent, /private-test-key/);
   assert.match(quote(root).textContent, /10 USDC/);
-  all(root, 'class', 'toggle')[0].onChange(true);
+  // The header switch changed the mode.
+  play = true;
+  modeChanged.emit(true);
   assert.match(quote(root).textContent, /1000 CHIP/);
   const limit = all(root, 'type', 'number')[0];
   const copy = [...root.walk()].find(node => node.copy);

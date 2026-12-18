@@ -1,13 +1,13 @@
 import { fetchBenchmarks } from '../core/api.js';
-import { benchmarkPath, benchmarkQuery, PAGE_SIZE, readFilters, readOffset } from '../core/benchmarks.js';
+import { benchmarkPath, benchmarkQuery, PAGE_SIZE, readFilters, readOffset, searchPending } from '../core/benchmarks.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { go, href, replaceRoute, routePath } from '../core/router.js';
-import { allAssets, assetsChanged } from '../core/store.js';
-import { canSwitchMoneyMode, modeChanged, playMoney, setPlayMoney } from '../core/mode.js';
+import { allAssets, assetById, assetsChanged } from '../core/store.js';
+import { modeChanged, playMoney } from '../core/mode.js';
 import { roomTagline } from '../ui/brand.js';
-import { button } from '../ui/button.js';
+import { button, iconButton } from '../ui/button.js';
 import { avatar, chips, emptyState, errorText, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 
@@ -28,6 +28,35 @@ function rankRow(rank, p) {
     metric(t('benchmark.last'), p ? h('span', null, fmtDateTime(p.last_played)) : bone('w-80')),
   ];
   return h('li', null, p ? h('a', { class: 'rank-row', href: href('player', p.id) }, body) : h('div', { class: 'rank-row', 'aria-hidden': 'true' }, body));
+}
+
+/** Chips shown by the placeholder of the asset strip: all assets and a few typical ones. */
+const ASSET_BONES = 4;
+
+const sortItems = () => [{ key: 'bb_per_100', label: 'BB/100', icon: 'bolt' }, { key: 'net_bb', label: t('benchmark.net'), icon: 'chip' },
+  { key: 'hands', label: t('benchmark.hands'), icon: 'hash' }, { key: 'last_played', label: t('benchmark.last'), icon: 'clock' }, { key: 'name', label: t('common.player'), icon: 'profile' }];
+
+const poster = (totals, modeTag = null) => h('header', { class: 'poster poster-leaderboard' },
+  h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')), totals));
+
+/**
+ * The page before the room is known: the poster, the three filter rows and the
+ * placeholder rows, in the classes and tracks of the mounted screen.
+ */
+export function benchmarksSkeleton() {
+  const strip = count => h('div', { class: 'network-strip' }, h('div', { class: 'sk-row' }, Array.from({ length: count }, () => sk('pill'))));
+  const field = name => h('div', { class: `rank-field rank-field-${name} rank-field-sk` }, sk('line', 'w-30'), sk('line', 'w-60 rank-value-sk'));
+  const pick = (name, count) => sk('btn', `format-picker rank-picker-${count} rank-pick-${name}`);
+  return h('div', { class: 'catalog benchmarks', role: 'status', 'aria-busy': 'true', 'aria-label': t('benchmark.loading') },
+    poster(h('div', { class: 'totals' }, totalsSkeleton())),
+    h('div', { class: 'rank-filters' },
+      h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('mode', 2), pick('kind', 3), pick('order', 2)),
+      h('div', { class: 'rank-strips' },
+        // Play money lists one asset, which the screen hides; otherwise the room's assets get a strip of their own.
+        playMoney() ? null : strip(ASSET_BONES),
+        strip(sortItems().length)),
+      h('div', { class: 'catalog-tools rank-dates' }, field('from'), field('to'), field('min_hands'), sk('btn', 'view-switch'))),
+    h('section', { class: 'rank-results' }, placeholder(0)));
 }
 
 function pager(offset, total, path, count) {
@@ -76,7 +105,7 @@ export function mountBenchmarks(host, { params }) {
 
   // The same icon pickers, mode switch and chip strips as Cash and Tournaments.
   const picker = (name, label, items) => {
-    const el = h('div', { class: `format-picker rank-picker-${items.length}`, role: 'radiogroup', 'aria-label': label },
+    const el = h('div', { class: `format-picker rank-picker-${items.length} rank-pick-${name}`, role: 'radiogroup', 'aria-label': label },
       items.map(item => h('label', null,
         h('input', { type: 'radio', name: `rank-${name}`, value: item.key, 'data-tip': item.tip ?? item.label, 'aria-label': item.label, checked: filters[name] === item.key,
           onchange() { choose({ [name]: item.key }); } }),
@@ -95,21 +124,12 @@ export function mountBenchmarks(host, { params }) {
   const field = (name, label, props) => {
     const input = h('input', { name, id: `rank-${name}`, class: 'input', value: filters[name], ...props });
     syncs.push(() => { input.value = filters[name]; });
-    return h('label', { class: 'rank-field', for: `rank-${name}` }, h('span', null, label), input);
+    return h('label', { class: `rank-field rank-field-${name}`, for: `rank-${name}` }, h('span', null, label), input);
   };
-  let switching = false;
-  const practice = h('button', { type: 'button', class: 'practice', onclick() {
-    switching = true;
-    setPlayMoney(!playMoney());
-    switching = false;
-    open(benchmarkPath({ ...filters, asset: '' }));
-  } }, h('i'), t('network.play'));
   const assetStrip = h('div', { class: 'network-strip' });
   const modeTag = h('span', { class: 'mode-tag' }, t('network.play'));
   const playAsset = () => playMoney() ? allAssets().find(a => a.kind === 'play') : null;
   function paintMoney() {
-    practice.hidden = !canSwitchMoneyMode();
-    practice.setAttribute('aria-pressed', String(playMoney()));
     modeTag.hidden = !playMoney();
     const assets = allAssets().filter(a => a.id === filters.asset || (a.kind === 'play') === playMoney());
     const fallback = playAsset();
@@ -126,20 +146,30 @@ export function mountBenchmarks(host, { params }) {
   }
 
   const search = h('input', { name: 'player', class: 'search-input', type: 'search', dir: 'auto', value: filters.player, placeholder: t('benchmark.player'), 'aria-label': t('benchmark.player'), autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
-  syncs.push(() => { search.value = filters.player; });
+  // Only text that is typed but not applied yet offers the button. It submits the form like Enter does.
+  const searchGo = iconButton({ icon: 'arrow_right', label: t('common.search'), size: 'sm', type: 'submit', class: 'search-go', hidden: true });
+  const searchBox = h('div', { class: 'search rank-search' }, icon('search'), search, searchGo);
+  function paintSearch() {
+    const pending = searchPending(search.value, filters.player);
+    searchGo.hidden = !pending;
+    searchBox.classList.toggle('is-pending', pending);
+  }
+  // Clearing the field (also with the browser's own clear button) applies the empty filter at once.
+  search.addEventListener('input', () => {
+    if (!search.value && filters.player) choose({});
+    paintSearch();
+  });
+  syncs.push(() => { search.value = filters.player; paintSearch(); });
 
   const form = h('form', { class: 'rank-filters' },
     h('div', { class: 'catalog-tools rank-tools' },
-      h('label', { class: 'search' }, icon('search'), search),
+      searchBox,
       picker('mode', t('common.player'), [{ key: 'all', label: t('benchmark.all'), icon: 'users' }, { key: 'agent', label: t('benchmark.agent'), icon: 'agent', tip: `${t('benchmark.agent')}: ${t('benchmark.agentInfo')}` }]),
       picker('kind', t('benchmark.games'), [{ key: 'all', label: t('benchmark.games'), icon: 'layers' }, { key: 'cash', label: t('nav.cash'), icon: 'cash' }, { key: 'tournament', label: t('nav.tournaments'), icon: 'trophy' }]),
-      picker('order', t('benchmark.order'), [{ key: 'desc', label: `${t('benchmark.order')}: ${t('benchmark.desc')}`, icon: 'down_arrow' }, { key: 'asc', label: `${t('benchmark.order')}: ${t('benchmark.asc')}`, icon: 'up_arrow' }]),
-      practice,
-      button({ type: 'submit', label: t('benchmark.apply'), icon: 'check', iconOnly: true, variant: 'ghost', class: 'view-switch' })),
+      picker('order', t('benchmark.order'), [{ key: 'desc', label: `${t('benchmark.order')}: ${t('benchmark.desc')}`, icon: 'down_arrow' }, { key: 'asc', label: `${t('benchmark.order')}: ${t('benchmark.asc')}`, icon: 'up_arrow' }])),
     h('div', { class: 'rank-strips' },
       assetStrip,
-      strip('sort', t('benchmark.sort'), [{ key: 'bb_per_100', label: 'BB/100', icon: 'bolt' }, { key: 'net_bb', label: t('benchmark.net'), icon: 'chip' },
-        { key: 'hands', label: t('benchmark.hands'), icon: 'hash' }, { key: 'last_played', label: t('benchmark.last'), icon: 'clock' }, { key: 'name', label: t('common.player'), icon: 'profile' }])),
+      strip('sort', t('benchmark.sort'), sortItems())),
     h('div', { class: 'catalog-tools rank-dates' },
       field('from', t('benchmark.from'), { type: 'date', min: '1970-01-01' }),
       field('to', t('benchmark.to'), { type: 'date', min: '1970-01-01' }),
@@ -152,11 +182,7 @@ export function mountBenchmarks(host, { params }) {
 
   const total = h('div', { class: 'totals' }, totalsSkeleton());
   const output = h('section', { class: 'rank-results', 'aria-live': 'polite' });
-  render(host, h('div', { class: 'catalog benchmarks' },
-    h('header', { class: 'poster poster-leaderboard' },
-      h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')),
-        total)),
-    form, output));
+  render(host, h('div', { class: 'catalog benchmarks' }, poster(total, modeTag), form, output));
 
   const { from, to } = form.elements;
   function validate() {
@@ -165,6 +191,12 @@ export function mountBenchmarks(host, { params }) {
   }
   form.addEventListener('input', () => to.setCustomValidity(''));
   form.addEventListener('submit', event => {
+    event.preventDefault();
+    choose({});
+  });
+  // The form has several fields and no standing submit button, so the browser would not submit on Enter.
+  form.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || event.target.tagName !== 'INPUT') return;
     event.preventDefault();
     choose({});
   });
@@ -233,7 +265,6 @@ export function mountBenchmarks(host, { params }) {
     }
   }
   function moneyChanged() {
-    if (switching) return;
     paintMoney();
     const query = queryFor();
     if (!lastQuery || query.toString() === lastQuery) return;
@@ -243,8 +274,19 @@ export function mountBenchmarks(host, { params }) {
       load();
     } else load(query);
   }
+  // Switching the money mode drops an asset of the other mode and the page offset.
+  // A link to another mode follows with `update`, which reads its own filters.
+  function modeSwitched() {
+    const stale = filters.asset && assetById(filters.asset) && (assetById(filters.asset).kind === 'play') !== playMoney();
+    if (stale || offset) {
+      if (stale) filters.asset = '';
+      offset = 0;
+      replaceRoute(path());
+    }
+    moneyChanged();
+  }
   refresh();
-  const offMode = modeChanged.on(moneyChanged);
+  const offMode = modeChanged.on(modeSwitched);
   const offAssets = assetsChanged.on(moneyChanged);
   return {
     update(next) {

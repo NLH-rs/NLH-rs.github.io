@@ -104,21 +104,26 @@ function playerStats({ stats, segments }) {
 
 // Same blocks, classes and sizes as the loaded page, so nothing moves when it arrives.
 export function loadingPlayer(own) {
-  const section = (content, className = '') => h('section', { class: `card ${className}`.trim() }, h('div', { class: 'sk-row sk-heading' }, sk('box'), sk('line', 'lg w-40')), content);
-  const metrics = () => Array.from({ length: 5 }, () =>
+  const section = (content, className = '') => h('section', { class: `card ${className}`.trim() }, h('h2', { class: 'sk-heading' }, sk('box'), sk('line', 'lg w-40')), content);
+  // The last figure is BB/100: a result rather than a rate, whose sample line wraps under it.
+  const metrics = (win = false) => Array.from({ length: 5 }, (_, i) =>
     h('div', { class: 'player-metric' },
-      sk('line', 'w-60'),
-      h('div', { class: 'player-rate' }, sk('line', 'xl w-50'), sk('line', 'w-30')),
+      h('h3', null, sk('line', 'w-60'), sk('circle', 'sk-info')),
+      h('div', { class: `player-rate${win && i === 4 ? ' sk-win' : ''}` }, h('strong', { class: 'sk-text' }, sk('line')), h('bdi', { class: 'sk-text' }, sk('line'))),
     ),
   );
+  // The note control: the pill of a signed-in viewer, otherwise the button that leads to Join.
+  const noteSkeleton = () => h('div', { class: 'note-popup' }, h('div', { class: 'note-slot' },
+    session.signedIn ? h('span', { class: 'note-pill-sk' }, sk('btn', 'note-pill-bone')) : sk('btn', 'note-join-bone')));
+  const text = (tag, className, ...widths) => h(tag, { class: `sk-text ${className}`.trim() }, widths.map((width, i) => sk('line', i ? `${width} sk-wrap` : width)));
   return skeleton(t('player.page.loading'), [
     h('section', { class: 'card identity' }, sk('circle', 'xl'),
-      h('div', { class: 'sk-stack' }, sk('line', 'xl w-40'), sk('line', 'w-70'), sk('line', 'w-30'), own ? null : sk('btn', 'note-pill-bone')),
+      h('div', null, text('h1', '', 'w-40'), text('p', 'muted', 'w-70', 'w-50'), text('p', 'sample-size', 'w-30'), own ? null : noteSkeleton()),
       own ? sk('btn') : null),
     section([
       h('div', { class: 'stats-controls' }, h('div', { class: 'chips stats-sizes' }, Array.from({ length: 4 }, () => sk('pill', 'stats-chip-sk'))), sk('btn', 'stats-summary-sk')),
       h('p', { class: 'stats-scope' }, sk('line', 'w-50')),
-      h('div', { class: 'player-board' }, sk('line', 'w-30'), h('div', { class: 'player-metrics' }, metrics()), sk('line', 'w-30'), h('div', { class: 'player-metrics' }, metrics())),
+      h('div', { class: 'player-board' }, h('h3', null, sk('line', 'w-30')), h('div', { class: 'player-metrics' }, metrics()), h('h3', null, sk('line', 'w-30')), h('div', { class: 'player-metrics' }, metrics(true))),
     ], 'player-scorecard'),
     section(h('div', { class: 'hand-list' }, handSkeletons())),
   ], 'sk-player');

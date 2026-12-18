@@ -1,25 +1,34 @@
-// A room preference, not a permission. Seats and history remain accessible
-// through direct links even if the player switches lobbies mid-hand.
+// The money mode: play money or real money. A room preference, not a
+// permission. Seats and history remain accessible through direct links even if
+// the player switches lobbies mid-hand.
+//
+//   playMoney()            the effective mode (a room with one kind has no choice)
+//   canSwitchMoneyMode()   whether both kinds exist, i.e. whether a toggle makes sense
+//   setPlayMoney(on)       the visitor's choice: saved, shown in the address, announced
+//   modeChanged            fires with the new `playMoney()` after any change
+//
+// Precedence: an explicit `mode=play|real` in the address wins for that view
+// without being saved; a visitor's toggle is saved (per account) and becomes
+// the address's mode; otherwise the saved choice, then the room's default.
 import { Emitter } from './emitter.js';
 import { room, roomChanged } from './room.js';
+import { registerViewParam, routeChanged, syncView, viewParam } from './router.js';
 import { session, sessionChanged } from './session.js';
 import { roomKey } from './server.js';
 import { allAssets, assetById, assetsChanged } from './store.js';
 
 /** Fires with the new `playMoney()` value after the visitor (or a sign-in) changes the mode. */
 export const modeChanged = new Emitter();
+
+const MODES = { play: true, real: false };
+const fromParam = (value) => (Object.hasOwn(MODES, value) ? MODES[value] : null);
+const toParam = (play) => (play ? 'play' : 'real');
+
+/** The mode this view was asked for, by its address or by the visitor's toggle. */
+let explicit = fromParam(viewParam('mode'));
+
 const choices = new Map();
-const key = () => roomKey(`playMoney.${session.id ?? 'guest'}`);
-let playAvailable = false;
-let realAvailable = false;
-assetsChanged.on(() => {
-  const assets = allAssets();
-  playAvailable = assets.some((asset) => asset.kind === 'play');
-  realAvailable = assets.some((asset) => asset.kind !== 'play');
-  announce();
-});
-export const hasPlay = () => playAvailable;
-export const canSwitchMoneyMode = () => playAvailable && realAvailable;
+const key = (id = session.id ?? 'guest') => roomKey(`playMoney.${id}`);
 
 function selected(id = key()) {
   if (!choices.has(id)) {
@@ -32,11 +41,23 @@ function selected(id = key()) {
   return choices.get(id);
 }
 
-// An old choice must not hide the only kind of game this room offers.
-export const playMoney = () => playAvailable && (!realAvailable || (selected() ?? room.play_money_default));
+function save(enabled) {
+  const id = key();
+  choices.set(id, enabled);
+  try {
+    localStorage.setItem(id, String(enabled));
+  } catch { /* Keep the selection for this session. */ }
+}
 
-// Every way the effective mode can change (the toggle, a sign-in with another
-// saved choice, the play currency appearing) is announced once, as a change.
+export const hasPlay = () => allAssets().some((asset) => asset.kind === 'play');
+const hasReal = () => allAssets().some((asset) => asset.kind !== 'play');
+export const canSwitchMoneyMode = () => hasPlay() && hasReal();
+
+// An old choice must not hide the only kind of game this room offers.
+export const playMoney = () => hasPlay() && (!hasReal() || (explicit ?? selected() ?? room.play_money_default));
+
+// Every way the effective mode can change (the toggle, a link, a sign-in with
+// another saved choice, the play currency appearing) is announced once, as a change.
 let announced = false; // no play currency is known before the assets arrive
 function announce() {
   const now = playMoney();
@@ -45,14 +66,31 @@ function announce() {
   modeChanged.emit(now);
 }
 
+assetsChanged.on(announce);
 roomChanged.on(announce);
 
 sessionChanged.on((event) => {
   if (event?.registered) {
-    const guest = selected(roomKey('playMoney.guest'));
-    if (guest !== null) setPlayMoney(guest);
+    const guest = selected(key('guest'));
+    if (guest !== null) save(guest);
   }
   announce();
+});
+
+// A link to another mode, followed inside the app (or Back/Forward to one).
+routeChanged.on((route) => {
+  const wanted = fromParam(route.view.get('mode'));
+  if (wanted === null || wanted === explicit) return;
+  explicit = wanted;
+  announce();
+});
+
+// The mode matters on the catalogues and the leaderboard only. Links to
+// others say it when it deviates from what a bare link gives the recipient.
+registerViewParam('mode', {
+  routes: ['lobby', 'benchmarks'],
+  address: () => (explicit === null ? null : toParam(explicit)),
+  share: () => (canSwitchMoneyMode() ? (playMoney() ? 'play' : room.play_money_default ? 'real' : null) : null),
 });
 
 export function inMode(id) {
@@ -60,12 +98,14 @@ export function inMode(id) {
   return Boolean(asset) && (asset.kind === 'play') === playMoney();
 }
 
+/** The visitor's choice. Ignored in a room with only one kind of money. */
 export function setPlayMoney(enabled) {
   if (!canSwitchMoneyMode()) return;
-  const id = key();
-  choices.set(id, enabled);
-  try {
-    localStorage.setItem(id, String(enabled));
-  } catch { /* Keep the selection for this session. */ }
+  save(enabled);
+  explicit = enabled;
+  syncView();
   announce();
 }
+
+/** Flips the mode (for a toggle that has no state of its own). */
+export const togglePlayMoney = () => setPlayMoney(!playMoney());

@@ -1,13 +1,27 @@
-import { createWalletFlow, watchToken, watchWallets } from '../core/deposit-wallet.js';
+// Pay a deposit from a browser wallet in one tap: the button opens the wallet at once
+// with a known amount. There is no amount step and no collapsed panel.
+//
+//   walletPayButton({ asset, amount, address, compact, detail, signal, onPhase, onAvailable })
+//
+//   asset      the token to pay (an entry of the asset catalog)
+//   amount     chips to pay (what a game needs); when unknown (0) the payment is
+//              the smallest one the room accepts, one chip, and the wallet shows it
+//   address    the room's deposit address on that asset's chain
+//   compact    an icon-only button for use beside an address (the status is spoken and
+//              shown as its tooltip); the default is a labelled button with a status line
+//   detail     a short text after the label (a token symbol, when a network offers several)
+//   signal     ends wallet discovery, listeners and any payment in flight
+//   onPhase    called with the payment phase (idle, connecting, ..., confirmed, error)
+//   onAvailable called with whether any browser wallet is present
+//
+// It returns `{ element, setTarget({ asset, amount, address }), flow, destroy() }`. The element is
+// hidden while no wallet exists; with several wallets there is one button per wallet.
+// `depositWallet` builds the Deposit modal's block: one such button per token on a network.
+
+import { createWalletFlow, watchWallets } from '../core/deposit-wallet.js';
 import { h, render, s } from '../core/dom.js';
-import { chipsFromToken, shorten, tokenAmountPlain } from '../core/format.js';
-import { allAssets } from '../core/store.js';
 import { t } from '../core/i18n.js';
-import { button } from './button.js';
-import { explorerAddressUrl } from './chains.js';
-import { icon } from './icons.js';
-import { tokenAmountField, tokenMark } from './components.js';
-import { infoTip } from './tooltip.js';
+import { setButton } from './button.js';
 
 const STATUS = {
   connecting: 'cashier.walletConnecting',
@@ -32,125 +46,63 @@ function walletMark(wallet) {
     s('path', { d: 'M16 13.5h.01' }));
 }
 
-/**
- * The browser-wallet payment. The block stays hidden until a wallet exists, and
- * is never removed once shown. `signal` ends discovery, wallet listeners and any
- * payment still in flight.
- */
-export function depositWallet(needed, signal, { onPhase } = {}) {
-  let address = null;
+export function walletPayButton({ asset = null, amount = 0, address = null, compact = false, detail = null, signal, onPhase, onAvailable } = {}) {
+  const own = signal ? null : new AbortController();
+  const lifetime = signal ?? own.signal;
+  let target = { asset, amount, address };
   let wallets = [];
   let selected = 0;
-  let asset;
-  let input;
-  const status = h('p', { class: 'deposit-wallet-status', role: 'status' });
-  const cancel = button({ label: t('common.cancel'), size: 'sm', hidden: true, onclick: () => flow.reset(t('cashier.walletCancelled')) });
-  const token = h('div', { class: 'deposit-wallet-token' });
-  const amount = h('div');
-  const contract = h('div', { class: 'deposit-wallet-contract' });
-  const choices = h('div', { class: 'deposit-wallet-choices', role: 'radiogroup', 'aria-label': t('cashier.wallet') });
-  const fields = h('fieldset', { class: 'deposit-wallet-fields' });
-  const submit = button({ label: t('cashier.walletReview'), icon: 'send', variant: 'primary', type: 'submit', collapse: false });
-  const form = h('form', { onsubmit: pay }, choices, fields, h('div', { class: 'deposit-wallet-feedback' }, status, cancel));
-  fields.append(token, amount, submit, contract);
-  const summary = h('summary', null, walletMark({}), h('span', null, t('cashier.walletOpen')));
-  const element = h('details', { class: 'deposit-wallet', hidden: true }, summary, form);
-  let unwatch = () => {};
-
-  const flow = createWalletFlow({ onChange: paintFlow });
+  let buttons = [];
+  const status = h('p', { class: compact ? 'wallet-pay-status sr-only' : 'wallet-pay-status', role: 'status' });
+  const cancel = compact ? null : h('button', { type: 'button', class: 'btn btn-secondary btn-sm', hidden: true, onclick: () => flow.reset(t('cashier.walletCancelled')) }, t('common.cancel'));
+  const choices = h('div', { class: 'wallet-pay-buttons' });
+  const element = h('div', { class: `wallet-pay${compact ? ' is-compact' : ''}`, hidden: true }, choices, compact ? status : h('div', { class: 'wallet-pay-feedback' }, status, cancel));
+  const flow = createWalletFlow({ onChange: (state) => {
+    paintFlow(state);
+    onPhase?.(state.status);
+  } });
+  let listening = null;
 
   function paintFlow({ status: phase, reason, notice } = flow.state) {
     const text = phase === 'error' ? t(ERRORS[reason] ?? ERRORS.failed) : STATUS[phase] ? t(STATUS[phase]) : notice ?? '';
-    // A changed wallet account or network is a notice, not an error: say so, and point at the button.
-    const changed = phase === 'idle' && Boolean(text);
-    status.replaceChildren(...(changed ? [icon('warning'), h('span', null, text)] : [text]));
-    status.dataset.state = changed ? 'notice' : phase;
-    submit.classList.toggle('attention', changed);
-    onPhase?.(phase);
-    cancel.hidden = !flow.busy;
-    if (flow.busy) element.setAttribute('aria-busy', 'true');
-    else element.removeAttribute('aria-busy');
-    ready();
+    status.textContent = text;
+    // A changed wallet account or network is a notice, not an error.
+    status.dataset.state = phase === 'idle' && text ? 'notice' : phase;
+    element.dataset.state = phase;
+    element.setAttribute('aria-busy', String(flow.busy));
+    if (cancel) cancel.hidden = !flow.busy;
+    for (const el of buttons) {
+      if (compact) {
+        setButton(el, { label: flow.busy ? t('common.cancel') : label(el.wallet) });
+        el.dataset.tip = text || el.getAttribute('aria-label');
+      }
+      // Busy: a compact button cancels, a labelled one waits for its Cancel.
+      el.disabled = compact ? !flow.busy && !payable() : flow.busy || !payable();
+    }
   }
 
-  function ready() {
-    // Only an open wallet prompt locks the form, and Cancel always releases it. An unusable amount
-    // is explained when the button is pressed, never by a button that stays dead.
-    submit.disabled = flow.busy || !wallets.length;
-  }
+  const payable = () => Boolean(target.asset && target.address && wallets.length);
+  const label = (wallet) => (wallets.length > 1 && wallet.name ? `${t('cashier.walletOpen')}: ${wallet.name}` : t('cashier.walletOpen'));
 
-  function edited() {
-    input?.removeAttribute('aria-invalid');
-    if (flow.state.status !== 'idle') flow.reset();
-    else ready();
-  }
+  // Unknown amounts pay the smallest unit; a known one is rounded up to whole chips.
+  const chips = () => (target.amount > 0 ? Math.ceil(target.amount) : 1);
 
-  function setAsset(next, prefill) {
-    asset = next;
-    input = tokenAmountField({ asset, onChange: edited });
-    input.required = true;
-    input.maxLength = 110;
-    if (prefill) input.value = tokenAmountPlain(prefill, asset);
-    // One compact box: the coin's symbol sits at its end, and the full name is the field's label.
-    render(amount, h('label', { class: 'deposit-wallet-amount' }, h('span', { class: 'sr-only' }, t('amount.inToken', { symbol: asset.symbol })), input, h('span', { class: 'deposit-wallet-unit', 'aria-hidden': 'true' }, asset.symbol)));
-    paintContract();
-    flow.reset();
-    ready();
-  }
-
-  /** A token is named by its contract: show it, link it, and offer to teach the wallet its name. */
-  function paintContract() {
-    if (asset.kind !== 'erc20') return render(contract);
-    const url = explorerAddressUrl(allAssets(), asset.chain_id, asset.contract);
-    const code = h('code', { dir: 'ltr' }, shorten(asset.contract));
-    const add = button({ label: t('cashier.addToWallet', { symbol: asset.symbol }), icon: 'plus', size: 'sm', variant: 'ghost', collapse: false, onclick: async () => {
-      const provider = wallets[selected]?.provider;
-      if (!provider) return;
-      add.disabled = true;
-      try { await watchToken(provider, asset); } catch { /* Declined or unsupported: the payment still works. */ } finally { add.disabled = false; }
-    } });
-    render(contract, h('span', null, t('cashier.tokenContract'), infoTip({ text: t('cashier.tokenUnknownHint'), label: t('cashier.tokenContract') })),
-      url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${t('cashier.tokenContract')} ${asset.contract}` }, code, icon('external')) : code, add);
-  }
-
-  function setNetwork(assets) {
-    if (assets.length > 1) {
-      // The coin is chosen with icon buttons: the symbol is each one's name and tooltip.
-      const pick = (index) => {
-        buttons.forEach((el, i) => el.setAttribute('aria-checked', String(i === index)));
-        setAsset(assets[index], 0);
-      };
-      const buttons = assets.map((a, i) => h('button', { type: 'button', class: 'chip', role: 'radio', 'aria-checked': String(i === 0), 'data-tip': a.symbol, 'aria-label': a.symbol, onclick: () => pick(i) }, tokenMark(a, '', { badge: false })));
-      render(token, h('div', { class: 'deposit-wallet-coins chips chips-icons', role: 'radiogroup', 'aria-label': t('pref.amounts.coin') }, buttons));
-    } else render(token);
-    setAsset(assets[0], needed);
-  }
-
-  async function pay(event) {
-    event.preventDefault();
-    const wallet = wallets[selected];
-    const chips = chipsFromToken(input.value, asset);
-    if (flow.busy || signal.aborted || !address || !wallet) return;
-    if (!(chips > 0)) {
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
-      status.dataset.state = 'error';
-      status.textContent = `${t('amount.inToken', { symbol: asset.symbol })} > 0`;
+  async function pay(wallet) {
+    // A compact button has no Cancel beside it: pressing it again abandons a stuck prompt.
+    if (flow.busy) {
+      if (compact) flow.reset(t('cashier.walletCancelled'));
       return;
     }
-    if (await flow.start(wallet.provider, asset, address, chips) && !signal.aborted && input) {
-      input.value = '';
-      ready();
-    }
+    if (lifetime.aborted || !payable()) return;
+    await flow.start(wallet.provider, target.asset, target.address, chips());
   }
 
-  // Account and network changes invalidate a review; our own network switch does not.
-  let listening = null;
   function listen(provider) {
     if (listening?.provider === provider) return;
     listening?.stop();
     listening = null;
     if (typeof provider?.on !== 'function') return;
+    // Account and network changes invalidate the payment; our own network switch does not.
     const changed = () => {
       if (flow.state.status !== 'switching' && flow.state.status !== 'connecting') flow.reset(flow.state.status === 'idle' ? undefined : t('cashier.walletChanged'));
     };
@@ -165,30 +117,73 @@ export function depositWallet(needed, signal, { onPhase } = {}) {
 
   function paintWallets() {
     const many = wallets.length > 1;
-    // With one wallet its picture heads the block; with several they are choices.
-    render(summary, walletMark(many ? {} : wallets[0] ?? {}), h('span', null, t('cashier.walletOpen')), many || !wallets[0]?.name ? null : h('small', null, wallets[0].name));
-    render(choices, wallets.map((wallet, index) => {
-      const name = h('span', null, wallet.name ?? t('cashier.wallet'));
-      if (!many) return null;
-      const radio = h('input', { type: 'radio', name: 'deposit-wallet', value: index, checked: index === selected,
-        onchange: () => { selected = index; listen(wallet.provider); flow.reset(); paintWallets(); } });
-      return h('label', { class: 'wallet-choice' }, radio, walletMark(wallet), name);
-    }));
+    buttons = wallets.map((wallet) => {
+      const name = label(wallet);
+      const el = compact
+        ? h('button', { type: 'button', class: 'btn btn-secondary btn-icon', 'aria-label': name, 'data-tip': name, onclick: () => pay(wallet) }, walletMark(wallet))
+        : h('button', { type: 'button', class: 'btn btn-primary wallet-pay-button', onclick: () => pay(wallet) },
+          walletMark(wallet), h('span', { class: 'btn-label' }, t('cashier.walletOpen')),
+          many && wallet.name ? h('small', null, wallet.name) : null, detail ? h('b', { class: 'btn-detail' }, detail) : null);
+      el.wallet = wallet;
+      return el;
+    });
+    render(choices, buttons);
     element.hidden = !wallets.length;
+    onAvailable?.(wallets.length > 0);
     listen(wallets[selected]?.provider);
+    paintFlow();
   }
 
   watchWallets((next) => {
-    const previous = wallets[selected]?.provider;
+    selected = 0;
     wallets = next;
-    selected = Math.max(0, wallets.findIndex((wallet) => wallet.provider === previous));
     paintWallets();
-    ready();
-  }, signal);
-  signal.addEventListener('abort', () => {
+  }, lifetime);
+  lifetime.addEventListener('abort', () => {
     listening?.stop();
     flow.reset();
   }, { once: true });
-  ready();
-  return { element, setNetwork, flow, setAddress(next) { address = next; } };
+
+  return {
+    element,
+    flow,
+    setTarget(next) {
+      target = { ...target, ...next };
+      paintFlow();
+    },
+    destroy() { own?.abort(); },
+  };
+}
+
+/** The Deposit modal's block: a pay button for each token of the chosen network. */
+export function depositWallet(needed, signal, { onPhase } = {}) {
+  const element = h('div', { class: 'deposit-wallet', hidden: true });
+  let address = null;
+  let instances = [];
+  let network = null;
+
+  function setNetwork(assets) {
+    network?.abort();
+    network = new AbortController();
+    signal.addEventListener('abort', () => network.abort(), { once: true, signal: network.signal });
+    const available = new Set();
+    element.hidden = true;
+    instances = assets.map((asset) => walletPayButton({
+      asset, amount: needed, address, detail: assets.length > 1 ? asset.symbol : null, signal: network.signal, onPhase,
+      onAvailable(on) {
+        on ? available.add(asset) : available.delete(asset);
+        element.hidden = !available.size;
+      },
+    }));
+    render(element, instances.map((instance) => instance.element));
+  }
+
+  return {
+    element,
+    setNetwork,
+    setAddress(next) {
+      address = next;
+      for (const instance of instances) instance.setTarget({ address });
+    },
+  };
 }

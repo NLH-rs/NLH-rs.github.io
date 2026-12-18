@@ -1,4 +1,39 @@
-/* Design tokens. Two themes (dark, light), four felts, two decks. */
+/* Design tokens: ONE visual language, "stamp on paper" (flat paper surfaces,
+   hard 2px ink outlines, offset ink shadows, one accent). Components never
+   invent a radius, shadow, border or colour: they pick a role token from here.
+
+   SHAPE. Radius by element role (--r-*):
+     --r-inset    6px   what sits inside a surface: rows, stat tiles, code and
+                        key boxes, tooltips, kbd, small tags
+     --r-control  8px   buttons, inputs, filter chips, tabs (-sm 6px / -lg 10px
+                        follow the control's size; --r-chip is the filter chip)
+     --r-surface 10px   cards, tickets, panels, panes, menus, the action island
+     --r-modal   14px   modal dialogs and page posters (the large surfaces)
+     --r-pill  999px    status pills, badges, counters, floating bars
+     --r-round   50%    avatars, coins, dots, round icon buttons
+   A nested shape is its parent's radius minus the padding between them
+   (calc(var(--r-surface) - var(--bw))), never a new number.
+
+   BORDER. One treatment per tier:
+     surface  --border-surface  2px solid --outline  (cards, panels, overlays)
+     control  --border-control  1px solid --line     (buttons, inputs, chips)
+     inset    --border-inset    1px solid --line     (rows and boxes inside a surface)
+   --frame is the surface border drawn as a ring (box-shadow), for scroll
+   containers where a border would change the arithmetic of the content's height.
+
+   ELEVATION. One offset-ink scale (--elev-*), always the --outline colour:
+     --elev-0  none            controls at rest, rows, everything inside a surface
+     --elev-1  2px 2px         small raised pieces: primary and selected controls,
+                               tags, game pieces (cards, plates, pot, dealer)
+     --elev-2  3px 3px         surfaces at rest: cards, panels, tickets, bars, toasts
+     --elev-3  5px 5px         overlays and lifted surfaces: modals, menus, trays,
+                               panes, popovers, a hovered ticket
+   Pressing an element moves it by its own offset and drops it to --elev-0.
+
+   COLOUR. Everything accent-coloured derives from --accent-src (the room's
+   colour or the visitor's pick); see ACCENT below. Fixed colours exist only as
+   named semantic tokens: --ok/--warn/--danger/--info and --win, the --tint-*
+   categorical tags, the suits, felts, rail, paper, ink and the QR code. */
 
 :root {
   /* System UI faces (SF Pro, Segoe UI, Roboto) have balanced ascent and
@@ -7,32 +42,55 @@
      Persian and Urdu, Devanagari, Bengali, Chinese), for the systems whose own
      fallback is weaker; the browser picks per glyph, so Latin text never uses them. */
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans Bengali", "Nirmala UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
-  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans Arabic", "Noto Sans Devanagari", "Noto Sans Bengali", "Nirmala UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r: 16px;
-  --r-lg: 22px;
+  /* Radius by role (see the rules above). */
+  --r-inset: 6px;
+  --r-control-sm: 6px;
+  --r-control: 8px;
+  --r-control-lg: 10px;
+  --r-chip: var(--r-control);
+  --r-surface: 10px;
+  --r-modal: 14px;
   --r-pill: 999px;
-  /* Buttons and inputs share one radius per size (small, default, large). */
-  --r-btn-sm: 10px;
-  --r-btn: 12px;
-  --r-btn-lg: 14px;
+  --r-round: 50%;
+  /* The skeleton stylesheet (css/loading.css) still names the old scale. */
+  --r: var(--r-surface);
+  --r-sm: var(--r-inset);
+  --r-btn: var(--r-control);
 
-  --sp-1: 4px;
+  --bw: 2px;
+  --border-surface: var(--bw) solid var(--outline);
+  --border-control: 1px solid var(--line);
+  --border-inset: 1px solid var(--line);
+  --frame: 0 0 0 var(--bw) var(--outline);
+  --elev-0: 0 0 0 transparent;
+  --elev-1: 2px 2px 0 var(--outline);
+  --elev-2: 3px 3px 0 var(--outline);
+  --elev-3: 5px 5px 0 var(--outline);
+  /* A game piece on the felt (card, seat plate, pot, dealer button, camera): a ring and --elev-1. */
+  --piece: 0 0 0 1.5px var(--outline), var(--elev-1);
+
+  --headline: "Arial Black", "Helvetica Neue", system-ui, sans-serif;
+  --font-display: var(--headline);
+  --ink: #151619;
+  --paper: #fff8e7;
+  --scrim: rgb(0 0 0 / .6);
+  --on-dark: #fff;
+
   --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
 
   /* One rhythm for every panel: padding inside, gap between and inside. */
-  --pad: 16px;
+  --pad: clamp(14px, 2vw, 24px);
+  --gutter: clamp(13px, 4vw, 64px);
   --gap: 16px;
   --page-w: 1280px;
-  --dialog-w: 38rem;
-  --dialog-inset: 14px;
+  /* Modal widths (js/ui/modal.js): small, medium (default) and large. */
+  --modal-w-sm: 28rem;
+  --modal-w-md: 36rem;
+  --modal-w-lg: 60rem;
+  --modal-inset: 14px;
+  --modal-ms: 180ms;
   --page-gap: clamp(16px, 2vw, 24px);
 
   /* Control heights: small (in rows and lists), default, large (main action). */
@@ -43,7 +101,7 @@
   /* One line reserved under a field for its hint or problem (never grows). */
   --msg-h: 20px;
 
-  --dock-h: 64px;
+  --dock-h: 0px;
   --rail-w: 88px;
   --tap: 44px;
   --foot-h: 56px; /* the site footer: one tap target and its spacing */
@@ -64,167 +122,200 @@
 }
 
 [dir="rtl"] { --dir: -1; }
+/* Scripts that join their letters cannot take the heavy Latin headline face. */
+:root:lang(fa), :root:lang(ur), :root:lang(bn), :root:lang(hi) { --headline: var(--font); }
 :root:lang(fa), :root:lang(ur), :root:lang(hi), :root:lang(bn) { --track: 0em; }
 
+/* Themes: dark and light paper. Both use the same ink-outlined stamp look. */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0e17;
-  --bg-2: #101728;
-  --floor-a: #0c1322;
-  --floor-b: #070a12;
-  --deco: color-mix(in srgb, var(--accent) 7.5%, transparent);
-  --deco-2: color-mix(in srgb, var(--accent) 3.5%, transparent);
-  --glow: color-mix(in srgb, var(--accent) 12%, transparent);
+  --bg: #17171b;
+  --bg-2: #101013;
+  --surface: #25252c;
+  --surface-solid: var(--surface);
+  --surface-2: #313139;
+  --surface-3: #40404a;
+  --outline: #08080b;
+  --line: #53535b;
+  --line-2: #393941;
+  --line-strong: var(--text);
+  --text: #fff9eb;
+  --text-2: #dddbe0;
+  --muted: #b4b2bc;
 
-  --surface: rgba(17, 24, 39, .82);
-  --surface-solid: #121b2d;
-  --surface-2: rgba(32, 43, 66, .74);
-  --surface-3: rgba(48, 61, 90, .66);
-  --line: color-mix(in srgb, var(--accent) 16%, transparent);
-  --line-2: rgba(255, 255, 255, .07);
-  --line-strong: color-mix(in srgb, var(--accent) 42%, transparent);
-
-  --text: #f4eee1;
-  --text-2: #c9c2b2;
-  --muted: #979284;
-
-  /* The accent. --accent-src is the one input (the room's colour or the
-     visitor's pick); everything else is derived from it, so one change
-     recolours the whole UI. Lightness is kept in a band that reads on this
-     theme, the text on a filled surface is picked for contrast. */
-  --accent-src: #d6b26a;
-  --accent: oklch(from var(--accent-src) clamp(.68, l, .9) c h);
-  --accent-hi: oklch(from var(--accent) calc(l + .1) c h);
-  --accent-lo: oklch(from var(--accent) calc(l - .22) c h);
-  --accent-text: oklch(from var(--accent) clamp(.78, calc(l + .05), .93) c h);
-  /* What an accent surface (primary button, selected tab) is filled with. */
-  --fill-hi: var(--accent-hi);
-  --fill: var(--accent);
-  --fill-lo: color-mix(in srgb, var(--accent) 78%, var(--accent-lo));
-  --fill-rim: color-mix(in srgb, var(--accent-hi) 55%, transparent);
-  --fill-glow: color-mix(in srgb, var(--accent) 40%, transparent);
+  /* Accent bands (OKLCH lightness). A fill may be any lightness but must keep
+     apart from the page, so black lifts to mid grey. Accent text is the
+     source's own hue and chroma on a lightness that reads (4.5:1 and more)
+     on every surface of the theme. */
+  --fill-l-min: .62;
+  --fill-l-max: 1;
+  --accent-text-l-min: .78;
+  --accent-text-l-max: 1;
   --fill-hover: 1.07;
   --fill-press: .94;
-  --ring: var(--accent-hi);
-  --sel-bg: color-mix(in srgb, var(--accent) 16%, var(--surface-solid));
-  /* Glass: empty states and hints see the floor through them. */
-  --glass: color-mix(in srgb, var(--surface-solid) 38%, transparent);
-  --glass-hi: rgba(255, 255, 255, .07);
 
-  --ok: #43d196;
+  --ok: #68dfb2;
   --warn: #f3bb4f;
   --danger: #f26464;
   --info: #79b0ff;
-
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .25);
-  --shadow-2: 0 10px 40px rgba(0, 0, 0, .5);
-
-  --rail-a: #3a2616;
-  --rail-b: #1b110a;
-  --rail-shine: rgba(243, 217, 153, .55);
   --card-face: #fbf8f1;
-  --card-edge: rgba(0, 0, 0, .25);
-  --seat-plate: rgba(8, 11, 19, .86);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f1ebdf;
-  --bg-2: #e7dfcf;
-  --floor-a: #f4efe5;
-  --floor-b: #e3d9c6;
-  --deco: color-mix(in srgb, var(--accent-lo) 9%, transparent);
-  --deco-2: color-mix(in srgb, var(--accent-lo) 4.5%, transparent);
-  --glow: rgba(255, 255, 255, .7);
+  --bg: #f5f3eb;
+  --bg-2: #eeeae1;
+  --surface: #fffef9;
+  --surface-2: #f2f0e8;
+  --surface-3: #e3e0d6;
+  --outline: var(--ink);
+  --line: #c0bfb8;
+  --line-2: #dfddd6;
+  --text: var(--ink);
+  --text-2: #44454c;
+  --muted: #606168;
 
-  --surface: rgba(255, 253, 248, .9);
-  --surface-solid: #fffcf6;
-  --surface-2: rgba(244, 237, 224, .95);
-  --surface-3: rgba(228, 217, 196, .9);
-  --line: color-mix(in srgb, var(--accent-lo) 18%, transparent);
-  --line-2: rgba(60, 40, 10, .08);
-  --line-strong: color-mix(in srgb, var(--accent-lo) 45%, transparent);
-
-  --text: #1d180f;
-  --text-2: #463e30;
-  --muted: #6f6656;
-
-  /* Light theme: the accent band is darker, and a filled surface is dark
-     enough for light text (4.5:1) whatever the picked colour is. */
-  --accent-src: #b8893a;
-  --accent: oklch(from var(--accent-src) clamp(.5, l, .7) c h);
-  --accent-hi: oklch(from var(--accent) calc(l + .1) c h);
-  --accent-lo: oklch(from var(--accent) calc(l - .14) c h);
-  --accent-text: oklch(from var(--accent) clamp(.34, calc(l - .2), .46) c h);
-  --fill: oklch(from var(--accent) clamp(.36, calc(l - .1), .5) c h);
-  --fill-hi: oklch(from var(--fill) calc(l + .06) c h);
-  --fill-lo: oklch(from var(--fill) calc(l - .06) c h);
-  --fill-rim: oklch(from var(--fill) calc(l - .04) c h);
-  --fill-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+  --fill-l-min: 0;
+  --fill-l-max: .9;
+  --accent-text-l-min: 0;
+  --accent-text-l-max: .46;
   --fill-hover: .92;
   --fill-press: .86;
-  --ring: var(--accent-lo);
-  --sel-bg: color-mix(in srgb, var(--accent) 14%, var(--surface-solid));
-  --glass: color-mix(in srgb, var(--surface-solid) 46%, transparent);
-  --glass-hi: rgba(255, 255, 255, .7);
 
-  --ok: #13865a;
+  --ok: #00704a;
   --warn: #a66a00;
   --danger: #c33b3b;
   --info: #2b64c4;
-
-  --shadow-1: 0 1px 2px rgba(60, 40, 10, .12), 0 4px 14px rgba(60, 40, 10, .1);
-  --shadow-2: 0 12px 40px rgba(60, 40, 10, .18);
-
-  --rail-a: #6a4426;
-  --rail-b: #3e2513;
-  --rail-shine: rgba(255, 230, 180, .7);
   --card-face: #ffffff;
-  --card-edge: rgba(60, 40, 10, .22);
-  --seat-plate: rgba(28, 22, 14, .84);
 }
 
-[data-felt="emerald"] { --felt-hi: #23935f; --felt-mid: #146b44; --felt-lo: #0a4129; --felt-line: rgba(255, 255, 255, .13); }
-[data-felt="sapphire"] { --felt-hi: #2f73bb; --felt-mid: #1c4f8c; --felt-lo: #10305a; --felt-line: rgba(255, 255, 255, .13); }
-[data-felt="burgundy"] { --felt-hi: #9b3445; --felt-mid: #722130; --felt-lo: #45121c; --felt-line: rgba(255, 255, 255, .12); }
-[data-felt="graphite"] { --felt-hi: #545d6d; --felt-mid: #3a404c; --felt-lo: #22262e; --felt-line: rgba(255, 255, 255, .1); }
+/* ACCENT. --accent-src is the one input: the room's colour, the visitor's
+   pick, or this default. Everything below derives from it, in either theme.
+     --fill / --accent  what an accent surface is painted with (button, selected
+                        tab or chip, toggle, badge, progress): the source with
+                        its lightness held in the theme's band, so it never
+                        vanishes into the page (black on dark, white on light).
+     --on-accent        the text and icons on --fill: black or white, whichever
+                        contrasts more (about 4.5:1 for any source colour, in both
+                        themes, over a sweep of 1,200 hues, chromas and lightnesses).
+                        Every accent-filled element pairs --fill with this.
+     --accent-text      accent-coloured text and icons on the page's surfaces.
+     --accent-on-ink    accent-coloured text on the fixed dark plates (--ink).
+     --accent-hi / -lo  lighter and darker shades.
+   --on-accent flips at the lightness where black and white text have equal
+   contrast against a fill (--contrast-pivot, WCAG luminance 0.18); the 1000
+   gain only makes the flip abrupt, so the result is black or white, never a
+   grey. */
+:root {
+  --accent-src: #ffcb42;
+  --contrast-pivot: .565;
+  --accent: oklch(from var(--accent-src) clamp(var(--fill-l-min), l, var(--fill-l-max)) c h);
+  --accent-hi: oklch(from var(--accent) calc(l + .1) c h);
+  --accent-lo: oklch(from var(--accent) calc(l - .18) c h);
+  --accent-text: oklch(from var(--accent-src) clamp(var(--accent-text-l-min), l, var(--accent-text-l-max)) c h);
+  --accent-on-ink: oklch(from var(--accent-src) clamp(.78, l, 1) c h);
+  --fill: var(--accent);
+  --fill-hi: var(--accent-hi);
+  --on-accent: oklch(from var(--fill) clamp(0, calc((var(--contrast-pivot) - l) * 1000), 1) calc(c * .12) h);
+  --on-danger: oklch(from var(--danger) clamp(0, calc((var(--contrast-pivot) - l) * 1000), 1) 0 h);
+  --on-ok: oklch(from var(--ok) clamp(0, calc((var(--contrast-pivot) - l) * 1000), 1) 0 h);
+  --sel-bg: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  /* Focus halo around a field. */
+  --halo: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --halo-danger: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
+  --ring: var(--text);
+  --glass: var(--surface);
+  --glass-hi: transparent;
+  --tip-bg: var(--text);
+  --tip-fg: var(--bg);
+  --scroll-thumb: color-mix(in srgb, var(--text) 28%, transparent);
+}
+
+/* Browsers without relative colours (before Chrome 119, Safari 16.4, Firefox
+   128): the source colour is used as it is, shades come from colour mixing,
+   and --on-accent is the black or white that core/prefs.js computes from the
+   source (core/contrast.js) and sets as --on-accent-fallback. */
+@supports not (color: oklch(from red l c h)) {
+  :root {
+    --accent: var(--accent-src);
+    --accent-hi: color-mix(in srgb, var(--accent) 75%, #fff);
+    --accent-lo: color-mix(in srgb, var(--accent) 70%, #000);
+    --accent-on-ink: color-mix(in srgb, var(--accent-src) 55%, #fff);
+    --on-accent: var(--on-accent-fallback, var(--ink));
+    --on-danger: var(--ink);
+    --on-ok: var(--ink);
+  }
+  [data-theme="light"] { --on-danger: #fff; --on-ok: #fff; }
+  :root, [data-theme="dark"] { --accent-text: color-mix(in srgb, var(--accent-src) 45%, #fff); }
+  [data-theme="light"] { --accent-text: color-mix(in srgb, var(--accent-src) 45%, #000); }
+}
+
+/* Semantic colours that are not the accent. */
+:root {
+  /* Positive highlights on the table (a winner, won chips) and the wallet button. */
+  --win: #80efb7;
+  /* Categorical tags: a game format, a podium place, a bot. Ink text on each. */
+  --tint-violet: #c2b2fa;
+  --tint-mint: #9ce6ce;
+  --tint-coral: #ffac8a;
+  --tint-sky: #c1dbff;
+  /* The table's fold and call buttons. */
+  --act-fold: #ffb8a9;
+  --act-fold-hover: #ff9e8e;
+  --act-call: #98e8c7;
+  --act-call-hover: #75dfb6;
+  /* A highlighted note card. */
+  --note-bg: #fff0af;
+  /* The QR code keeps its own black on white so every scanner reads it. */
+  --qr-bg: #fff;
+  --qr-fg: #111;
+  /* Hand notes: colour labels. */
+  --label-red: #ef5b5b;
+  --label-orange: #f59a3d;
+  --label-yellow: #f2d04a;
+  --label-green: #43d196;
+  --label-blue: #5b9bff;
+  --label-purple: #a679f0;
+  /* Chips on the felt. */
+  --chip-red: #ee4542;
+  --chip-blue: #245aca;
+  --play-coin: #ba422e;
+  --dealer-rim: #ad7338;
+  --card-back: #d93839;
+  --card-back-alt: #2155be;
+  --video-bg: #05070c;
+  /* The custom-colour swatch: any hue. */
+  --swatch-rainbow: conic-gradient(#f14865, #ffcb42, #37b972, #3265e8, #f14865);
+}
+
+/* Table art: the rail, its lip and the felt's lines, lit from above. A room
+   may set the rail body (--rail-mid) and edge (--rail-lo). */
+:root {
+  --rail-hi: #414757;
+  --rail-mid: #262b39;
+  --rail-lo: #191c27;
+  --rail-base: #10121b;
+  --rail-shadow: #10101b;
+  --rail-rim: #100f15;
+  --rail-shine: #fff2d9;
+  --rail-lip-dark: #090b10;
+  --rail-lip-light: #fff1ca;
+  --rail-lip: #e8bc72;
+  --rail-sheen: #8993a5;
+  --rail-stitch: #f7d8a1;
+  --rail-welt: #0b0d15;
+  --felt-edge: #0b1018;
+  --felt-chalk: #fff7dc;
+  --felt-line: rgb(255 255 255 / .13);
+}
+
+/* Felts. */
+:root, [data-felt="emerald"], .felt-emerald { --felt-hi: #138c70; --felt-mid: #076c59; --felt-lo: #043f39; }
+[data-felt="sapphire"], .felt-sapphire { --felt-hi: #2f73bb; --felt-mid: #1c4f8c; --felt-lo: #10305a; }
+[data-felt="burgundy"], .felt-burgundy { --felt-hi: #9b3445; --felt-mid: #722130; --felt-lo: #45121c; }
+[data-felt="graphite"], .felt-graphite { --felt-hi: #545d6d; --felt-mid: #3a404c; --felt-lo: #22262e; }
 
 /* Suit colours. Four-colour deck: clubs green, diamonds blue. */
 :root { --suit-s: #15151a; --suit-h: #c8212f; --suit-c: #15151a; --suit-d: #c8212f; }
 [data-deck="four"] { --suit-c: #1d7a3a; --suit-d: #1f5fc4; }
-
-/* Text and icons on an accent surface: near-black or near-white (tinted with
-   the accent's hue), whichever has more contrast with --fill. */
-:root {
-  --on-accent: oklch(from var(--fill) clamp(.2, calc((.58 - l) * 1000), .98) calc(c * .15) h);
-  --tip-bg: color-mix(in srgb, var(--text) 92%, var(--bg));
-  --tip-fg: var(--bg);
-  --scroll-thumb: color-mix(in srgb, var(--text) 28%, transparent);
-  /* The table's wooden rail, lit from above: light, body and shadow tones
-     derived from the rail colours (a room may set those). */
-  --wood-hi: color-mix(in srgb, var(--rail-a) 58%, #f0c890);
-  --wood-mid: var(--rail-a);
-  --wood-lo: var(--rail-b);
-  --wood-grain: color-mix(in srgb, var(--rail-b) 70%, #000);
-  --wood-light-grain: color-mix(in srgb, var(--rail-a) 50%, #f0c890);
-}
-
-/* Browsers without relative colours keep the source colour as it is. */
-@supports not (color: oklch(from red l c h)) {
-  :root, [data-theme="dark"], [data-theme="light"] {
-    --accent: var(--accent-src);
-    --accent-hi: color-mix(in srgb, var(--accent) 70%, #fff);
-    --accent-lo: color-mix(in srgb, var(--accent) 65%, #000);
-    --accent-text: var(--accent-hi);
-    --on-accent: #1c1408;
-  }
-  [data-theme="light"] {
-    --accent-text: var(--accent-lo);
-    --fill: color-mix(in srgb, var(--accent) 62%, #000);
-    --fill-hi: color-mix(in srgb, var(--accent) 72%, #000);
-    --fill-lo: color-mix(in srgb, var(--accent) 52%, #000);
-    --fill-rim: var(--fill-lo);
-    --on-accent: #fffaf0;
-  }
-}

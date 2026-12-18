@@ -4,15 +4,17 @@ import { h, keyed, ltr, render } from '../core/dom.js';
 import { assetLabel, fmtInt, fmtNumber, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
-import { canSwitchMoneyMode, inMode, modeChanged, playMoney, setPlayMoney } from '../core/mode.js';
+import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { go, href } from '../core/router.js';
+import { sessionChanged } from '../core/session.js';
 import { account, allAssets, assetById, assetsChanged, loadAssets, lobbyFeed } from '../core/store.js';
 import { roomTagline } from '../ui/brand.js';
 import { button, iconButton } from '../ui/button.js';
 import { chainOfNetwork } from '../ui/chains.js';
-import { chips, emptyState, phasePill, searchField, sk, skeleton, tokenMark, totalsSkeleton } from '../ui/components.js';
+import { chips, emptyState, phasePill, searchField, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
-import { gameDetail, mineStrip } from './seat-flow.js';
+import { openModal } from '../ui/modal.js';
+import { gameDetail, gameDetailSkeleton, mineStrip } from './seat-flow.js';
 
 const sections = {
   cash: ['lobby.format.any', 'lobby.format.hu', 'lobby.format.short', 'lobby.format.full'],
@@ -122,51 +124,35 @@ export function tileSkeleton() {
       h('span', { class: 'ticket-status' }, sk('pill'), h('span', { class: 'occupancy' }, sk('line')))), value(), value());
 }
 
-function seatSkeleton(back) {
-  return h('div', { class: 'detail' },
-    h('header', { class: 'detail-head' }, iconButton({ label: t('lobby.backToGames'), icon: 'back', onclick: back }),
-      sk('circle', 'lg'), h('div', { class: 'sk-stack' }, sk('line', 'lg'), sk('line', 'w-70')), sk('circle')),
-    skeleton(t('common.loading'), [
-      h('div', { class: 'facts' }, Array.from({ length: 2 }, () =>
-        h('div', { class: 'fact sk-stack' }, sk('line', 'w-50'), sk('line', 'lg w-70')))),
-      sk('line', 'lg w-40'), sk('btn'), sk('btn', 'lg'), sk('btn'),
-    ]));
-}
-
 // Keep the catalog mounted under a deep-linked seat sheet. A slow lookup
 // must not replace a newer selection or recreate a live buy-in control.
 function seatSheet(root) {
-  const sheet = h('dialog', { class: 'seat-sheet', 'aria-label': t('lobby.details') });
-  const body = h('div');
-  sheet.append(body);
+  const body = h('div', { class: 'seat-sheet-body' });
   const toasts = document.getElementById('toasts');
-  root.append(sheet);
-  let selected, detail, requested, opener;
+  let selected, detail, requested, opener, modal;
+  // The placeholder follows what is known about the visitor while the game is still being looked up.
+  let waiting = false;
+  const paintWaiting = () => { if (waiting) render(body, gameDetailSkeleton()); };
+  const offWaiting = [account.changed.on(paintWaiting), sessionChanged.on(paintWaiting)];
   const back = () => go('/cash');
-  sheet.addEventListener('cancel', event => { event.preventDefault(); back(); });
-  // Native dialogs retarget backdrop events to the dialog itself. Exclude
-  // padding, scrollbars, and drags that started inside a form or slider.
-  function outside(event) {
-    if (event.target !== sheet) return false;
-    const { left, right, top, bottom } = sheet.getBoundingClientRect();
-    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
-  }
-  let pressedOutside = false;
-  sheet.addEventListener('pointerdown', event => { pressedOutside = event.button === 0 && outside(event); });
-  sheet.addEventListener('click', event => {
-    if (pressedOutside && outside(event)) back();
-    pressedOutside = false;
-  });
   function reset() {
     detail?.destroy();
     detail = requested = selected = null;
-    if (toasts.parentElement === sheet) document.body.append(toasts);
-    sheet.close();
+    waiting = false;
+    if (modal) {
+      // Toasts live in the modal while it is open, or they would be inert behind it.
+      if (toasts.parentElement === modal.el) document.body.append(toasts);
+      const open = modal;
+      modal = null;
+      open.close();
+    }
   }
   function show(game) {
     if (detail) return detail.update(game);
-    detail = gameDetail(game, { onClose: back });
+    waiting = false;
+    detail = gameDetail(game);
     render(body, detail.el);
+    modal.update(detail.head);
     const asset = assetById(game.asset);
     const small = amount(game.small_blind, asset);
     const big = money(game.big_blind, asset, { mode: 'coin' });
@@ -176,7 +162,6 @@ function seatSheet(root) {
       description: t('lobby.description', { game: game.preset ?? game.asset, format: format(game.seats),
         small, big, count: game.players }),
     });
-    sheet.querySelector('.detail-close')?.focus({ preventScroll: true });
   }
   async function lookup(id) {
     const request = requested = fetchGame(id);
@@ -185,9 +170,9 @@ function seatSheet(root) {
       if (request === requested && !detail) show(game);
     } catch (error) {
       if (request !== requested || detail) return;
+      waiting = false;
       render(body, h('p', { role: 'alert' }, t(error.status === 404 ? 'lobby.gameGone' : 'lobby.gameFailed')),
-        button({ label: t('lobby.backToGames'), icon: 'back', onclick: back }),
-        button({ label: t('common.tryAgain'), icon: 'refresh', onclick: () => lookup(id) }));
+        error.status === 404 ? null : button({ label: t('common.tryAgain'), icon: 'refresh', onclick: () => lookup(id) }));
     }
   }
   return {
@@ -201,16 +186,28 @@ function seatSheet(root) {
         }
         selected = id;
         opener = href('cash', id);
-        render(body, seatSkeleton(back));
-        sheet.append(toasts);
-        sheet.showModal();
+        waiting = true;
+        paintWaiting();
+        const opened = openModal({ icon: sk('circle', 'lg'), title: t('lobby.details'), className: 'seat-sheet', body, opener: null,
+          // Closing the sheet leaves the game's route; the route change then drops the modal.
+          onClose: (why) => {
+            if (modal !== opened) return;
+            modal = null;
+            if (toasts.parentElement === opened.el) document.body.append(toasts);
+            if (why === 'dismiss') back();
+          } });
+        modal = opened;
+        modal.el.append(toasts);
       }
       if (!id) return;
       const listed = games?.find(item => item.id === id);
       if (listed) show(listed);
       else if (!requested && !detail) lookup(id);
     },
-    destroy: reset,
+    destroy() {
+      offWaiting.forEach(off => off());
+      reset();
+    },
   };
 }
 
@@ -241,11 +238,6 @@ export function mountLobby(root, route) {
     });
     const sort = sortPicker(filter, paint);
     const type = formatPicker(section, filter, paint);
-    const mode = canSwitchMoneyMode() ? h('button', {
-      type: 'button', class: 'practice', 'aria-pressed': String(playMoney()),
-      // The change is announced by `modeChanged`; nothing is rebuilt here, so focus stays put.
-      onclick() { setPlayMoney(!playMoney()); },
-    }, h('i'), t('network.play')) : null;
     const view = iconButton({
       icon: compact ? 'grid' : 'list', label: t(compact ? 'lobby.viewGrid' : 'lobby.viewList'),
       class: 'view-switch', onclick() {
@@ -255,7 +247,7 @@ export function mountLobby(root, route) {
         tools.querySelector('.view-switch').focus();
       },
     });
-    render(tools, search, type, sort, mode, view);
+    render(tools, search, type, sort, view);
   }
   function clear() {
     network = 'all';
@@ -340,9 +332,7 @@ export function mountLobby(root, route) {
     poster.dataset.mode = play ? 'play' : 'real';
     modeTag.hidden = !play;
     modeTag.textContent = play ? t('network.play') : '';
-    tools.querySelector('.practice')?.setAttribute('aria-pressed', String(play));
   }
-  let canSwitch = canSwitchMoneyMode();
   // The visitor switched mode: show the other mode's games from the cached
   // catalog at once, keep its running games listed, and refetch quietly.
   function switchMode() {
@@ -362,11 +352,6 @@ export function mountLobby(root, route) {
   const offAccount = account.changed.on(paintMine);
   const offMode = modeChanged.on(switchMode);
   const offAssets = assetsChanged.on(() => {
-    if (canSwitchMoneyMode() !== canSwitch) {
-      canSwitch = canSwitchMoneyMode();
-      paintTools();
-      paintMode();
-    }
     paintMine();
     paint();
   });

@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { PUBLIC_CLIENT_URL } from './config.js';
 import { serverOrigin } from './js/core/server-url.js';
+import { renderSitemap } from './tools/sitemap.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const version = readFileSync('VERSION', 'utf8').trim();
@@ -32,7 +33,16 @@ mkdirSync(out, { recursive: true });
 for (const file of ['app.js', 'config.js', 'js', 'locales', 'css', 'art', 'favicon.svg', 'favicon.ico']) {
   cpSync(file, `${out}/${file}`, { recursive: true });
 }
-for (const file of ['robots.txt', 'favicon.svg', 'favicon.ico']) cpSync(file, `dist/${file}`);
+for (const file of ['favicon.svg', 'favicon.ico']) cpSync(file, `dist/${file}`);
+// Crawlers read addresses, not fragments, and a client with no room fixed has no
+// pages of its own: only path-routed sites that know their room list pages.
+const indexable = mode !== 'standalone' && (mode === 'hosted' || preset !== null);
+let robots = readFileSync('robots.txt', 'utf8').trimEnd();
+if (indexable) {
+  writeFileSync('dist/sitemap.xml', renderSitemap(publicURL.href));
+  robots += `\n\nSitemap: ${new URL('sitemap.xml', publicURL).href}`;
+}
+writeFileSync('dist/robots.txt', `${robots}\n`);
 const text = (file) => readFileSync(file, 'utf8');
 writeFileSync(`${out}/config.js`, [
   `export const WEB_MODE = ${JSON.stringify(mode)};`,

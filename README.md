@@ -38,6 +38,10 @@ The `server` parameter selects the room. The `?1` inside the fragment is the
 invitation number used when creating an account. Never share an account or
 agent key in a URL.
 
+A build with `NLH_SERVER_URL` is locked to that room: it ignores `server`
+parameters and saved choices, hides **Room server**, and never puts a
+`server` parameter in links.
+
 ## Develop and deploy
 
 - [Browser builds and server hosting](web/README.md)
@@ -48,4 +52,4 @@ This repository releases independently of the server. Keep `web/VERSION`,
 commit `vX.Y.Z` on `main`. A pushed version tag builds native installers and
 creates a release. Enable **GitHub Actions** as the Pages source to deploy
 the standalone browser client from `main`. Optionally set the repository
-variable `NLH_SERVER_URL` to give that deployment a default room.
+variable `NLH_SERVER_URL` to lock that deployment to one room.

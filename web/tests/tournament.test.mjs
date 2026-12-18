@@ -9,10 +9,12 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   export const feed = {
     use(handler) { this.deliver = handler; return () => { this.deliver = null; }; },
   };
-  const changed = { on: () => () => {} };
-  export const tournamentFeed = () => feed, assetById = () => null, refreshAccount = () => {};
-  export const account = { changed }, sessionChanged = changed, session = {};
+  const changed = { handlers: new Set(), on(handler) { this.handlers.add(handler); return () => this.handlers.delete(handler); }, emit(value) { for (const handler of this.handlers) handler(value); } };
+  export const tournamentFeed = () => feed, assetById = (id) => globalThis.testAssets?.[id] ?? null, refreshAccount = () => {};
+  export const account = { changed: Object.assign({}, changed, { handlers: new Set() }), value: null, balance: (id) => globalThis.testBalances?.[id] ?? 0 }, sessionChanged = changed, session = {};
+  export const get = async () => globalThis.testDeposit;
   export const serverNow = () => 0, setMeta = () => {}, go = () => {};
+  export const registerViewParam = () => {}, routeChanged = changed, syncView = () => {}, viewParam = () => null;
   export const href = (...parts) => '/' + parts.join('/');
   export const linkHref = path => path;
   export const inviteButton = () => null, openDeposit = () => {}, joinPanel = () => {};
@@ -181,4 +183,76 @@ test('the payout ledger uses settled ties and the cancellation message, not proj
   feed.deliver(state({ phase: 'cancelled' }));
   assert.equal(root.querySelectorAll('.payout').length, 0);
   assert.match(root.querySelector('#tourney-panel-payouts').textContent, /refund/i);
+});
+
+const asset = { id: 'usdc', symbol: 'USDC', kind: 'erc20', chain_id: 8453, decimals: 2, unit: '10000', chain: 'Base' };
+const tick = () => new Promise(setImmediate);
+
+function shape(hero) {
+  const tags = el => el.children.filter(child => child instanceof Element).map(child => `${child.tag}.${child.getAttribute('class') ?? ''}`);
+  return {
+    parts: ['th-top', 'th-title', 'th-sub', 'th-stats'].map(name => hero.querySelectorAll(`.${name}`).length),
+    top: tags(hero.querySelector('.th-title')),
+    stats: hero.querySelectorAll('.stat').map(stat => [stat.getAttribute('class'), tags(stat).slice(0, 2)]),
+  };
+}
+
+test('the hero shows the current figures only, and its skeleton is built from the same boxes', context => {
+  const root = mount(context);
+  const loading = shape(root.querySelector('.tourney-hero'));
+  assert.equal(loading.stats.length, 3);
+  feed.deliver(state());
+  const hero = root.querySelector('.tourney-hero');
+  const loaded = shape(hero);
+  assert.equal(root.querySelector('.sk-tourney'), null);
+  assert.deepEqual(loaded.parts, loading.parts);
+  assert.deepEqual(loaded.top, loading.top);
+  assert.deepEqual(loaded.stats, loading.stats);
+  const text = hero.querySelector('.th-stats').textContent;
+  assert.doesNotMatch(text, /Buy-in/);
+  assert.match(text, /Prize pool/);
+  assert.match(text, /Players/);
+  assert.match(text, /Stack/);
+  feed.deliver(state({ phase: 'running', prize_pool: 303, blind_level: { level: 1, small_blind: 2, big_blind: 4 } }));
+  assert.deepEqual(shape(root.querySelector('.tourney-hero')).stats.map(([, parts]) => parts), loading.stats.map(([, parts]) => parts));
+  assert.match(root.querySelector('.th-stats').textContent, /Blinds/);
+});
+
+test('a short balance shows the deposit panel in the card, which survives deposits and gives way to Register', async context => {
+  const { session, account } = await import(stubs);
+  globalThis.testAssets = { usdc: asset };
+  globalThis.testBalances = { usdc: 0 };
+  globalThis.testDeposit = { address: `0x${'ab'.repeat(20)}`, chains: [{ chain_id: 8453, name: 'Base', assets: ['usdc'] }] };
+  session.signedIn = true;
+  context.after(() => { session.signedIn = false; delete globalThis.testAssets; delete globalThis.testBalances; });
+  const root = mount(context);
+  feed.deliver({ ...state(), asset: 'usdc' });
+  await tick();
+  const panel = root.querySelector('.dp');
+  assert.ok(panel, 'the deposit address is on the page');
+  assert.ok(root.querySelector('.cta-card').querySelector('.dp'));
+  assert.ok(root.querySelector('.qr'));
+  assert.equal(root.querySelector('.cta-actions'), null);
+  assert.match(root.querySelector('.dp-min').textContent, /Min\. 11,000 USDC/);
+  // A partial deposit and a pushed update keep the same panel (no new address request, no flicker).
+  globalThis.testBalances.usdc = 50;
+  account.changed.emit({ deposits: [] });
+  feed.deliver({ ...state(), asset: 'usdc' });
+  assert.equal(root.querySelector('.dp'), panel);
+  assert.match(root.querySelector('.dp-min').textContent, /Min\. 6,000 USDC/);
+  // Enough: the page offers registration without a reload.
+  globalThis.testBalances.usdc = 110;
+  account.changed.emit({ deposits: [] });
+  assert.equal(root.querySelector('.dp'), null);
+  assert.match(root.querySelector('.cta-actions').textContent, /Register/);
+});
+
+test('a visitor who is not playing still sees the card, so the page keeps its height', context => {
+  const root = mount(context);
+  feed.deliver(state({ phase: 'running', prize_pool: 303, your_table: null }));
+  assert.match(root.querySelector('.cta-card').textContent, /Running/);
+  feed.deliver(state({ phase: 'cancelled', prize_pool: 0 }));
+  assert.match(root.querySelector('.cta-card').textContent, /Cancelled/);
+  feed.deliver(state({ phase: 'finished', prize_pool: 0 }));
+  assert.match(root.querySelector('.cta-card').textContent, /Finished/);
 });

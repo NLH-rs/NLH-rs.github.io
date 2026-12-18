@@ -35,6 +35,8 @@ export const ACCENTS = [
   { key: 'teal', value: '#2bb5c4' },
   { key: 'slate', value: '#9aa7bd' },
 ];
+/** The accent a room that names none shows: the `--accent-src` of css/tokens.css (a test keeps them equal). */
+export const DEFAULT_ACCENT = '#ffcb42';
 const HEX = /^#[0-9a-f]{6}$/i;
 export const isAccent = (value) => typeof value === 'string' && HEX.test(value);
 
@@ -77,7 +79,7 @@ function apply() {
   root.dataset.felt = prefs.felt;
   applyRoomTheme(theme, prefs.felt, prefs.accent);
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (theme === 'light' ? '#f1ebdf' : '#0a0e17'));
+  if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
 }
 
 export const prefs = { ...Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, read(k)])) };

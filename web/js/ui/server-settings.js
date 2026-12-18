@@ -1,11 +1,12 @@
 import { h, ltr } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { invitationSearch, routePath } from '../core/router.js';
-import { API_ORIGIN, changeServer, defaultServer, selection } from '../core/server.js';
+import { API_ORIGIN, changeServer, configurable, defaultServer, selection } from '../core/server.js';
 import { serverOrigin } from '../core/server-url.js';
 import { button } from './button.js';
 import { field } from './components.js';
 import { icon } from './icons.js';
+import { openModal } from './modal.js';
 
 function serverForm({ value = API_ORIGIN ?? '', invalid = selection.invalid } = {}) {
   const control = h('input', {
@@ -72,21 +73,13 @@ export function serverConnectionError({ retry, dockless }) {
         dockless ? serverSettingsButton() : null)));
 }
 
+/** The Room server opener, or nothing when the room is fixed (a preset or the hosting origin). */
 export function serverSettingsButton({ compact = false } = {}) {
+  if (!configurable) return null;
   const label = t('server.title');
   function onclick(event) {
-    const opener = event.currentTarget;
-    const dialog = h('dialog', { class: 'server-dialog', 'aria-labelledby': 'server-dialog-title' },
-      h('header', null,
-        h('h2', { id: 'server-dialog-title', tabindex: '-1', autofocus: true }, icon('server'), label),
-        button({ label: t('common.cancel'), variant: 'ghost', collapse: false, onclick: () => dialog.close() })),
-      h('div', { class: 'server-dialog-body' }, roomAddress(), serverForm(), resetServer()));
-    dialog.addEventListener('close', () => {
-      dialog.remove();
-      if (opener.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
-    }, { once: true });
-    document.body.append(dialog);
-    dialog.showModal();
+    openModal({ icon: 'server', title: label, className: 'server-modal', opener: event.currentTarget,
+      body: [roomAddress(), serverForm(), resetServer()] });
   }
   return compact
     ? h('button', { type: 'button', class: 'utility-control server-control', 'aria-label': label,

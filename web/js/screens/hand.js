@@ -324,7 +324,7 @@ export function mountHand(root, route) {
     count.textContent = t('replay.count', { step: index + 1, total: replay.frames.length });
     scrub.value = String(index);
     scrub.setAttribute('aria-valuetext', t('replay.stepOf', { step: index + 1, total: replay.frames.length, text: caption.textContent }));
-    vars(scrub, { fill: `${replay.frames.length > 1 ? (index / (replay.frames.length - 1)) * 100 : 100}%` });
+    vars(scrub, { pct: `${replay.frames.length > 1 ? (index / (replay.frames.length - 1)) * 100 : 100}%` });
     markLog();
     paintPlay();
   }

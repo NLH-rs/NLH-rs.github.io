@@ -3,6 +3,7 @@ import test from 'node:test';
 
 test('single-mode rooms show their games regardless of a saved money-mode preference', async (t) => {
   globalThis.location = new URL('https://room.example/');
+  globalThis.history = { replaceState: (_, __, url) => { location.href = new URL(url, location); } };
   globalThis.document = Object.assign(new EventTarget(), { documentElement: {} });
   const key = 'nlh.room@https%3A%2F%2Froom.example.playMoney.guest';
   const storage = new Map([[key, 'false']]);

@@ -1,10 +1,11 @@
-// The document's title, description and canonical link, per route. Built
+// The document's title, description, canonical link and language alternates, per route. Built
 // with DOM APIs only. Screens call `setMeta` once they know what they show
 // (a table's name or a player's name). app.js sets the route's default first.
 
 import { absolute } from './router.js';
-import { t } from './i18n.js';
+import { DEFAULT_LOCALE, LOCALES, locale, t } from './i18n.js';
 import { room } from './room.js';
+import { hashRouting } from './server.js';
 
 let current = { title: null, description: null, path: null, noindex: false };
 
@@ -17,6 +18,21 @@ function tag(selector, create) {
   return el;
 }
 
+/** The page in a language: English is the bare address, every other language is `?lang=`. */
+const languagePath = (path, code) => (code === DEFAULT_LOCALE ? path : `${path}?lang=${encodeURIComponent(code)}`);
+
+/**
+ * One alternate per language, and `x-default` (the bare address). Fragments are
+ * not crawled, so hash routing has no distinct pages to point to. The mode is
+ * never part of a canonical or alternate address.
+ */
+function paintAlternates(path) {
+  for (const link of document.head.querySelectorAll('link[rel="alternate"][hreflang]')) link.remove();
+  if (!path || hashRouting) return;
+  const alternates = [...LOCALES.map(({ code }) => [code, languagePath(path, code)]), ['x-default', path]];
+  document.head.append(...alternates.map(([hreflang, target]) => Object.assign(document.createElement('link'), { rel: 'alternate', hreflang, href: absolute(target) })));
+}
+
 function paint() {
   const { title, description, path, noindex } = current;
   document.title = title ? `${title} | ${room.name}` : room.tagline ? `${room.name} | ${room.tagline}` : room.name;
@@ -26,8 +42,9 @@ function paint() {
     for (const meta of document.querySelectorAll(`meta[property="og:${field}"],meta[name="twitter:${field}"]`)) meta.content = value;
   }
   const canonical = tag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }));
-  if (path) canonical.setAttribute('href', absolute(path));
+  if (path) canonical.setAttribute('href', absolute(languagePath(path, locale())));
   else canonical.removeAttribute('href');
+  paintAlternates(path && !noindex ? path : null);
   const robots = document.head.querySelector('meta[name="robots"]');
   if (noindex) tag('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' })).setAttribute('content', 'noindex');
   else robots?.remove();

@@ -9,13 +9,12 @@ const fromWeb = (path) => new URL(`../${path}`, import.meta.url).href;
 test('room recovery retries a stalled deep link and settings survive readiness and late branding', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const roomServer = 'https://selected.example';
-  const preset = 'https://default.example';
   const initialHash = '#/table/00000000-0000-0000-0000-000000000001';
   globalThis.location = new URL(`https://client.example/project/?server=${roomServer}${initialHash}`);
   location.replace = (url) => { location.href = url; };
   const storage = new Map([['nlh.server', 'https://saved.example']]);
   globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, removeItem: (key) => storage.delete(key) };
-  globalThis.history = { pushState: (_, __, url) => { location.href = new URL(url, location); } };
+  globalThis.history = { pushState: (_, __, url) => { location.href = new URL(url, location); }, replaceState: (_, __, url) => { location.href = new URL(url, location); } };
   globalThis.Node = globalThis.Element = Node;
   globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
   globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
@@ -62,7 +61,7 @@ test('room recovery retries a stalled deep link and settings survive readiness a
       const url = new URL(resolved.url);
       let source;
       if (url.href === fromWeb('config.js')) {
-        source = `export const WEB_MODE = 'standalone', SERVER_PRESET = '${preset}', PUBLIC_CLIENT_URL = 'https://client.example/';`;
+        source = `export const WEB_MODE = 'standalone', SERVER_PRESET = null, PUBLIC_CLIENT_URL = 'https://client.example/';`;
       } else if (url.href === fromWeb('js/core/live.js')) {
         source = `export const live = { status: 'live', statusChanged: { on() {} }, restart() {} };`;
       } else if (url.href.startsWith(fromWeb('js/screens/'))) {
@@ -101,7 +100,7 @@ test('room recovery retries a stalled deep link and settings survive readiness a
   go('/profile');
   assert.equal(screen.textContent, 'profile loading');
   const opener = dock.querySelector('.server-control');
-  assert.deepEqual(dock.querySelector('.utilities').querySelectorAll('.utility-control').map(el => el.tag), ['button', 'button', 'button']);
+  assert.deepEqual(dock.querySelector('.utilities').querySelectorAll('.utility-control').map(el => el.tag), ['button', 'button', 'button'], 'language, theme and room server; no play money in this room');
   assert.equal(opener.getAttribute('aria-label'), 'Room server');
   assert.equal(opener.getAttribute('aria-haspopup'), 'dialog');
   assert.equal(opener.textContent, '');
@@ -112,8 +111,7 @@ test('room recovery retries a stalled deep link and settings survive readiness a
   const dialog = body.querySelector('dialog');
   const input = dialog.querySelector('input');
   assert.equal(input.value, roomServer);
-  assert.match(dialog.textContent, /Use default server/);
-  assert.ok(dialog.textContent.includes(preset));
+  assert.match(dialog.textContent, /Clear server choice/);
   input.value = 'draft.example';
   input.focus();
 
@@ -140,5 +138,5 @@ test('room recovery retries a stalled deep link and settings survive readiness a
   assert.ok(!storage.has('nlh.server'));
   assert.ok(!location.searchParams.has('server'));
   assert.equal(location.hash, '#/');
-  assert.equal(serverFor(location).origin, preset);
+  assert.equal(serverFor(location).origin, null, 'with no preset, clearing the choice leaves no room');
 });

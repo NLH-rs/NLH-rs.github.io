@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset } from '../js/core/benchmarks.js';
+import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../js/core/benchmarks.js';
 
 test('leaderboard covers both inclusive local dates, including a DST transition', () => {
   const query = benchmarkQuery(new URLSearchParams({ from: '2026-03-07', to: '2026-03-08' }), 0);
@@ -38,4 +38,13 @@ test('canonical filters and offsets use API bounds and discard equivalent defaul
     assert.equal(readOffset(new URLSearchParams({ offset: value })), 0);
     assert.equal(benchmarkPath({ min_hands: value }, value), '/benchmarks');
   }
+});
+
+test('the search button is offered only for text that is not applied yet', () => {
+  assert.equal(searchPending('', ''), false);
+  assert.equal(searchPending('   ', ''), false);
+  assert.equal(searchPending('bob', ''), true);
+  assert.equal(searchPending(' bob ', 'bob'), false, 'the applied filter is trimmed');
+  assert.equal(searchPending('bobby', 'bob'), true);
+  assert.equal(searchPending('', 'bob'), true, 'a cleared box differs from the applied filter');
 });

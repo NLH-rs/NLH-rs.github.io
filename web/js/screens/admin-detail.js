@@ -14,8 +14,8 @@ import { niceTicks } from '../core/admin.js';
 import { h, ltr, render, s } from '../core/dom.js';
 import { fmtPercent } from '../core/format.js';
 import { t } from '../core/i18n.js';
-import { iconButton } from '../ui/button.js';
 import { sk } from '../ui/components.js';
+import { openModal } from '../ui/modal.js';
 import { segmented, trendChip } from './admin-ui.js';
 
 const LABEL_SPACE = 84; // pixels one x-axis label needs
@@ -144,15 +144,15 @@ function stats(spec) {
     h('div', null, h('dt', null, t('admin.detail.average')), h('dd', null, ltr(spec.unit.average(total, spec.points.length)))));
 }
 
-/** One dialog per dashboard. `open(getSpec, opener)` shows the spec `getSpec()` returns; `refresh()` redraws on new data. */
+/** One detail modal at a time. `open(getSpec, opener)` shows the spec `getSpec()` returns; `refresh()` redraws on new data. */
 export function detailDialog() {
   let current = null;
-  let opener = null;
+  let modal = null;
   let signature = '';
   let spec = null;
   let width = 0;
-  const title = h('h2', { id: 'admin-detail-title' });
-  const sub = h('p', { class: 'admin-detail-sub muted' });
+  const title = h('span');
+  const sub = h('span');
   const figure = h('strong', { class: 'admin-detail-figure' });
   const change = h('span', { class: 'admin-detail-change' });
   const caption = h('span', { class: 'muted' });
@@ -164,21 +164,12 @@ export function detailDialog() {
   const chart = h('div', { class: 'admin-detail-chart' });
   const body = h('div', { class: 'admin-detail-body' }, chart);
   const extra = h('div', { class: 'admin-detail-extra' });
-  const dialog = h('dialog', {
-    class: 'admin-detail', 'aria-labelledby': 'admin-detail-title',
-    closedby: 'any',
-    onclose: () => { if (!dialog.open) reset(); },
-  }, h('header', null, h('div', null, title, sub),
-    iconButton({ icon: 'close', label: t('admin.closeDetail'), onclick: () => dialog.close() })),
-  summary, controls, body, extra);
   const observer = typeof ResizeObserver === 'function'
     ? new ResizeObserver(() => { if (spec?.state === 'ready' && spec.kind === 'columns' && Math.abs(chart.clientWidth - width) > 8) drawChart(); }) : null;
 
   function reset() {
     observer?.disconnect();
     current = spec = null;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
-    opener = null;
     render(chart);
     render(extra);
     for (const el of [title, sub, figure, change, caption, note]) render(el);
@@ -209,7 +200,7 @@ export function detailDialog() {
 
   function draw() {
     spec = current?.();
-    if (!spec) { if (dialog.open) dialog.close(); return; }
+    if (!spec) { api.close(); return; }
     const state = spec.state ?? 'ready';
     const next = JSON.stringify([state, spec.message, spec.title, spec.subtitle, spec.unit?.id, spec.period, spec.summary, spec.note,
       spec.points?.map((p) => [p.label, p.range, String(p.value)])]);
@@ -235,19 +226,31 @@ export function detailDialog() {
     render(extra, spec.points.length ? [stats(spec), dataTable(spec)] : null);
   }
 
-  return {
-    el: dialog,
+  const api = {
     open(getSpec, from) {
       current = getSpec;
-      opener = from;
       signature = '';
-      if (dialog.open) { draw(); return; }
-      dialog.showModal();
-      dialog.scrollTop = 0;
+      if (modal) { draw(); return; }
+      const opened = openModal({
+        title, subtitle: sub, size: 'lg', className: 'admin-detail', opener: from,
+        body: [summary, controls, body, extra],
+        onClose: () => {
+          if (modal !== opened) return;
+          modal = null;
+          reset();
+        },
+      });
+      modal = opened;
       draw();
       observer?.observe(chart);
     },
     refresh: draw,
-    close() { if (dialog.open) dialog.close(); reset(); },
+    close() {
+      const open = modal;
+      modal = null;
+      open?.close();
+      reset();
+    },
   };
+  return api;
 }

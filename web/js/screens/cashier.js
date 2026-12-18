@@ -8,16 +8,18 @@ import { walletHint } from '../core/deposit-wallet.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, baseAmount, compareText, fmtInt, fmtWhen, isOnchain, networkLabel, networkName, networkOf, PLAY_NETWORK, shorten, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { hasMessage, t } from '../core/i18n.js';
-import { canSwitchMoneyMode, inMode, playMoney, setPlayMoney } from '../core/mode.js';
+import { inMode, modeChanged } from '../core/mode.js';
 import { payoutChange, validDestination } from '../core/payout.js';
 import { go, href, routeChanged } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, allAssets, assetById, assetsChanged, refreshAccount } from '../core/store.js';
-import { button, iconButton, setButton } from '../ui/button.js';
+import { button, iconButton } from '../ui/button.js';
 import { chainLogo, chainOfNetwork, explorerTxUrl } from '../ui/chains.js';
 import { assetCombobox, busy, cardTitle, chips, confirmButton, emptyState, errorText, expandableSearch, messageSlot, notify, segmented, sk, skeleton, tokenAmountField, tokenMark, VirtualList } from '../ui/components.js';
+import { depositChains, depositCopy } from '../ui/deposit-panel.js';
 import { depositStatus } from '../ui/deposit-status.js';
 import { depositWallet } from '../ui/deposit-wallet.js';
+import { openModal } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { joinPanel } from '../ui/join.js';
 import { qrSvg } from '../ui/qr.js';
@@ -125,7 +127,7 @@ function balancesToolsSkeleton() {
   const multiNetwork = !assets.length || networksOf(assets.filter((a) => inMode(a.id))).length > 1;
   return h('div', { class: 'bal-tools' }, sk('btn', 'bt-search'),
     h('div', { class: 'bt-nets' }, multiNetwork && h('div', { class: 'chips' }, sk('pill'), sk('pill'), sk('pill'))),
-    (!assets.length || canSwitchMoneyMode()) && sk('btn', 'bt-mode'), sk('btn', 'bt-toggle'));
+    sk('btn', 'bt-toggle'));
 }
 
 function depositSkeleton(wanted, needed = 0, modal = false) {
@@ -245,16 +247,6 @@ function paintBalances(body) {
   // The search keeps its element (and focus) while the chips around it repaint.
   const search = expandableSearch({ placeholder: t('cashier.searchPlaceholder'), label: t('cashier.searchLabel'), value: view.query, onInput: (q) => ((view.query = q), list.setItems(rows())) });
   const nets = h('div', { class: 'bt-nets' });
-  const mode = h('button', {
-    type: 'button', class: 'practice bt-mode',
-    onclick() {
-      setPlayMoney(!playMoney());
-      view.network = 'all';
-      search.input.value = view.query = '';
-      search.close();
-      paintAssets();
-    },
-  }, h('i', { 'aria-hidden': 'true' }), t('network.play'));
   const hide = iconButton({
     icon: 'eye',
     label: t('cashier.hideEmpty'),
@@ -283,8 +275,6 @@ function paintBalances(body) {
         list.setItems(rows());
       },
     }) : null);
-    mode.hidden = !canSwitchMoneyMode();
-    mode.setAttribute('aria-pressed', String(playMoney()));
   }
 
   function paintSummary() {
@@ -305,7 +295,7 @@ function paintBalances(body) {
     list.setItems(rows());
   }
 
-  render(tools, search.el, nets, mode, hide);
+  render(tools, search.el, nets, hide);
   render(body, h('div', { class: 'bal-layout' }, summary, tools, list.el));
   paintAssets();
   const offAccount = account.changed.on(() => {
@@ -313,9 +303,17 @@ function paintBalances(body) {
     list.setItems(rows());
   });
   const offAssets = assetsChanged.on(paintAssets);
+  // Another mode lists other assets: start from an unfiltered list.
+  const offMode = modeChanged.on(() => {
+    view.network = 'all';
+    search.input.value = view.query = '';
+    search.close();
+    paintAssets();
+  });
   return () => {
     offAccount();
     offAssets();
+    offMode();
     list.destroy();
   };
 }
@@ -329,65 +327,23 @@ function guestCard() {
 /** Open a deposit without leaving the current game. Pass the shortfall in chips. */
 export function openDeposit(assetId = null, chipsNeeded = 0) {
   const body = h('div', { class: 'cashier-body' });
-  const dialog = h('dialog', { class: 'deposit-dialog', 'aria-label': t('cashier.tab.deposit') },
-    h('header', null, cardTitle('deposit', t('cashier.tab.deposit')),
-      iconButton({ icon: 'close', label: t('cashier.closeDeposit'), autofocus: true, onclick: () => dialog.close() })),
-    body,
-  );
+  const modal = openModal({ icon: 'deposit', title: t('cashier.tab.deposit'), body, className: 'deposit-modal',
+    onClose: () => {
+      cleanup?.();
+      offSession();
+      offRoute();
+    } });
   let cleanup = null;
   function show() {
-    if (session.signedIn) cleanup = paintDeposit(body, assetId, neededChips(chipsNeeded), true, () => dialog.close());
+    if (session.signedIn) cleanup = paintDeposit(body, assetId, neededChips(chipsNeeded), true, () => modal.close());
     else render(body, guestCard());
   }
   const offSession = sessionChanged.on(() => {
-    if (cleanup) dialog.close();
-    else if (dialog.open) show();
+    if (cleanup) modal.close();
+    else if (modal.el.open) show();
   });
-  const offRoute = routeChanged.on(() => dialog.close());
-  dialog.addEventListener('close', () => {
-    cleanup?.();
-    offSession();
-    offRoute();
-    dialog.remove();
-  });
-  document.body.append(dialog);
-  dialog.showModal();
+  const offRoute = routeChanged.on(() => modal.close());
   show();
-}
-
-// Feedback must live inside the dialog: a page toast is inert behind it.
-function depositCopy(address, compact = false) {
-  const label = t('cashier.copyAddress');
-  const feedback = h('div', { class: 'deposit-feedback', role: 'status' });
-  const confirmation = compact && h('span', { class: 'sr-only', role: 'status' });
-  const copy = compact
-    ? iconButton({ label, icon: 'copy', class: 'copy' })
-    : button({ label, icon: 'copy', variant: 'primary', block: true, class: 'copy', 'aria-live': 'polite' });
-  let reset;
-  copy.addEventListener('click', async () => {
-    if (copy.getAttribute('aria-busy') === 'true') return;
-    clearTimeout(reset);
-    copy.setAttribute('aria-busy', 'true');
-    feedback.textContent = '';
-    if (confirmation) confirmation.textContent = '';
-    try {
-      await navigator.clipboard.writeText(address);
-      setButton(copy, { icon: 'check', label: t('common.copied') });
-      if (confirmation) confirmation.textContent = t('common.copied');
-      reset = setTimeout(() => setButton(copy, { icon: 'copy', label }), 1800);
-    } catch {
-      setButton(copy, { icon: 'copy', label });
-      feedback.textContent = t('common.copyBlocked');
-    } finally {
-      copy.setAttribute('aria-busy', 'false');
-    }
-  });
-  if (!compact) return [copy, feedback];
-  return [
-    h('div', { class: 'deposit-address-row' },
-      h('code', { class: 'address', tabindex: '0', dir: 'ltr' }, address), copy),
-    feedback, confirmation,
-  ];
 }
 
 function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
@@ -424,11 +380,8 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
   function paint(info) {
     // A game needs one particular token on one network. Never silently
     // substitute a different chain when that token isn't accepting deposits.
-    const chains = info.chains.map((chain) => ({
-      ...chain,
-      assets: chain.assets.map(assetById).filter((asset) => isOnchain(asset) && asset.chain_id === chain.chain_id),
-    })).filter(({ assets }) => wanted ? assets.includes(wantedAsset) : assets.length);
-    if (!chains.length || typeof info.address !== 'string' || !validDestination(info.address) || /^0x0+$/.test(info.address)) {
+    const chains = depositChains(info, wanted);
+    if (!chains.length) {
       renderContent(emptyState({ iconName: 'info', title: t('cashier.depositUnavailable') }));
       return;
     }
@@ -486,7 +439,7 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
     if (modal) {
       renderContent(status.el, !wantedAsset && (chainButtons.length > 0 || first.assets.length > 1) && network,
         selection, h('div', { class: 'qr-frame' }, qr),
-        h('div', { class: 'deposit-info' }, depositCopy(info.address, true)), wallet.element);
+        h('div', { class: 'deposit-info' }, depositCopy(info.address, { compact: true })), wallet.element);
       return;
     }
     renderContent(status.el, network, !wantedAsset && accepts,

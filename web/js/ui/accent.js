@@ -7,16 +7,15 @@
 
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { ACCENTS, isAccent, prefs, setPref } from '../core/prefs.js';
+import { ACCENTS, DEFAULT_ACCENT, isAccent, prefs, setPref } from '../core/prefs.js';
 import { room } from '../core/room.js';
 import { icon } from './icons.js';
-
-const FALLBACK = { dark: '#d6b26a', light: '#b8893a' };
 
 /** The accent the room itself would show in the current theme. */
 function roomAccent() {
   const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  return room.theme[theme]?.accent ?? FALLBACK[theme];
+  const colors = room.theme[theme];
+  return colors?.accent ?? colors?.spot ?? DEFAULT_ACCENT;
 }
 
 export function accentPicker() {

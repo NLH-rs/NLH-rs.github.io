@@ -8,7 +8,7 @@ import { t } from '../core/i18n.js';
 import { clearInvitation, invitedBy } from '../core/invitations.js';
 import { session } from '../core/session.js';
 import { button, setButton } from './button.js';
-import { copyButton, errorText, messageSlot } from './components.js';
+import { copyButton, errorText, messageSlot, sk } from './components.js';
 import { icon } from './icons.js';
 import { infoTip } from './tooltip.js';
 
@@ -16,6 +16,19 @@ import { infoTip } from './tooltip.js';
 // let the replacement panel follow the same request instead of starting over.
 const signupProof = new Proof();
 let registration = null;
+
+/**
+ * The panel before it is wanted: the same form (heading when `title` is given, caption and name
+ * field, the two buttons), so a view that waits for its data keeps the room the form will need.
+ */
+export function joinSkeleton({ title = false } = {}) {
+  return h('div', { class: `join sk-join${title ? ' join-card' : ''}`, 'aria-hidden': 'true' },
+    h('div', { class: 'join-form' },
+      title ? h('div', { class: 'join-head' }, sk('box', 'join-sk-badge'), sk('line', 'lg'), sk('circle', 'sk-info')) : null,
+      invitedBy ? sk('btn') : null,
+      h('div', { class: 'field' }, h('div', { class: 'join-caption' }, sk('line', 'w-30'), title ? null : sk('circle')), sk('btn', 'lg')),
+      sk('btn'), sk('btn')));
+}
 
 /**
  * `onReady()` runs once the account exists and its key was acknowledged.

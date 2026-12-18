@@ -9,6 +9,7 @@ import { session, sessionChanged } from '../core/session.js';
 import { button, iconButton } from './button.js';
 import { fail, notify, sk } from './components.js';
 import { icon } from './icons.js';
+import { openModal } from './modal.js';
 import { infoTip } from './tooltip.js';
 
 const labelName = (label) => t(`note.label.${label ?? 'none'}`);
@@ -82,10 +83,11 @@ export function seatNote(plate, note) {
  * account. Compact: the text, then one row with the colour swatches and two
  * icon buttons (delete, save). The explanation is a tooltip, saving and
  * failing are toasts, and nothing in the form appears or disappears, so it
- * never changes size. In a dialog, `onCancel` switches to labelled Delete,
- * Cancel and Save buttons and `onDone` runs after a save or a deletion.
+ * never changes size. In a modal, `labelled` switches to labelled Delete and
+ * Save buttons (closing the modal is the cancel) and `onDone` runs after a save
+ * or a deletion.
  */
-export function noteEditor({ player, name, onDone = null, onCancel = null }) {
+export function noteEditor({ player, name, onDone = null, labelled = false }) {
   const root = h('div', { class: 'note' });
   let label = null;
   let text = '';
@@ -129,15 +131,14 @@ export function noteEditor({ player, name, onDone = null, onCancel = null }) {
         }),
       ),
     );
-    const control = onCancel ? button : iconButton;
-    const cancel = onCancel ? button({ label: t('common.cancel'), variant: 'ghost', size: 'sm', collapse: false, onclick: onCancel }) : null;
+    const control = labelled ? button : iconButton;
     const save = control({ type: 'submit', icon: 'check', label: t('note.save'), variant: 'primary', size: 'sm', collapse: false, disabled: true });
     const remove = control({ icon: 'trash', label: t('note.delete'), variant: 'danger', size: 'sm', collapse: false, disabled: !saved, onclick: () => run(remove, () => deleteNote(player), t('note.deleted')) });
     const form = h(
       'form',
       { class: 'note-form', novalidate: true },
       h('div', { class: 'note-box' }, area, infoTip({ text: t('note.info'), label: t('note.infoLabel'), className: 'note-info' })),
-      h('div', { class: 'note-bar' }, swatches, h('div', { class: 'note-actions' }, remove, cancel, save)),
+      h('div', { class: 'note-bar' }, swatches, h('div', { class: 'note-actions' }, remove, save)),
     );
     // Saving needs something to save: a changed text or colour.
     function changed() {
@@ -230,15 +231,15 @@ export function noteEditor({ player, name, onDone = null, onCancel = null }) {
 /**
  * `{ player, name }` -> `{ el, destroy }`. A pill that previews the viewer's
  * private note (colour dot and the start of the text) and opens the editor in
- * a modal dialog: the native element traps focus, closes on Escape and
- * returns focus to the pill. Signed-out visitors get a link to join instead.
+ * a modal (see modal.js) that returns focus to the pill. Signed-out visitors
+ * get a link to join instead.
  */
 export function notePopup({ player, name }) {
   const slot = h('div', { class: 'note-slot' });
   const root = h('div', { class: 'note-popup' }, slot);
   let ready = false;
   let read = null;
-  let dialog = null;
+  let modal = null;
   let editor = null;
   let pill = null;
 
@@ -263,28 +264,27 @@ export function notePopup({ player, name }) {
   }
 
   function close() {
-    dialog?.close();
+    modal?.close();
   }
 
   function open() {
-    if (!dialog) {
-      editor = noteEditor({ player, name, onCancel: close, onDone: close });
-      dialog = h('dialog', {
-        class: 'note-dialog',
-        'aria-labelledby': `note-title-${player}`,
-        // A click on the backdrop lands on the dialog itself, never on its children.
-        onclick: (event) => event.target === dialog && close(),
-        onclose: () => editor.reset(),
+    if (modal) return;
+    editor = noteEditor({ player, name, labelled: true, onDone: close });
+    modal = openModal({
+      icon: 'note',
+      title: t('player.page.noteTitle'),
+      subtitle: t('player.page.noteInfo'),
+      size: 'sm',
+      className: 'note-modal',
+      body: editor.el,
+      opener: pill,
+      onClose: () => {
+        modal = null;
+        editor.destroy();
+        editor = null;
       },
-      h('header', null,
-        h('h2', { id: `note-title-${player}` }, icon('note'), t('player.page.noteTitle')),
-        iconButton({ label: t('common.cancel'), icon: 'close', onclick: close })),
-      h('div', { class: 'note-dialog-body' }, h('p', { class: 'muted' }, t('player.page.noteInfo')), editor.el));
-      root.append(dialog);
-    }
-    if (dialog.open) return;
-    dialog.showModal();
-    if (!matchMedia('(pointer: coarse)').matches) dialog.querySelector('.note-text')?.focus({ preventScroll: true });
+    });
+    if (!matchMedia('(pointer: coarse)').matches) modal.el.querySelector('.note-text')?.focus({ preventScroll: true });
   }
 
   function refresh() {
@@ -309,9 +309,7 @@ export function notePopup({ player, name }) {
     destroy() {
       read = null;
       offs.forEach((off) => off());
-      editor?.destroy();
-      dialog?.close();
-      dialog?.remove();
+      close();
     },
   };
 }

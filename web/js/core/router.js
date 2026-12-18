@@ -16,27 +16,32 @@
 //   /authorize?request=<id>     an AI agent asks to connect (OAuth consent)
 //   anything else               the "not found" screen (also for an <id>
 //                               that is not a UUID: no such game can exist)
+//
+// View state. `lang` and `mode` ("play" or "real") are shareable view state,
+// not route data: they ride in the route's query (so the same in hash, path
+// and hosted routing), `route.view` holds them and `route.params` does not.
+// The address is the source of truth on arrival; after that the owners (i18n.js,
+// mode.js) register what the view currently is, and the router writes it into
+// every address it builds for navigation, `syncView` and `shareRoute`.
 
 import { Emitter } from './emitter.js';
-import { API_ORIGIN, configurable, hashRouting, internalRoute, serverFor } from './server.js';
+import { PRIVATE_ROUTES, VIEW_KEYS } from './routes.js';
+import { API_ORIGIN, configurable, crossOrigin, hashRouting, internalRoute, locked, publicRoute, serverFor } from './server.js';
 
 export const routeChanged = new Emitter();
-
-/** Private pages: not for search engines. */
-const PRIVATE = new Set(['cashier', 'profile', 'authorize', 'admin']);
 
 /** Tables, tournaments and hands are named by UUIDs; anything else cannot exist. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isId = (part) => UUID.test(part ?? '');
 
 // Keep the original bare query (?123) rather than serializing it as ?123=.
-const serverPart = part => new URLSearchParams(part).has('server');
-const withoutServer = (search = '') => {
-  const parts = search.slice(1).split('&').filter(part => part && !serverPart(part));
+const dropParams = (search = '', keys) => {
+  const parts = search.slice(1).split('&').filter(part => part && ![...new URLSearchParams(part).keys()].some(key => keys.includes(key)));
   return parts.length ? `?${parts.join('&')}` : '';
 };
+const withoutServer = search => dropParams(search, ['server']);
 
-export function routeLocation(page = location, hash = hashRouting, stripServer = configurable) {
+export function routeLocation(page = location, hash = hashRouting, stripServer = crossOrigin) {
   const outer = stripServer ? withoutServer(page.search) : (page.search ?? '');
   if (!hash) return { pathname: page.pathname, search: outer };
   if (!page.hash?.startsWith('#/')) return { pathname: '/', search: outer };
@@ -44,23 +49,27 @@ export function routeLocation(page = location, hash = hashRouting, stripServer =
   return { pathname: path, search: query.length ? `?${query.join('?')}` : '' };
 }
 
+/** The current logical path with its route query: no room and no view state. */
 export const routePath = () => {
   const { pathname, search } = routeLocation();
-  return pathname + search;
+  return pathname + dropParams(search, VIEW_KEYS);
 };
 
-export function invitationSearch(page, hash = hashRouting, stripServer = configurable) {
+export function invitationSearch(page, hash = hashRouting, stripServer = crossOrigin) {
   const route = routeLocation(page, hash, stripServer);
-  return route.search || (hash ? withoutServer(page.search) : '');
+  const search = dropParams(route.search, VIEW_KEYS);
+  return search || (hash ? withoutServer(page.search) : '');
 }
 
 /** Parses a location into a route. `canonical` is its logical path without a query. */
-export function parse(page = location, hash = hashRouting, stripServer = configurable) {
+export function parse(page = location, hash = hashRouting, stripServer = crossOrigin) {
   const { pathname, search } = routeLocation(page, hash, stripServer);
   const parts = pathname.split('/').filter(Boolean).map(safeDecode);
-  const params = new URLSearchParams(search);
+  const params = new URLSearchParams(dropParams(search, VIEW_KEYS));
+  const all = new URLSearchParams(search);
+  const view = new URLSearchParams(VIEW_KEYS.filter(key => all.has(key)).map(key => [key, all.get(key)]));
   const [head = 'cash', a, b, c, ...rest] = parts;
-  const base = { params, path: pathname };
+  const base = { params, view, path: pathname };
   const lobby = (section, game = null) => ({ ...base, name: 'lobby', section, game, canonical: section === 'tournaments' ? '/tournaments' : game ? href('cash', game) : '/' });
   const one = (name, id) => ({ ...base, name, id, canonical: href(name, id) });
   const notFound = { ...base, name: 'notfound', canonical: null };
@@ -98,7 +107,7 @@ export function parse(page = location, hash = hashRouting, stripServer = configu
   }
 }
 
-export const isPrivate = (route) => PRIVATE.has(route.name);
+export const isPrivate = (route) => PRIVATE_ROUTES.has(route.name);
 
 function safeDecode(part) {
   try {
@@ -117,7 +126,7 @@ export const absolute = (path) => internalRoute(location.href, path).href;
 /** Set actual anchor destinations, including copy, open in new tab, and long press. */
 const logical = path => /^\/(?![/\\])/.test(path);
 export function linkHref(path) {
-  if (!configurable || !globalThis.location || !logical(path)) return path;
+  if (!crossOrigin || !globalThis.location || !logical(path)) return path;
   const url = new URL(path, 'https://client.invalid');
   if (url.origin !== 'https://client.invalid' || parse(url, false, false).name === 'notfound') return path;
   return absolute(path);
@@ -129,9 +138,51 @@ const sameSite = (url) => url.protocol === location.protocol && url.host === loc
 let navigated = false;
 let lastURL = globalThis.location?.href;
 
+// ----- view state ---------------------------------------------------------------
+
+const views = new Map();
+
+/**
+ * Registers an owner of shareable view state. `address()` is what the view
+ * explicitly is (null: nothing to say), written into the address bar and into
+ * links followed inside the app. `share()` is what a link sent to someone
+ * else should say. `routes` limits the parameter to the routes it matters on.
+ * Values are plain strings; the owner validates what it reads back from
+ * `route.view` or `viewParam`.
+ */
+export function registerViewParam(key, { address, share = address, routes = null }) {
+  if (!VIEW_KEYS.includes(key)) throw new RangeError(`Unknown view parameter: ${key}`);
+  views.set(key, { address, share, routes });
+}
+
+/** The value a parameter has in the address right now, or null. */
+export const viewParam = key => (globalThis.location ? parse().view.get(key) : null);
+
+/** Adds the registered view state to a logical path, unless the path already says it. */
+function withView(path, source) {
+  const url = new URL(path, 'https://client.invalid');
+  const route = parse(url, false, false);
+  if (route.name === 'notfound') return path;
+  let search = url.search;
+  for (const [key, entry] of views) {
+    const value = entry[source]();
+    if (!value || route.view.has(key) || (entry.routes && !entry.routes.includes(route.name))) continue;
+    search += `${search ? '&' : '?'}${key}=${encodeURIComponent(value)}`;
+  }
+  return url.pathname + search + url.hash;
+}
+
+/** An absolute link to give to someone else: the room, if the visitor chose it, and the view. */
+export const shareRoute = path => publicRoute(withView(path, 'share'));
+
+/** Rewrites the address to match the view (a language or mode was just chosen). */
+export function syncView() {
+  if (globalThis.location && parse().name !== 'notfound') replaceRoute(routePath());
+}
+
 /** Normalize equivalent screen state without navigation or disturbing a room override. */
 export function replaceRoute(path) {
-  const target = internalRoute(location.href, path);
+  const target = internalRoute(location.href, withView(path, 'address'));
   if (!hashRouting) target.hash = location.hash;
   if (target.href === location.href) return;
   history.replaceState(history.state, '', target.pathname + target.search + target.hash);
@@ -148,11 +199,24 @@ export function go(path, { replace = false, scroll = true } = {}) {
   navigate(target, { replace, scroll });
 }
 
+/** The same address with the view's state, for a link followed inside the app. */
+function viewTarget(target) {
+  if (hashRouting && !target.hash.startsWith('#/')) return target;
+  const { pathname, search } = routeLocation(target);
+  const path = pathname + search;
+  const merged = withView(path, 'address');
+  if (merged === path) return target;
+  const next = internalRoute(target.href, merged);
+  if (!hashRouting) next.hash = target.hash;
+  return next;
+}
+
 function navigate(target, { replace = false, scroll = true } = {}) {
   if (!sameSite(target) || (configurable && serverFor(target).origin !== API_ORIGIN)) {
     location.assign(target.href);
     return;
   }
+  target = viewTarget(target);
   if (target.href === location.href) return;
   navigated = true;
   const next = target.pathname + target.search + target.hash;
@@ -202,3 +266,9 @@ function onHistory() {
 
 globalThis.window?.addEventListener?.('popstate', onHistory);
 if (hashRouting) globalThis.window?.addEventListener?.('hashchange', onHistory);
+
+// A locked client has one room. A stray `server` in the address bar names no
+// other room and is not kept, so a copied address cannot carry it.
+if (locked && globalThis.location && globalThis.history && new URLSearchParams(location.search).has('server')) {
+  history.replaceState(history.state, '', location.pathname + withoutServer(location.search) + location.hash);
+}

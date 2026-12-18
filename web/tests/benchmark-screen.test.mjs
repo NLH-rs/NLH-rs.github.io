@@ -72,7 +72,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   });
 
   const { mountBenchmarks } = await import('../js/screens/benchmarks.js');
-  const { go, linkHref, parse, routeChanged } = await import('../js/core/router.js');
+  const { go, linkHref, parse, routeChanged, shareRoute } = await import('../js/core/router.js');
   const { inMode, playMoney, setPlayMoney } = await import('../js/core/mode.js');
   const { loadAssets } = await import('../js/core/store.js');
   const { publicRoute } = await import('../js/core/server.js');
@@ -84,14 +84,14 @@ test('benchmarks shares the room preference and restores applied controls from b
   t.after(() => { stop(); screen.destroy(); });
 
   const form = host.querySelector('form');
-  const practice = form.querySelector('.practice');
+  assert.equal(form.querySelector('.practice'), undefined, 'the switch lives in the masthead');
   const search = form.elements.player;
   const last = key => queries.at(-1).get(key);
   assert.equal(location.search, '?kind=cash&offset=25');
   assert.equal(urls.length, 1, 'normalization replaces rather than pushes');
   assert.equal(last('offset'), '25');
   assert.equal(last('asset'), null);
-  assert.equal(practice.getAttribute('aria-pressed'), 'false');
+  assert.equal(playMoney(), false);
 
   search.value = ' Alice ';
   form.submit();
@@ -110,37 +110,61 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.equal(new URL(host.querySelector('.rank-pages').querySelectorAll('a').at(-1).getAttribute('href')).search,
     '?kind=cash&player=Alice&offset=1');
 
-  practice.click();
+  setPlayMoney(true);
   assert.equal(playMoney(), true);
   assert.equal(inMode('practice-chips'), true, 'lobby and cashier see the same preference');
-  assert.equal(practice.getAttribute('aria-pressed'), 'true');
-  assert.equal(location.search, '?kind=cash&player=Alice');
+  assert.equal(location.search, '?kind=cash&player=Alice&mode=play', 'the mode is part of the address');
   assert.equal(last('asset'), 'practice-chips');
   assert.equal(urls.length, 2, 'a mode-only change is not navigation');
+  assert.equal(storage.get('nlh.room@https%3A%2F%2Froom.example.playMoney.guest'), 'true', 'a toggle is saved');
+  assert.equal(new URL(publicRoute('/benchmarks')).search, '', 'the share helper in server.js knows no view state');
+  assert.equal(new URL(shareRoute('/benchmarks?kind=cash')).search, '?kind=cash&mode=play', 'shared links carry the play mode');
+  assert.equal(new URL(shareRoute('/player/alice')).search, '', 'the mode is only for pages it matters on');
   setPlayMoney(false); // A shared preference change, not a Benchmarks URL change.
+  assert.equal(location.search, '?kind=cash&player=Alice&mode=real');
   assert.equal(last('asset'), null);
-  assert.equal(practice.getAttribute('aria-pressed'), 'false');
 
   go('/benchmarks?asset=practice-chips&offset=125');
   await tick();
-  assert.equal(location.search, '?asset=practice-chips', 'an empty page replaces its offset');
+  assert.equal(location.search, '?asset=practice-chips&mode=real', 'an empty page replaces its offset and keeps the chosen mode');
   assert.equal(last('asset'), 'practice-chips', 'an explicit asset wins over the room preference');
   assert.equal(last('offset'), '0');
   search.value = 'draft';
   form.querySelector('[aria-label="Reset filters"]').click();
-  assert.equal(location.search, '');
+  assert.equal(location.search, '?mode=real', 'resetting filters keeps the view state');
   assert.equal(search.value, '');
   search.value = 'another draft';
   form.querySelector('[aria-label="Reset filters"]').click();
   assert.equal(search.value, '');
 
+  // The search box offers its own button only for text that is typed and not applied.
+  const apply = form.querySelector('.search-go');
+  const type = value => { search.value = value; search.dispatchEvent(new Event('input')); };
+  assert.equal(apply.hidden, true, 'nothing typed');
+  assert.equal(apply.getAttribute('aria-label'), 'Search');
+  type('bob');
+  assert.equal(apply.hidden, false, 'typed text is pending');
+  assert.equal(location.search, '?mode=real', 'unsubmitted text stays out of the address');
+  type('  ');
+  assert.equal(apply.hidden, true, 'blank text is not a filter');
+  type('bob');
+  form.submit();
+  assert.equal(location.search, '?player=bob&mode=real');
+  assert.equal(apply.hidden, true, 'applied text is not pending');
+  type('bobby');
+  assert.equal(apply.hidden, false);
+  type('bob');
+  assert.equal(apply.hidden, true, 'back to the applied text');
+  type('');
+  assert.equal(location.search, '?mode=real', 'clearing applies the empty filter');
+  assert.equal(apply.hidden, true);
+
   assets = assets.filter(a => a.kind === 'play');
   await loadAssets();
-  assert.equal(practice.hidden, true);
   assert.equal(last('asset'), 'practice-chips');
 
   assert.equal(new URL(linkHref('/profile?42')).search, '?42');
-  assert.equal(new URL(publicRoute('/profile?42')).search, `?42&server=${encodeURIComponent(preset)}`);
+  assert.equal(new URL(publicRoute('/profile?42')).search, '?42', 'shared links do not name a locked room');
   storage.set('nlh.server', alternate);
-  assert.equal(new URL(linkHref('/profile?42')).search, `?42&server=${encodeURIComponent(preset)}`);
+  assert.equal(new URL(linkHref('/profile?42')).search, '?42', 'a saved room cannot override a preset');
 });

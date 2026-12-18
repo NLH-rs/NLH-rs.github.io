@@ -68,3 +68,6 @@ export function benchmarkPath(filters, offset = 0) {
   const text = search.toString();
   return text ? `/benchmarks?${text}` : '/benchmarks';
 }
+
+/** Whether the search box holds text that the applied filter does not have yet. */
+export const searchPending = (typed, applied) => typed.trim() !== applied;

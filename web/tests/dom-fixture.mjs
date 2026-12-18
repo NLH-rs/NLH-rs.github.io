@@ -43,6 +43,10 @@ export class Node extends EventTarget {
     this.parentNode.children = this.parentNode.children.filter((child) => child !== this);
     this.parentNode = null;
   }
+  after(next) {
+    next.parentNode = this.parentNode;
+    this.parentNode.children.splice(this.parentNode.children.indexOf(this) + 1, 0, next);
+  }
   replaceWith(next) {
     next.parentNode = this.parentNode;
     this.parentNode.children[this.parentNode.children.indexOf(this)] = next;

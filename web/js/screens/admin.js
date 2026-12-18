@@ -8,8 +8,9 @@ import { assetLabel, fmtDateTime, fmtInt, fmtList, fmtPercent } from '../core/fo
 import { dateFormat, t } from '../core/i18n.js';
 import { go } from '../core/router.js';
 import { allAssets, assetById, assetsChanged } from '../core/store.js';
-import { button, iconButton } from '../ui/button.js';
+import { button } from '../ui/button.js';
 import { sk } from '../ui/components.js';
+import { openModal } from '../ui/modal.js';
 import { detailDialog } from './admin-detail.js';
 import { healthStrip } from './admin-health.js';
 import { accountRef, addressRef, txRef } from './admin-links.js';
@@ -74,32 +75,33 @@ function table(label, headings, rows, numeric = []) {
 const statusBadge = (status) => h('span', { class: 'admin-status', dataset: { status } }, statusLabel(status));
 
 function activityDialog() {
-  const title = h('h2', { id: 'admin-record-title' });
-  const body = h('div', { class: 'admin-record-body' });
-  const el = h('dialog', { class: 'admin-record', 'aria-labelledby': title.id, closedby: 'any',
-    onclose: () => { if (!el.open) render(body); },
-  }, h('header', null, title, iconButton({ icon: 'close', label: t('admin.closeDetail'), onclick: () => el.close() })), body);
+  let modal = null;
   return {
-    el,
-    close() { if (el.open) el.close(); render(body); },
+    close() { modal?.close(); },
     open(row, isDeposit, chain) {
-      title.textContent = t(isDeposit ? 'admin.deposits' : 'admin.withdrawals');
+      modal?.close();
       const reason = isDeposit ? row.reason : row.error;
-      render(body,
-        h('div', { class: 'admin-asset-head' }, assetName(row.asset), statusBadge(row.status)),
-        facts([
-          ['admin.recorded', date(row.created_at)], ['pref.amounts.chips', count(row.chips)],
-          ['admin.baseUnits', count(row.amount)], isDeposit ? ['admin.dust', count(row.dust)] : ['admin.withdrawalFee', count(row.fee)],
-        ]),
-        reason && h('p', { class: 'msg', dataset: { kind: 'error' } }, reason),
-        facts([
-          ['admin.account', accountRef(row.account, { full: true })],
-          ['admin.recordId', code(isDeposit ? row.transfer : row.id)],
-          ...(!isDeposit ? [['common.network', ltr(chain)], ['admin.destination', addressRef(chain, row.address, { full: true })]] : []),
-          ['admin.transaction', txRef(chain, isDeposit ? row.tx : row.tx_hash, { full: true })],
-        ]));
-      el.showModal();
-      body.scrollTop = 0;
+      const opened = openModal({
+        icon: isDeposit ? 'deposit' : 'withdraw',
+        title: t(isDeposit ? 'admin.deposits' : 'admin.withdrawals'),
+        className: 'admin-record',
+        onClose: () => { if (modal === opened) modal = null; },
+        body: [
+          h('div', { class: 'admin-asset-head' }, assetName(row.asset), statusBadge(row.status)),
+          facts([
+            ['admin.recorded', date(row.created_at)], ['pref.amounts.chips', count(row.chips)],
+            ['admin.baseUnits', count(row.amount)], isDeposit ? ['admin.dust', count(row.dust)] : ['admin.withdrawalFee', count(row.fee)],
+          ]),
+          reason && h('p', { class: 'msg', dataset: { kind: 'error' } }, reason),
+          facts([
+            ['admin.account', accountRef(row.account, { full: true })],
+            ['admin.recordId', code(isDeposit ? row.transfer : row.id)],
+            ...(!isDeposit ? [['common.network', ltr(chain)], ['admin.destination', addressRef(chain, row.address, { full: true })]] : []),
+            ['admin.transaction', txRef(chain, isDeposit ? row.tx : row.tx_hash, { full: true })],
+          ]),
+        ],
+      });
+      modal = opened;
     },
   };
 }
@@ -363,11 +365,7 @@ export function mountAdmin(root) {
   const message = h('p', { class: 'msg', role: 'alert' });
   const progress = h('p', { class: 'msg', role: 'status' });
   const submit = button({ label: t('admin.unlock'), type: 'submit', variant: 'primary' });
-  const dialog = h('dialog', {
-    class: 'admin-dialog', 'aria-labelledby': 'admin-dialog-title', 'aria-describedby': 'admin-token-hint',
-    oncancel: (event) => { event.preventDefault(); go('/'); },
-  }, h('header', null, h('h2', { id: 'admin-dialog-title' }, t('admin.unlockTitle'))),
-  h('form', { autocomplete: 'off', onsubmit: (event) => {
+  const form = h('form', { class: 'admin-unlock-form', autocomplete: 'off', onsubmit: (event) => {
     event.preventDefault();
     if (verifying) return;
     const value = input.value.trim();
@@ -380,10 +378,30 @@ export function mountAdmin(root) {
     progress.textContent = t('admin.verifying');
     load(allKeys());
   } },
-  h('p', { id: 'admin-token-hint' }, t('admin.tokenHint')),
   h('div', { class: 'field' }, h('label', { for: input.id }, t('admin.token')), input),
-  message, progress, h('div', { class: 'admin-actions' },
-    button({ label: t('common.backToLobby'), variant: 'ghost', href: '/' }), submit)));
+  message, progress, submit);
+  let unlock = null;
+
+  /** The unlock modal; closing it without a token leaves for the lobby. */
+  function showUnlock() {
+    if (unlock) return;
+    const opened = openModal({
+      icon: 'lock', title: t('admin.unlockTitle'), subtitle: t('admin.tokenHint'), size: 'sm', className: 'admin-unlock',
+      opener: null, body: form,
+      onClose: (why) => {
+        if (unlock === opened) unlock = null;
+        if (why === 'dismiss' && !destroyed) go('/');
+      },
+    });
+    unlock = opened;
+    input.focus();
+  }
+
+  function closeUnlock() {
+    const open = unlock;
+    unlock = null;
+    open?.close();
+  }
 
   function forget(error) {
     token = null;
@@ -406,7 +424,7 @@ export function mountAdmin(root) {
 
   function lock(error) {
     forget(error);
-    if (!dialog.open) dialog.showModal();
+    showUnlock();
     input.focus();
   }
 
@@ -449,7 +467,7 @@ export function mountAdmin(root) {
       progress.textContent = '';
       actions.hidden = false;
       content.inert = false;
-      dialog.close();
+      closeUnlock();
       heading.focus();
     }
     paint();
@@ -616,7 +634,7 @@ export function mountAdmin(root) {
     }
   }
 
-  render(root, page, dialog, detail.el, record.el);
+  render(root, page);
   lock();
   // Leaving the document can put the entire DOM in the browser's back/forward
   // cache without destroying the SPA. Scrub it before that snapshot.
@@ -629,7 +647,7 @@ export function mountAdmin(root) {
     destroy() {
       destroyed = true;
       forget();
-      if (dialog.open) dialog.close();
+      closeUnlock();
       detail.close();
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);

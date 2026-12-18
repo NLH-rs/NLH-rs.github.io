@@ -71,7 +71,7 @@ test('saved themes, language and direction apply before first paint in all 20 lo
   assert.equal(codes.length, 20);
   const boot = new vm.Script(read('theme-init.js'));
   for (const code of codes) {
-    assert.ok(read('js/core/i18n.js').includes(`code: '${code}'`), code);
+    assert.ok(read('js/core/locales.js').includes(`code: '${code}'`), code);
     for (const theme of ['light', 'dark']) {
       const documentElement = { dataset: {} };
       const hints = [];
@@ -85,4 +85,29 @@ test('saved themes, language and direction apply before first paint in all 20 lo
       assert.deepEqual(hints, code === 'en' ? [] : [`${prefix}${base}/locales/${code}.js`]);
     }
   }
+});
+
+test('a language in the address applies before first paint, for every routing mode, without being saved', () => {
+  const source = readFileSync(new URL('../theme-init.js', import.meta.url), 'utf8');
+  const run = (mode, page, saved) => {
+    const documentElement = { dataset: {} };
+    const hints = [];
+    const writes = [];
+    new vm.Script(source.replaceAll('%MODE%', mode).replaceAll('%ASSETS%', '/club')).runInNewContext({
+      location: { pathname: '/', search: '', hash: '', ...page },
+      localStorage: { getItem: key => (key === 'nlh.lang' ? saved ?? null : null), setItem: (...args) => writes.push(args) },
+      window: { matchMedia: () => ({ matches: false }) },
+      document: { documentElement, createElement: () => ({}), head: { appendChild: node => hints.push(node.href) } },
+    });
+    assert.deepEqual(writes, []);
+    return { lang: documentElement.lang, dir: documentElement.dir, hints };
+  };
+  const hash = run('standalone', { search: '?server=x', hash: '#/tournaments?kind=a&lang=fa' }, 'de');
+  assert.deepEqual(hash, { lang: 'fa', dir: 'rtl', hints: ['/club/locales/fa.js'] });
+  assert.equal(run('path', { pathname: '/tournaments', search: '?42&lang=pt-BR' }).lang, 'pt-BR');
+  assert.equal(run('hosted', { search: '?lang=zh' }).lang, 'zh-CN', 'aliases agree with i18n.js');
+  assert.equal(run('hosted', { search: '?lang=pt-PT' }).lang, 'pt-BR');
+  assert.equal(run('hosted', { search: '?lang=xx' }, 'ur').lang, 'ur', 'an unknown language falls back to the saved one');
+  assert.equal(run('hosted', { search: '?lang=%E0%A4' }, 'de').lang, 'de', 'a malformed value is ignored');
+  assert.equal(run('standalone', { search: '?lang=ru', hash: '#/' }).lang, undefined, 'hash routes read the route query');
 });

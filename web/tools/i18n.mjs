@@ -10,7 +10,7 @@
 //                                   plural forms follow the language's CLDR
 //                                   categories, removed keys are dropped
 //   node web/tools/i18n.mjs add xx  (after adding { code: 'xx', ... } to LOCALES
-//                                   in js/core/i18n.js) creates locales/xx.js
+//                                   in js/core/locales.js) creates locales/xx.js
 //   node web/tools/i18n.mjs plurals  refresh the catalog schema from this Node's ICU
 //
 // No dependencies; `check` exits with 1 on a problem, so it can run in CI.
@@ -24,9 +24,9 @@ const localesDir = join(web, 'locales');
 const TODO = '// TODO';
 const CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
-// i18n.js needs a browser (document); read the language list from its source instead.
+// locales.js is plain data, but this tool keeps no module state: read the list from its source.
 function languages() {
-  const source = readFileSync(join(web, 'js/core/i18n.js'), 'utf8');
+  const source = readFileSync(join(web, 'js/core/locales.js'), 'utf8');
   const block = source.slice(source.indexOf('export const LOCALES = ['), source.indexOf('];', source.indexOf('export const LOCALES = [')));
   return [...block.matchAll(/code: '([^']+)', name: '([^']+)', dir: '(ltr|rtl)', intl: '([^']+)'/g)].map(([, code, name, dir, intl]) => ({ code, name, dir, intl }));
 }
