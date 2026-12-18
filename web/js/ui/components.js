@@ -636,7 +636,7 @@ export function amountControl({ min, max, value, step = 1, asset = null, presets
     range.value = String(current);
     if (document.activeElement !== field) field.value = String(current);
     const span = max - min || 1;
-    vars(range, { fill: `${((current - min) / span) * 100}%` });
+    vars(range, { pct: `${((current - min) / span) * 100}%` });
     token.textContent = isOnchain(asset) ? t('amount.about', { token: tokenAmount(current, asset), symbol: asset.symbol }) : t('amount.chips', { count: current });
     for (const b of presetRow.children) b.setAttribute('aria-pressed', String(Number(b.dataset.value) === current));
   }

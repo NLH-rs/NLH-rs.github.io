@@ -26,3 +26,14 @@ test('no stylesheet but the tokens and the skeletons names a literal colour', ()
     assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(\s*\d/, `${file}.css`);
   }
 });
+
+test('scripts never set --fill on an element: it is the accent colour, not a percentage', async () => {
+  const { readdirSync, readFileSync: read } = await import('node:fs');
+  const root = new URL('../js/', import.meta.url);
+  for (const dir of readdirSync(root)) {
+    for (const file of readdirSync(new URL(`${dir}/`, root)).filter((name) => name.endsWith('.js'))) {
+      const source = read(new URL(`${dir}/${file}`, root), 'utf8');
+      assert.doesNotMatch(source, /vars\([^)]*\{\s*fill\s*:|--fill['"]\s*,/, `${dir}/${file}`);
+    }
+  }
+});
