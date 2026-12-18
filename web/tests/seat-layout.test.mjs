@@ -51,6 +51,22 @@ const box = ({ x, y, w, h }) => ({ x, y, w, h });
 // Strictly overlapping by more than rounding noise.
 const clash = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w - 0.01 && Math.abs(a.y - b.y) * 2 < a.h + b.h - 0.01;
 
+test('winning cards and plate rings have room at each edge of the clipped stage', () => {
+  for (const [width, height] of VIEWPORTS) {
+    for (let count = 2; count <= 10; count += 1) {
+      for (const hero of [true, false]) {
+        const { seats } = layoutTable(width, height, count, { hero, corners: 52 });
+        for (const { x, y, w, h } of seats) {
+          const label = `${width}x${height} seats=${count} hero=${hero} at ${x},${y}`;
+          assert.ok(x - w / 2 >= 5 && width - (x + w / 2) >= 5, `${label}: card rings`);
+          assert.ok(y - h / 2 >= 5 + h * 0.06, `${label}: lifted card and ring`);
+          assert.ok(height - (y + h / 2) >= 4, `${label}: winner plate ring`);
+        }
+      }
+    }
+  }
+});
+
 test('video tiles never overlap each other, the board, the corner controls or the stage edge', () => {
   for (const [width, height] of VIEWPORTS) {
     for (let count = 2; count <= 10; count += 1) {

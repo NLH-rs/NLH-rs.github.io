@@ -4,6 +4,9 @@
 // so sitting down does not move the felt or the board.
 
 const SAMPLES = 480;
+// Paint beyond the seat box in table.css: the winning rings reach 5px
+// outwards and a lifted card can rise by another 6% of the seat height.
+const SEAT_EDGE = 6;
 
 /** Seat boxes (and so camera tiles) are 4:3, height over width. */
 export const SEAT_RATIO = 0.75;
@@ -135,10 +138,10 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
     const seatH = seatW * SEAT_RATIO;
     const heroW = seatW * 1.3;
     const heroH = seatH * 1.75;
-    // Keep the seat bounds inside the stage with their centres on the rail.
-    const a = width / 2 - heroW / 2 - 2;
-    const top = seatH / 2 + 2 + lift;
-    const bottom = heroH / 2 + 2;
+    // Keep the seat and its showdown decoration inside the clipped stage.
+    const a = width / 2 - heroW / 2 - SEAT_EDGE;
+    const top = seatH / 2 + SEAT_EDGE + Math.ceil(seatH * 0.06) + lift;
+    const bottom = heroH / 2 + SEAT_EDGE;
     const b = (height - top - bottom) / 2;
     const ccy = top + b;
     const path = superellipse(cx, ccy, a, b, n);
@@ -171,7 +174,7 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
   result.board = placeBoard(result);
   // Observers still see a regular bottom seat aligned to the bottom edge.
   const seats = seatBounds.map((box, k) =>
-    k === 0 && !hero ? { x: box.x, y: height - seatH / 2 - 2, w: seatW, h: seatH, hero: false } : { ...box, hero: k === 0 });
+    k === 0 && !hero ? { x: box.x, y: height - seatH / 2 - SEAT_EDGE, w: seatW, h: seatH, hero: false } : { ...box, hero: k === 0 });
   result.seats = seats;
   const b = result.board;
   const boardBox = { left: b.x - b.width / 2 - 4, right: b.x + b.width / 2 + 4, top: b.y - b.height / 2 - 26, bottom: b.y + b.height / 2 + 4 };
