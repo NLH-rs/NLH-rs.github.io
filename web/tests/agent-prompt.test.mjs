@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { playPrompt, promptAddresses, promptDefaults } from '../js/core/agent-prompt.js';
+import { LOCALES } from '../js/core/locales.js';
 import { payoutChange, validDestination } from '../js/core/payout.js';
 
 import en from '../locales/en.js';
-const t = (key, values) => en[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const translate = dictionary => (key, values) => dictionary[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const t = translate(en);
 
 test('default to a goal for USDC and play money, nothing otherwise', () => {
   assert.deepEqual(promptDefaults(['ETH', 'USDC']), { symbol: 'USDC', limit: '10' });
@@ -16,18 +18,37 @@ test('default to a goal for USDC and play money, nothing otherwise', () => {
 
 test('friend prompt has a bare invitation on both API endpoints and no credentials', () => {
   const addresses = promptAddresses('http://user:pass@127.0.0.1:81/profile?key=secret#token', 1);
-  assert.equal(playPrompt(t, addresses), 'Play NLH poker for me. Follow `http://127.0.0.1:81/skill.md?1` or use `http://127.0.0.1:81/mcp?1`');
+  const endpoints = "`curl 'http://127.0.0.1:81/skill.md?1'` or `http://127.0.0.1:81/mcp?1`";
+  assert.equal(playPrompt(t, addresses), `Play NLH for me. ${endpoints}`);
+  assert.equal(playPrompt(t, addresses, { limit: '1000 PLAY' }), `/goal Keep playing NLH until ±1000 PLAY net profit/loss. ${endpoints}`);
 });
 
 test('private prompts have an agent token, with an optional configurable goal', () => {
   const addresses = promptAddresses('https://api.test/');
-  const message = 'Play NLH poker for me. Follow `https://api.test/skill.md` or use `https://api.test/mcp` with Bearer `test-key`';
-  assert.equal(playPrompt(t, addresses, { token: 'test-key' }), message);
+  const endpoints = '`curl https://api.test/skill.md` or `https://api.test/mcp`';
+  assert.equal(playPrompt(t, addresses, { token: 'test-key' }),
+    `Play NLH for me. ${endpoints} with Bearer \`test-key\``);
   for (const limit of ['10', '2.50']) {
     assert.equal(playPrompt(t, addresses, { token: 'test-key', limit: `${limit} USDC` }),
-      `/goal Play NLH poker for me continuously until net profit or loss reaches ${limit} USDC. Follow \`https://api.test/skill.md\` or use \`https://api.test/mcp\` with Bearer \`test-key\``);
+      `/goal Keep playing NLH until ±${limit} USDC net profit/loss. ${endpoints} with Bearer \`test-key\``);
   }
   assert.doesNotMatch(playPrompt(t, addresses, { limit: '10 USDC' }), /Bearer|test-key/);
+});
+
+test('every locale uses an explicit curl command and a standalone MCP URL in both prompts', async () => {
+  const addresses = promptAddresses('https://nlhe.top');
+  for (const { code } of LOCALES) {
+    const { default: dictionary } = await import(`../locales/${code}.js`);
+    const localized = translate(dictionary);
+    const play = playPrompt(localized, addresses);
+    const goal = playPrompt(localized, addresses, { limit: '1000 PLAY' });
+    assert.doesNotMatch(play, /^\/goal /, code);
+    assert.match(goal, /^\/goal .*±1000 PLAY/, code);
+    for (const prompt of [play, goal]) {
+      assert.ok(prompt.includes('`curl https://nlhe.top/skill.md`'), code);
+      assert.ok(prompt.includes('`https://nlhe.top/mcp`'), code);
+    }
+  }
 });
 
 test('one-off withdrawals leave settings alone; saving and automation are separate choices', () => {

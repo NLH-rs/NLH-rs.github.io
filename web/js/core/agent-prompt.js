@@ -14,6 +14,9 @@ export function promptAddresses(api, invitation) {
 }
 
 export function playPrompt(t, addresses, { token, limit } = {}) {
-  const play = limit ? `/goal ${t('agents.goal', { ...addresses, limit })}` : t('agents.play', addresses);
+  // Quote shell metacharacters (e.g. the invitation's `?`) only in the curl argument.
+  const { skill } = addresses;
+  const args = { ...addresses, skill: /^[a-z\d:/._-]+$/i.test(skill) ? skill : `'${skill.replaceAll("'", "'\\''")}'` };
+  const play = limit ? `/goal ${t('agents.goal', { ...args, limit })}` : t('agents.play', args);
   return token ? `${play} ${t('agents.bearer', { token })}` : play;
 }
