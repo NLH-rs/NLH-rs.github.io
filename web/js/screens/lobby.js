@@ -288,7 +288,7 @@ export function mountLobby(root, route) {
     const play = playMoney() ? allAssets().find(a => a.kind === 'play') : null;
     if (keyed(networks, JSON.stringify([network, play?.id, ...counts]), () => play ? chips({
       value: play.id, label: t('common.network'), className: 'chips-icons-narrow',
-      items: [{ key: play.id, mark: tokenMark(play), label: assetLabel(play), count: total }],
+      items: [{ key: play.id, chain: null, label: assetLabel(play), count: total }],
       onChange() {},
     }) : nets.length < 2 ? null : chips({
       value: network, label: t('common.network'), className: 'chips-icons-narrow',
