@@ -33,7 +33,7 @@
   .rank-tools.catalog-tools { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
   .rank-tools.catalog-tools .search { grid-column: 1 / -1; grid-row: 1; margin: 0; }
   .rank-tools.catalog-tools .format-picker { grid-row: 2; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-  .rank-tools.catalog-tools .rank-pick-mode { grid-column: 1 / span 4; }
+  .rank-tools.catalog-tools .rank-pick-players { grid-column: 1 / span 4; }
   .rank-tools.catalog-tools .rank-pick-kind { grid-column: 5 / span 6; }
   .rank-tools.catalog-tools .rank-pick-order { grid-column: 11 / -1; }
   .rank-dates.catalog-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

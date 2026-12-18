@@ -102,6 +102,18 @@ test('closing waits for the leave animation and update() changes the header in p
   assert.equal(dialogs().length, 0);
 });
 
+test('an infinite animation inside the body never keeps a closed modal on the page', async () => {
+  const modal = openModal({ title: 'Deposit', opener: null });
+  const never = new Promise(() => {});
+  modal.el.getAnimations = () => [
+    { finished: never, effect: { getComputedTiming: () => ({ endTime: Infinity }) } },
+    { finished: Promise.resolve(), effect: { getComputedTiming: () => ({ endTime: 200 }) } },
+  ];
+  modal.close();
+  await new Promise(setImmediate);
+  assert.equal(dialogs().length, 0);
+});
+
 test('the shared styles lock page scroll, honour reduced motion and keep language cells equal', () => {
   const css = readFileSync(new URL('../css/shell.css', import.meta.url), 'utf8');
   assert.match(css, /html:has\(dialog\.modal:modal\) \{ overflow: hidden; \}/);

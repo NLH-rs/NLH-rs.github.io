@@ -22,7 +22,6 @@ import { languagePicker } from '../ui/language.js';
 import { joinPanel } from '../ui/join.js';
 import { openModal } from '../ui/modal.js';
 import { invitePanel } from '../ui/invite.js';
-import { openDeposit } from './cashier.js';
 import { handRow, handSkeletons } from '../ui/hands.js';
 import { agentGuestCard, agentsCard } from '../ui/agents.js';
 
@@ -199,7 +198,7 @@ export function mountProfile(root) {
   }
 
   function identity(memberSince) {
-    const deposit = allAssets().some(isOnchain) ? button({ label: t('cashier.tab.deposit'), icon: 'deposit', variant: 'primary', class: 'identity-deposit', collapse: false, 'aria-haspopup': 'dialog', onclick: () => openDeposit() }) : null;
+    const deposit = allAssets().some(isOnchain) ? button({ label: t('cashier.tab.deposit'), icon: 'deposit', variant: 'primary', class: 'identity-deposit', collapse: false, href: href('cashier', 'deposit') }) : null;
     keyButton = button({ label: t('profile.key.title'), icon: 'key', class: 'key-open', 'aria-haspopup': 'dialog', collapse: false, onclick: openKey });
     return h(
       'section',

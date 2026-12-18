@@ -27,6 +27,14 @@ import { icon as iconSvg } from './icons.js';
 
 const SIZES = new Set(['sm', 'md', 'lg']);
 let serial = 0;
+// The longest a leave animation may hold the dialog open (well above --modal-ms).
+const CLOSE_LIMIT_MS = 600;
+
+/** True for an animation that finishes on its own (not `infinite`). */
+function finite(animation) {
+  const timing = animation.effect?.getComputedTiming?.();
+  return !timing || Number.isFinite(timing.endTime ?? timing.activeDuration ?? 0);
+}
 
 export function openModal({ icon = null, title, subtitle = null, body = null, actions = [], size = 'md', className = '', opener = document.activeElement, onClose } = {}) {
   const id = `modal-${++serial}`;
@@ -74,7 +82,11 @@ export function openModal({ icon = null, title, subtitle = null, body = null, ac
       return;
     }
     dialog.dataset.closing = '';
-    Promise.allSettled(dialog.getAnimations({ subtree: true }).map((animation) => animation.finished)).then(() => dialog.close());
+    // Only finite animations end: an infinite one inside the body (a spinner, a pulse,
+    // a skeleton shimmer) would keep the invisible dialog open and block the page.
+    const leaving = dialog.getAnimations({ subtree: true }).filter(finite).map((animation) => animation.finished);
+    const timeout = new Promise((resolve) => setTimeout(resolve, CLOSE_LIMIT_MS));
+    Promise.race([Promise.allSettled(leaving), timeout]).then(() => { if (dialog.open) dialog.close(); });
   }
 
   // Esc: take over the native close so it animates and cannot skip the cleanup.

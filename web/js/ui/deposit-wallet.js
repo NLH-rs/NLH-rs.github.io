@@ -16,7 +16,6 @@
 //
 // It returns `{ element, setTarget({ asset, amount, address }), flow, destroy() }`. The element is
 // hidden while no wallet exists; with several wallets there is one button per wallet.
-// `depositWallet` builds the Deposit modal's block: one such button per token on a network.
 
 import { createWalletFlow, watchWallets } from '../core/deposit-wallet.js';
 import { h, render, s } from '../core/dom.js';
@@ -152,38 +151,5 @@ export function walletPayButton({ asset = null, amount = 0, address = null, comp
       paintFlow();
     },
     destroy() { own?.abort(); },
-  };
-}
-
-/** The Deposit modal's block: a pay button for each token of the chosen network. */
-export function depositWallet(needed, signal, { onPhase } = {}) {
-  const element = h('div', { class: 'deposit-wallet', hidden: true });
-  let address = null;
-  let instances = [];
-  let network = null;
-
-  function setNetwork(assets) {
-    network?.abort();
-    network = new AbortController();
-    signal.addEventListener('abort', () => network.abort(), { once: true, signal: network.signal });
-    const available = new Set();
-    element.hidden = true;
-    instances = assets.map((asset) => walletPayButton({
-      asset, amount: needed, address, detail: assets.length > 1 ? asset.symbol : null, signal: network.signal, onPhase,
-      onAvailable(on) {
-        on ? available.add(asset) : available.delete(asset);
-        element.hidden = !available.size;
-      },
-    }));
-    render(element, instances.map((instance) => instance.element));
-  }
-
-  return {
-    element,
-    setNetwork,
-    setAddress(next) {
-      address = next;
-      for (const instance of instances) instance.setTarget({ address });
-    },
   };
 }

@@ -9,7 +9,7 @@ test('leaderboard covers both inclusive local dates, including a DST transition'
 });
 
 test('pagination keeps filters, trims the player and omits empty fields', () => {
-  const filters = new URLSearchParams({ player: ' A&B ', mode: 'agent', kind: 'cash', sort: 'hands', order: 'asc', min_hands: '500', asset: '', from: '', to: '' });
+  const filters = new URLSearchParams({ player: ' A&B ', players: 'agent', kind: 'cash', sort: 'hands', order: 'asc', min_hands: '500', asset: '', from: '', to: '' });
   assert.deepEqual(Object.fromEntries(benchmarkQuery(filters, PAGE_SIZE)), {
     player: 'A&B', mode: 'agent', kind: 'cash', sort: 'hands', order: 'asc',
     min_hands: '500', limit: String(PAGE_SIZE), offset: String(PAGE_SIZE),
@@ -17,16 +17,16 @@ test('pagination keeps filters, trims the player and omits empty fields', () => 
 });
 
 test('filters read from the address ignore unknown choices and trim text', () => {
-  const filters = readFilters(new URLSearchParams({ mode: 'robot', kind: 'cash', sort: 'hands', order: 'up', player: ' Ann ', other: 'x' }));
+  const filters = readFilters(new URLSearchParams({ players: 'robot', kind: 'cash', sort: 'hands', order: 'up', player: ' Ann ', other: 'x' }));
   assert.deepEqual(filters, { ...FILTER_DEFAULTS, kind: 'cash', sort: 'hands', player: 'Ann' });
   assert.deepEqual(readFilters(new URLSearchParams()), FILTER_DEFAULTS);
 });
 
 test('addresses omit defaults and round-trip through the filters', () => {
   assert.equal(benchmarkPath(FILTER_DEFAULTS), '/benchmarks');
-  const filters = { ...FILTER_DEFAULTS, mode: 'agent', player: 'A&B', order: 'asc' };
+  const filters = { ...FILTER_DEFAULTS, players: 'agent', player: 'A&B', order: 'asc' };
   const path = benchmarkPath(filters, PAGE_SIZE);
-  assert.equal(path, `/benchmarks?mode=agent&player=A%26B&order=asc&offset=${PAGE_SIZE}`);
+  assert.equal(path, `/benchmarks?players=agent&player=A%26B&order=asc&offset=${PAGE_SIZE}`);
   assert.deepEqual(readFilters(new URL(path, 'http://x').searchParams), filters);
 });
 
@@ -47,4 +47,9 @@ test('the search button is offered only for text that is not applied yet', () =>
   assert.equal(searchPending(' bob ', 'bob'), false, 'the applied filter is trimmed');
   assert.equal(searchPending('bobby', 'bob'), true);
   assert.equal(searchPending('', 'bob'), true, 'a cleared box differs from the applied filter');
+});
+
+test('the player filter never uses `mode`, the play-money view parameter', async () => {
+  const { VIEW_KEYS } = await import('../js/core/routes.js');
+  for (const key of Object.keys(FILTER_DEFAULTS)) assert.ok(!VIEW_KEYS.includes(key), key);
 });

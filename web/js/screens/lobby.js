@@ -1,7 +1,7 @@
 import { filterCatalog, prizePool, ticketList } from '../core/catalog.js';
 import { fetchGame } from '../core/api.js';
 import { h, keyed, ltr, render } from '../core/dom.js';
-import { assetLabel, fmtInt, fmtNumber, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain } from '../core/format.js';
+import { assetLabel, fmtInt, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain, usdAmount } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { inMode, modeChanged, playMoney } from '../core/mode.js';
@@ -64,19 +64,14 @@ const stat = (name, value) => h('span', { class: 'metric' },
 const format = n => n === 2 ? t('lobby.headsUp') : t('lobby.seatsMax', { seats: n });
 const amount = (value, asset) => tokenAmount(value, asset) ?? fmtInt(value);
 
+// A priced token shows dollars, the easiest unit to compare; the token amount is the tooltip.
+// Play money and unpriced tokens show their own amount.
 function stake(name, asset, values, separator = '', breakdown = '') {
-  const text = values.map(value => amount(value, asset)).join(separator);
-  let estimate;
-  if (isOnchain(asset) && Number.isFinite(asset.usd_price) && asset.usd_price > 0) {
-    const dollars = values.map(value => Number(tokenAmountPlain(value, asset)) * asset.usd_price);
-    if (dollars.every(Number.isFinite)) {
-      estimate = '≈ ' + dollars.map(value => fmtNumber(value, {
-        style: 'currency', currency: 'USD', ...(value > 0 && value < .01 ? { maximumSignificantDigits: 2 } : {}),
-      })).join(separator);
-    }
-  }
-  const metric = stat(name, ltr(text));
-  const detail = [breakdown, estimate].filter(Boolean).join(' · ');
+  const tokens = values.map(value => amount(value, asset)).join(separator);
+  const dollars = values.map(value => usdAmount(value, asset));
+  const priced = dollars.every(Boolean);
+  const metric = stat(name, ltr(priced ? dollars.join(separator) : tokens));
+  const detail = [breakdown, priced && `${tokens} ${asset.symbol}`].filter(Boolean).join(' · ');
   if (detail) {
     metric.dataset.tip = detail;
     metric.append(h('span', { class: 'sr-only' }, detail));
@@ -111,8 +106,8 @@ function ticket(item, cash) {
       h('span', { class: 'ticket-status' },
         cash ? h('span', { class: 'format', 'data-size': group(item, true) }, format(item.seats)) : phasePill(item.phase),
         occupancy)),
-    cash ? stake('tournament.blinds', asset, [item.small_blind, item.big_blind], ' / ') : tournamentBuyIn(item, asset),
-    cash ? stake('tournament.buyIn', asset, [item.min_buy_in, item.max_buy_in], ' – ') :
+    cash ? stake('tournament.buyIn', asset, [item.min_buy_in, item.max_buy_in], ' – ') : tournamentBuyIn(item, asset),
+    cash ? stake('tournament.blinds', asset, [item.small_blind, item.big_blind], ' / ') :
       stake('tournament.prizePool', asset, [prizePool(item)]));
 }
 
@@ -261,7 +256,7 @@ export function mountLobby(root, route) {
     grid.setAttribute('aria-busy', String(!data));
     if (!data) {
       render(stats, totalsSkeleton(cash ? 3 : 2));
-      render(networks, playMoney() ? null : h('div', { class: 'sk-row' }, Array.from({ length: 5 }, () => sk('pill'))));
+      render(networks, h('div', { class: 'sk-row' }, Array.from({ length: playMoney() ? 1 : 5 }, () => sk('pill'))));
       render(grid, Array.from({ length: 8 }, tileSkeleton));
       return;
     }
@@ -289,7 +284,13 @@ export function mountLobby(root, route) {
     const active = networks.querySelector('[aria-checked="true"]');
     const restore = networks.contains(document.activeElement);
     const left = active?.parentElement.scrollLeft;
-    if (keyed(networks, JSON.stringify([network, ...counts]), () => nets.length < 2 ? null : chips({
+    // Play money has one network: the strip then shows its asset, selected, so the row stays in place.
+    const play = playMoney() ? allAssets().find(a => a.kind === 'play') : null;
+    if (keyed(networks, JSON.stringify([network, play?.id, ...counts]), () => play ? chips({
+      value: play.id, label: t('common.network'), className: 'chips-icons-narrow',
+      items: [{ key: play.id, mark: tokenMark(play), label: assetLabel(play), count: total }],
+      onChange() {},
+    }) : nets.length < 2 ? null : chips({
       value: network, label: t('common.network'), className: 'chips-icons-narrow',
       items: [{ key: 'all', chain: 'all', label: t('network.all'), count: total },
         ...nets.map(key => ({ key, chain: chainOfNetwork(allAssets(), key), label: networkName(key), count: counts.get(key) }))],

@@ -4,9 +4,12 @@
 //   depositChains(info, assetId)   the chains of the room's deposit-address answer a deposit
 //                                  may use (none when the address is unusable)
 //   depositCopy(address, options)  a copy control (and its feedback) for the address
+//   depositMain({ address, asset, chain, pulse, extra, side })
+//                                  the compact QR block every deposit view shows
+//   depositMainSkeleton()          its boxes while the address loads
 //   depositPanel({ asset, required })
 //       QR code, token and network, the amount still missing, the address with a copy button
-//       and the browser-wallet button, and the "waiting for your deposit" status.
+//       and the browser-wallet button; a pulsing dot beside the token says the room is waiting.
 //       Returns `{ el, destroy() }`. `required` is the balance (in chips)
 //       the page needs; the missing amount follows the live balance.
 
@@ -88,16 +91,35 @@ const addressText = (address) => [
   h('span', { class: 'dp-address-tail' }, address.slice(-ADDRESS_TAIL)),
 ];
 
-/** The panel's boxes while the address loads: the same grid as the loaded panel. */
-const panelSkeleton = () => h('div', { class: 'dp-main', role: 'status', 'aria-busy': 'true', 'aria-label': t('cashier.loadingDeposit') },
+/** The deposit block's boxes while the address loads: the same grid as the loaded block. */
+export const depositMainSkeleton = () => h('div', { class: 'dp-main', role: 'status', 'aria-busy': 'true', 'aria-label': t('cashier.loadingDeposit') },
   sk('square', 'dp-qr'),
   h('div', { class: 'dp-info' },
     h('div', { class: 'dp-what' }, sk('circle', 'dp-token'), sk('line', 'lg w-60')),
     h('div', { class: 'dp-line' }, sk('btn', 'dp-skeleton-line'))));
 
-/** The inline panel before its address has loaded, with the status line it keeps below: the loaded panel's own boxes. */
+/**
+ * The compact deposit block: the QR code beside the token and network (`pulse`, the
+ * waiting dot, and `extra`, such as the missing amount, follow them), then the address
+ * with its copy button and `side` (a compact browser-wallet button), then copy feedback.
+ */
+export function depositMain({ address, asset, chain, pulse = null, extra = null, side = null }) {
+  const [row, ...notes] = depositCopy(address, { compact: true, display: addressText(address) });
+  return h('div', { class: 'dp-main' },
+    h('div', { class: 'qr-frame dp-qr' }, qrSvg(address, t('cashier.qr', { chain: chain.name }))),
+    h('div', { class: 'dp-info' },
+      h('div', { class: 'dp-what' },
+        tokenMark(asset, 'dp-token', { badge: false }),
+        h('strong', { class: 'dp-symbol' }, h('bdi', null, asset.symbol)),
+        h('span', { class: 'dp-chain' }, chainLogo(chain.chain_id), h('bdi', null, chain.name)),
+        pulse, extra),
+      h('div', { class: 'dp-line' }, row, side),
+      notes));
+}
+
+/** The inline panel before its address has loaded: the loaded panel's own boxes. */
 export const depositPanelSkeleton = () => h('section', { class: 'dp', 'aria-hidden': 'true' },
-  h('div', { class: 'dp-slot' }, panelSkeleton()), h('div', { class: 'deposit-status' }));
+  h('div', { class: 'dp-slot' }, depositMainSkeleton()));
 
 export function depositPanel({ asset, required }) {
   const lifetime = new AbortController();
@@ -126,26 +148,15 @@ export function depositPanel({ asset, required }) {
       return;
     }
     const { address } = info;
-    const qr = qrSvg(address, t('cashier.qr', { chain: chain.name }));
     wallet = walletPayButton({ asset, amount: missing(), address, compact: true, signal: lifetime.signal, onPhase: (phase) => status.setPhase(phase) });
     status.setGuidance(`${t('cashier.sendAsset', { asset: asset.symbol, chain: chain.name })} ${t('cashier.depositInfo', { chain: chain.name })}`);
-    const [row, ...notes] = depositCopy(address, { compact: true, display: addressText(address) });
     minimum = h('span', { class: 'dp-min' });
-    render(slot, h('div', { class: 'dp-main' },
-      h('div', { class: 'qr-frame dp-qr' }, qr),
-      h('div', { class: 'dp-info' },
-        h('div', { class: 'dp-what' },
-          tokenMark(asset, 'dp-token', { badge: false }),
-          h('strong', { class: 'dp-symbol' }, h('bdi', null, asset.symbol)),
-          h('span', { class: 'dp-chain' }, chainLogo(chain.chain_id), h('bdi', null, chain.name)),
-          minimum),
-        h('div', { class: 'dp-line' }, row, wallet.element),
-        notes)));
+    render(slot, depositMain({ address, asset, chain, pulse: status.pulse, extra: minimum, side: wallet.element }));
     paintMinimum();
   }
 
   async function load() {
-    render(slot, panelSkeleton());
+    render(slot, depositMainSkeleton());
     try {
       const info = await api.get('/v1/deposit-address');
       if (alive) paint(info);

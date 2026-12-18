@@ -40,7 +40,7 @@ test('the leaderboard placeholder mirrors the filter rows, strips and rows of th
   assert.deepEqual(classes(page).slice(0, 2), ['catalog', 'benchmarks']);
   assert.ok(page.querySelector('.poster-leaderboard').querySelector('.totals').querySelector('.metric'));
   const tools = kids(page.querySelector('.rank-tools')).map(el => classes(el).filter(name => /^(search|rank-pick-|rank-picker-)/.test(name)));
-  assert.deepEqual(tools, [['search'], ['rank-picker-2', 'rank-pick-mode'], ['rank-picker-3', 'rank-pick-kind'], ['rank-picker-2', 'rank-pick-order']]);
+  assert.deepEqual(tools, [['search'], ['rank-picker-2', 'rank-pick-players'], ['rank-picker-3', 'rank-pick-kind'], ['rank-picker-2', 'rank-pick-order']]);
   const dates = kids(page.querySelector('.rank-dates')).map(el => classes(el).find(name => /^rank-field-(?!sk)|^view-switch/.test(name)));
   assert.deepEqual(dates, ['rank-field-from', 'rank-field-to', 'rank-field-min_hands', 'view-switch']);
   const strips = page.querySelector('.rank-strips').querySelectorAll('.network-strip');

@@ -121,6 +121,14 @@ export function money(chips, asset, { mode = 'chips', bigBlind = 0, compact = fa
   return compact ? fmtCompact(chips) : fmtInt(chips);
 }
 
+/** `chips` of a priced on-chain asset in US dollars ("$12.50"), or null without a price. */
+export function usdAmount(chips, asset) {
+  if (!isOnchain(asset) || !(Number.isFinite(asset.usd_price) && asset.usd_price > 0)) return null;
+  const value = Number(tokenAmountPlain(chips, asset)) * asset.usd_price;
+  if (!Number.isFinite(value)) return null;
+  return fmtNumber(value, { style: 'currency', currency: 'USD', ...(value > 0 && value < .01 ? { maximumSignificantDigits: 2 } : {}) });
+}
+
 /** Both units, for example "2,000 chips (0.000002 ETH)". */
 export function amountLine(chips, asset) {
   const token = tokenAmount(chips, asset);

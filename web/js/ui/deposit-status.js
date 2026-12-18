@@ -1,7 +1,8 @@
-// What a person sees between sending money and having it: a calm "waiting" line
-// that says nothing needs doing, then, the moment the deposit is listed, a
-// confirmation with the amount, the balance and the next step. The same words
-// reach people who closed the window, as a toast.
+// What a person sees between sending money and having it: a small pulsing dot (its
+// tooltip says the room is listening and nothing needs doing) placed beside the token,
+// a line while a browser-wallet payment is under way, then, the moment the deposit is
+// listed, a confirmation with the amount, the balance and the next step. The same
+// words reach people who closed the window, as a toast.
 
 import { depositArrived, outcome } from '../core/deposit-watch.js';
 import { h } from '../core/dom.js';
@@ -11,7 +12,6 @@ import { account, assetById } from '../core/store.js';
 import { button } from './button.js';
 import { toast } from './components.js';
 import { icon } from './icons.js';
-import { infoTip } from './tooltip.js';
 
 let watching = 0; // open deposit views: they show arrivals themselves
 
@@ -40,23 +40,29 @@ export function announceDeposits() {
 }
 
 /**
- * The status block of a deposit view. `asset` and `needed` (chips) are what a game
- * asked for, if any; `onDone` closes the dialog it sits in (a page has none).
+ * The status of a deposit view: `el` is the block for payments and arrivals (hidden,
+ * taking no space, while there is nothing to say) and `pulse` the waiting dot to place
+ * beside the token. `asset` and `needed` (chips) are what a game asked for, if any;
+ * `onDone` closes the dialog it sits in (a page has none).
  * `setPhase('submitted' | 'confirmed' | null)` follows a browser-wallet payment.
- * `setGuidance(text)` adds network-specific instructions to the waiting tooltip.
+ * `setGuidance(text)` adds network-specific instructions to the dot's tooltip.
  */
 export function depositStatus({ asset = null, needed = 0, onDone = null } = {}) {
   const el = h('div', { class: 'deposit-status', role: 'status', 'aria-live': 'polite' });
+  const pulse = h('span', { class: 'deposit-pulse', role: 'img', tabindex: '0' });
   let arrivals = [];
   let phase = null;
   let guidance = '';
 
-  function waiting() {
-    const pulse = h('span', { class: 'deposit-pulse', 'aria-hidden': 'true' });
-    if (phase) return [pulse, h('p', null, t(phase === 'confirmed' ? 'cashier.walletConfirmed' : 'cashier.walletSubmitted'))];
-    // One short line; the reassurance (credited automatically, safe to close) is one tap away.
-    const text = t('cashier.depositWaiting');
-    return [pulse, h('p', null, t('cashier.depositListening')), infoTip({ text: guidance ? `${guidance} ${text}` : text, label: t('cashier.depositListening') })];
+  function paintPulse() {
+    const text = [t('cashier.depositListening'), guidance, t('cashier.depositWaiting')].filter(Boolean).join(' ');
+    pulse.setAttribute('aria-label', text);
+    pulse.dataset.tip = text;
+    pulse.hidden = arrivals.length > 0;
+  }
+
+  function sent() {
+    return [h('p', null, t(phase === 'confirmed' ? 'cashier.walletConfirmed' : 'cashier.walletSubmitted'))];
   }
 
   function done() {
@@ -86,7 +92,9 @@ export function depositStatus({ asset = null, needed = 0, onDone = null } = {}) 
   function paint() {
     const finished = arrivals.length > 0;
     el.dataset.state = finished ? 'done' : phase ? 'sent' : 'waiting';
-    el.replaceChildren(...(finished ? done() : waiting()));
+    el.hidden = !finished && !phase;
+    el.replaceChildren(...(finished ? done() : phase ? sent() : []));
+    paintPulse();
   }
 
   watching += 1;
@@ -94,9 +102,10 @@ export function depositStatus({ asset = null, needed = 0, onDone = null } = {}) 
   paint();
   return {
     el,
+    pulse,
     setGuidance(text) {
       guidance = text;
-      if (!arrivals.length && !phase) paint();
+      paintPulse();
     },
     setPhase(next) {
       phase = next === 'submitted' || next === 'confirmed' ? next : null;

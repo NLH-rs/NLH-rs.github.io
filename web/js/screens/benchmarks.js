@@ -50,7 +50,7 @@ export function benchmarksSkeleton() {
   return h('div', { class: 'catalog benchmarks', role: 'status', 'aria-busy': 'true', 'aria-label': t('benchmark.loading') },
     poster(h('div', { class: 'totals' }, totalsSkeleton())),
     h('div', { class: 'rank-filters' },
-      h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('mode', 2), pick('kind', 3), pick('order', 2)),
+      h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('players', 2), pick('kind', 3), pick('order', 2)),
       h('div', { class: 'rank-strips' },
         // Play money lists one asset, which the screen hides; otherwise the room's assets get a strip of their own.
         playMoney() ? null : strip(ASSET_BONES),
@@ -133,12 +133,15 @@ export function mountBenchmarks(host, { params }) {
     modeTag.hidden = !playMoney();
     const assets = allAssets().filter(a => a.id === filters.asset || (a.kind === 'play') === playMoney());
     const fallback = playAsset();
-    const items = [{ key: '', label: fallback ? assetLabel(fallback) : t('benchmark.assets'), icon: 'grid' },
-      ...assets.map(a => ({ key: a.id, label: assetLabel(a), mark: tokenMark(a) }))];
+    // Play money with its one asset: that asset alone, selected, instead of an empty row.
+    const only = fallback && !filters.asset && assets.length === 1 && assets[0] === fallback;
+    const items = only ? [{ key: '', label: assetLabel(fallback), mark: tokenMark(fallback) }]
+      : [{ key: '', label: fallback ? assetLabel(fallback) : t('benchmark.assets'), icon: 'grid' },
+          ...assets.map(a => ({ key: a.id, label: assetLabel(a), mark: tokenMark(a) }))];
     if (filters.asset && !assets.some(a => a.id === filters.asset)) {
       items.push({ key: filters.asset, label: filters.asset, icon: 'chip' });
     }
-    assetStrip.hidden = items.length < 2 || (playMoney() && items.length === 2 && !filters.asset);
+    assetStrip.hidden = !only && items.length < 2;
     const key = JSON.stringify(items.map(({ key, label }) => [key, label]));
     keyed(assetStrip, key, () => chips({ items, value: filters.asset, label: t('benchmark.assets'),
       className: 'chips-icons', onChange: value => choose({ asset: value }) }));
@@ -164,7 +167,7 @@ export function mountBenchmarks(host, { params }) {
   const form = h('form', { class: 'rank-filters' },
     h('div', { class: 'catalog-tools rank-tools' },
       searchBox,
-      picker('mode', t('common.player'), [{ key: 'all', label: t('benchmark.all'), icon: 'users' }, { key: 'agent', label: t('benchmark.agent'), icon: 'agent', tip: `${t('benchmark.agent')}: ${t('benchmark.agentInfo')}` }]),
+      picker('players', t('common.player'), [{ key: 'all', label: t('benchmark.all'), icon: 'users' }, { key: 'agent', label: t('benchmark.agent'), icon: 'agent', tip: `${t('benchmark.agent')}: ${t('benchmark.agentInfo')}` }]),
       picker('kind', t('benchmark.games'), [{ key: 'all', label: t('benchmark.games'), icon: 'layers' }, { key: 'cash', label: t('nav.cash'), icon: 'cash' }, { key: 'tournament', label: t('nav.tournaments'), icon: 'trophy' }]),
       picker('order', t('benchmark.order'), [{ key: 'desc', label: `${t('benchmark.order')}: ${t('benchmark.desc')}`, icon: 'down_arrow' }, { key: 'asc', label: `${t('benchmark.order')}: ${t('benchmark.asc')}`, icon: 'up_arrow' }])),
     h('div', { class: 'rank-strips' },

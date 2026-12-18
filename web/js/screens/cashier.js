@@ -4,7 +4,6 @@
 // scrolls inside the page.
 
 import * as api from '../core/api.js';
-import { walletHint } from '../core/deposit-wallet.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, baseAmount, compareText, fmtInt, fmtWhen, isOnchain, networkLabel, networkName, networkOf, PLAY_NETWORK, shorten, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { hasMessage, t } from '../core/i18n.js';
@@ -14,15 +13,14 @@ import { go, href, routeChanged } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, allAssets, assetById, assetsChanged, refreshAccount } from '../core/store.js';
 import { button, iconButton } from '../ui/button.js';
-import { chainLogo, chainOfNetwork, explorerTxUrl } from '../ui/chains.js';
+import { chainOfNetwork, explorerTxUrl } from '../ui/chains.js';
 import { assetCombobox, busy, cardTitle, chips, confirmButton, emptyState, errorText, expandableSearch, messageSlot, notify, segmented, sk, skeleton, tokenAmountField, tokenMark, VirtualList } from '../ui/components.js';
-import { depositChains, depositCopy } from '../ui/deposit-panel.js';
+import { depositChains, depositMain, depositMainSkeleton } from '../ui/deposit-panel.js';
 import { depositStatus } from '../ui/deposit-status.js';
-import { depositWallet } from '../ui/deposit-wallet.js';
+import { walletPayButton } from '../ui/deposit-wallet.js';
 import { openModal } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { joinPanel } from '../ui/join.js';
-import { qrSvg } from '../ui/qr.js';
 import { infoTip, tip } from '../ui/tooltip.js';
 
 // Tab and status labels are message keys (`cashier.tab.<key>`, `cashier.status.<status>`), translated where drawn.
@@ -130,27 +128,15 @@ function balancesToolsSkeleton() {
     sk('btn', 'bt-toggle'));
 }
 
-function depositSkeleton(wanted, needed = 0, modal = false) {
-  if (modal) return skeleton(t('cashier.loadingDeposit'), [
-    sk('btn', 'sk-status'),
-    h('div', { class: 'deposit-asset' }, sk('circle'), h('div', { class: 'sk-stack' }, sk('line', 'w-70'), needed > 0 && sk('line', 'w-40'))),
-    sk('square', 'sk-qr'),
-    sk('btn', 'sk-address'),
-    walletHint() && sk('btn', 'sk-wallet'),
-  ], 'deposit-content');
+// A network strip for a generic deposit, then the compact QR block.
+function depositSkeleton(wanted) {
   return skeleton(t('cashier.loadingDeposit'), [
-    sk('btn', 'sk-status'),
-    wanted
-      ? h('div', { class: 'deposit-need' }, sk('circle'), h('div', { class: 'sk-stack' }, sk('line', 'w-60'), needed > 0 && sk('line', 'w-40')))
-      : [sk('btn'), h('div', { class: 'accepts' }, h('div', { class: 'accept-row' }, sk('pill'), sk('pill')))],
-    h('div', { class: 'deposit-main' }, sk('square', 'sk-qr'),
-      h('div', { class: 'deposit-info' },
-        sk('line', 'lg w-40'), sk('btn', 'sk-address'), sk('btn'))),
-    walletHint() && sk('btn', 'sk-wallet'),
+    !wanted && h('div', { class: 'network-strip' }, h('div', { class: 'sk-row' }, sk('pill'), sk('pill'), sk('pill'))),
+    h('div', { class: 'dp' }, depositMainSkeleton()),
   ], 'deposit-content');
 }
 
-const depositCard = (content, modal = false) => h('section', { class: 'card deposit' },
+const depositCard = (content, modal = false) => h('section', { class: 'deposit' },
   !modal && cardTitle('deposit', t('cashier.tab.deposit')), h('div', { class: 'deposit-slot' }, content));
 const withdrawFields = (amount, address) => h('div', { class: 'wd-fields' }, amount, address);
 const fieldParts = (label, input, feedback = null) => [label, input, h('div', { class: 'wd-feedback' }, feedback)];
@@ -176,7 +162,7 @@ export function cashierSkeleton(tab, wanted, needed = 0) {
           h('span', { class: 'bal-actions' }, onchain && [sk('square'), sk('square')])))),
     ], 'bal-layout balances-loading');
   }
-  if (tab === 'deposit') return depositCard(depositSkeleton(wanted, needed));
+  if (tab === 'deposit') return depositCard(depositSkeleton(wanted));
   if (tab === 'withdraw') {
     return skeleton(t('cashier.loadingWithdraw'), [
       cardTitle('withdraw', t('cashier.tab.withdraw')),
@@ -357,14 +343,14 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
     return () => {};
   }
   const wantedAsset = assetById(wanted);
+  const target = wantedAsset && needed > 0 ? needed : 0;
   let alive = true;
-  const walletDiscovery = new AbortController();
-  // Discovery starts now, during the address request, so the block is known before the first paint.
-  const status = depositStatus({ asset: wantedAsset, needed: wantedAsset ? needed : 0, onDone });
-  const wallet = depositWallet(wantedAsset ? needed : 0, walletDiscovery.signal, { onPhase: (phase) => status.setPhase(phase) });
+  // Ends the browser-wallet button of the token shown (the dialog only; a page has none).
+  let walletScope = null;
+  const status = depositStatus({ asset: wantedAsset, needed: target, onDone });
 
   async function load() {
-    render(slot, depositSkeleton(wanted, needed, modal));
+    render(slot, depositSkeleton(wanted));
     try {
       const info = await api.get('/v1/deposit-address');
       if (alive) paint(info);
@@ -385,70 +371,46 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
       renderContent(emptyState({ iconName: 'info', title: t('cashier.depositUnavailable') }));
       return;
     }
-    const first = chains[0];
-    wallet.setAddress(info.address);
-    const chainButtons = chains.length > 1 ? chains.map((chain) =>
-      h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false',
-        onclick: () => { if (chain !== selected) showNetwork(chain); } },
-      chainLogo(chain.chain_id), h('span', null, chain.name))) : [];
-    let selected;
-    const network = wantedAsset
-      ? !modal && h('div', { class: 'deposit-need' }, tokenMark(wantedAsset),
-          h('p', null, t('cashier.sendAsset', { asset: wantedAsset.symbol, chain: first.name }),
-            needed > 0 && h('span', null, t('cashier.depositNeeded', { amount: `${tokenAmount(needed, wantedAsset)} ${wantedAsset.symbol}` }))))
-      : h('div', { class: 'deposit-network' },
-          chainButtons.length ? h('div', { class: 'deposit-chains', role: 'group', 'aria-label': t('common.network') }, chainButtons)
-            : h('span', { class: 'chip' }, chainLogo(first.chain_id), first.name));
-    const accepts = h('div', { class: 'accepts', 'aria-live': 'polite' });
-    const title = h('div', { class: 'deposit-title' });
-    const selection = modal && h('div', { class: 'deposit-selection' });
-    const qr = qrSvg(info.address, t('cashier.qr', { chain: first.name }));
-    // The address is shared. Keep the network buttons, QR and copy control mounted.
-    function showNetwork(chain) {
-      const { name, assets } = chain;
-      selected = chain;
-      chainButtons.forEach((control, index) => control.setAttribute('aria-pressed', String(chains[index] === chain)));
-      wallet.setNetwork(wantedAsset ? [wantedAsset] : assets);
-      if (modal) {
-        const single = wantedAsset ?? (assets.length === 1 ? assets[0] : null);
-        const minimum = wantedAsset && needed > 0 ? `${tokenAmount(needed, wantedAsset)} ${wantedAsset.symbol}` : null;
-        const guidance = single
-          ? t('cashier.sendAsset', { asset: single.symbol, chain: name })
-          : t('cashier.sendOnly', { chain: name });
-        status.setGuidance([guidance, minimum && t('cashier.depositNeeded', { amount: minimum }),
-          t('cashier.depositInfo', { chain: name })].filter(Boolean).join(' '));
-        if (single) {
-          render(selection, h('div', { class: 'deposit-asset' }, tokenMark(single, 'lg'),
-            h('p', null, h('strong', null, h('bdi', null, single.symbol), ' · ', h('bdi', null, name)),
-              minimum && h('small', null, t('cashier.minimum', { amount: minimum })))));
-        } else {
-          render(selection, h('div', { class: 'accept-row' }, assets.map((a) =>
-            h('span', { class: 'accept' }, tokenMark(a), h('bdi', null, a.symbol)))));
-        }
-      } else {
-        // The long explanation is one tap away instead of a paragraph under every deposit.
-        render(title, h('strong', null, t('cashier.addressLabel', { chain: name })), infoTip({ text: t('cashier.depositInfo', { chain: name }), label: t('common.about', { topic: name }) }));
-      }
-      if (!modal && !wantedAsset) {
-        render(accepts, h('div', { class: 'accept-row' }, assets.map((a) => h('span', { class: 'accept' }, tokenMark(a), h('bdi', null, a.symbol)))),
-          infoTip({ text: t('cashier.sendOnly', { chain: name }), label: t('common.about', { topic: name }) }));
-      }
-      qr.setAttribute('aria-label', t('cashier.qr', { chain: name }));
+    const { address } = info;
+    // Network and token are chosen with the same chip strips as the lobby's network filter.
+    const networks = h('div', { class: 'network-strip deposit-networks' });
+    const tokens = h('div', { class: 'network-strip deposit-tokens' });
+    const main = h('div', { class: 'dp' });
+    const minimum = target ? h('span', { class: 'dp-min' }, t('cashier.depositMin', { amount: `${tokenAmount(target, wantedAsset)} ${wantedAsset.symbol}` })) : null;
+    let chain = null;
+    let asset = null;
+
+    const strip = (el, items, value, label, onChange) => {
+      el.hidden = items.length < 2;
+      render(el, items.length < 2 ? null : chips({ items, value, label, className: 'chips-icons-narrow', onChange }));
+    };
+    const check = (el, value) => el.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(el.dataset.keys.split(' ')[i] === value)));
+
+    function showToken(next) {
+      asset = next;
+      if (tokens.dataset.keys) check(tokens, asset.id);
+      walletScope?.abort();
+      walletScope = new AbortController();
+      const wallet = modal ? walletPayButton({ asset, amount: target, address, compact: true, signal: walletScope.signal, onPhase: (phase) => status.setPhase(phase) }) : null;
+      status.setGuidance(`${t('cashier.sendAsset', { asset: asset.symbol, chain: chain.name })} ${t('cashier.depositInfo', { chain: chain.name })}`);
+      render(main, depositMain({ address, asset, chain, pulse: status.pulse, extra: minimum, side: wallet?.element }));
     }
-    showNetwork(first);
-    if (modal) {
-      renderContent(status.el, !wantedAsset && (chainButtons.length > 0 || first.assets.length > 1) && network,
-        selection, h('div', { class: 'qr-frame' }, qr),
-        h('div', { class: 'deposit-info' }, depositCopy(info.address, { compact: true })), wallet.element);
-      return;
+
+    function showNetwork(next) {
+      chain = next;
+      if (networks.dataset.keys) check(networks, String(chain.chain_id));
+      const assets = wantedAsset ? [wantedAsset] : chain.assets;
+      tokens.dataset.keys = assets.map((a) => a.id).join(' ');
+      strip(tokens, assets.map((a) => ({ key: a.id, mark: tokenMark(a), label: a.symbol })), assets[0].id, t('combo.label'),
+        (id) => showToken(assets.find((a) => a.id === id)));
+      showToken(assets[0]);
     }
-    renderContent(status.el, network, !wantedAsset && accepts,
-      h('div', { class: 'deposit-main' },
-        h('div', { class: 'qr-frame' }, qr),
-        h('div', { class: 'deposit-info' }, title,
-          h('code', { class: 'address', tabindex: '0', dir: 'ltr' }, info.address),
-          depositCopy(info.address))),
-      wallet.element);
+
+    networks.dataset.keys = chains.map((c) => String(c.chain_id)).join(' ');
+    strip(networks, chains.map((c) => ({ key: String(c.chain_id), chain: c.chain_id, label: c.name })), String(chains[0].chain_id), t('common.network'),
+      (id) => showNetwork(chains.find((c) => String(c.chain_id) === id)));
+    showNetwork(chains[0]);
+    renderContent(networks, tokens, main, status.el);
   }
 
   function paintRecent() {
@@ -461,7 +423,7 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
   load();
   function close() {
     alive = false;
-    walletDiscovery.abort();
+    walletScope?.abort();
     status.destroy();
   }
   if (modal) return close;

@@ -10,16 +10,20 @@ export function benchmarkQuery(filters, offset) {
       const date = new Date(`${value}T00:00:00`);
       if (key === 'to') date.setDate(date.getDate() + 1);
       query.set(key, Math.max(0, date.getTime()));
-    } else query.set(key, value.trim());
+    } else query.set(API_KEYS[key] ?? key, value.trim());
   }
   return query;
 }
 
+// `players` is `mode` in the API; the address cannot use `mode`, which is the
+// play/real money view parameter (routes.js VIEW_KEYS) and never reaches the page.
+const API_KEYS = { players: 'mode' };
+
 export const FILTER_DEFAULTS = {
-  mode: 'all', kind: 'all', asset: '', from: '', to: '', player: '', min_hands: '', sort: 'bb_per_100', order: 'desc',
+  players: 'all', kind: 'all', asset: '', from: '', to: '', player: '', min_hands: '', sort: 'bb_per_100', order: 'desc',
 };
 const CHOICES = {
-  mode: ['all', 'agent'],
+  players: ['all', 'agent'],
   kind: ['all', 'cash', 'tournament'],
   sort: ['bb_per_100', 'net_bb', 'hands', 'last_played', 'name'],
   order: ['desc', 'asc'],
