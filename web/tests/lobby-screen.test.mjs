@@ -59,6 +59,10 @@ test('Cash hero totals follow the visible mode, format, and live seat counts', a
   const screen = mountLobby(root, parse());
   t.after(() => screen.destroy());
   await new Promise(setImmediate);
+  assert.equal(root.querySelector('.poster').querySelector('.watch-switch'), undefined);
+  const watch = root.querySelector('.catalog-tools').querySelector('.watch-switch');
+  assert.equal(watch.getAttribute('aria-label'), 'Watch cash tables');
+  assert.equal(watch.querySelector('.btn-label'), undefined);
   const totals = () => root.querySelector('.totals').querySelectorAll('b').map(node => Number(node.textContent));
   assert.deepEqual(totals(), [1, 3, 1]);
 
@@ -112,7 +116,8 @@ test('tournament lobby starts on Registering and keeps an explicitly selected fi
   const tickets = () => root.querySelectorAll('.ticket').map(node => node.getAttribute('href'));
   assert.deepEqual(tickets(), [`/tournament/${tournaments[0].id}`]);
   assert.ok(root.querySelectorAll('[name="catalog-format"]')[1].checked);
-  assert.equal(root.querySelector('.poster-watch').textContent, 'Watch tournament tables');
+  assert.equal(root.querySelector('.poster').querySelector('.watch-switch'), undefined);
+  assert.equal(root.querySelector('.catalog-tools').querySelector('.watch-switch').getAttribute('aria-label'), 'Watch tournament tables');
   root.querySelectorAll('[name="catalog-format"]')[2].dispatchEvent(new Event('change'));
   assert.deepEqual(tickets(), [`/tournament/${tournaments[1].id}`]);
   mounted.destroy();
@@ -137,14 +142,27 @@ test('spectator discovery sends anonymous scoped queries and follows the server 
   });
   const browser = spectatorBrowser('cash', { scope: 'play-1-2' });
   t.after(() => browser.destroy());
+  const list = browser.el.querySelector('.spectator-results');
+  const status = browser.el.querySelector('.spectator-status');
+  const loading = browser.el.querySelector('.spectator-loading');
+  const skeletons = () => loading.querySelectorAll('li');
+  assert.equal(list.getAttribute('aria-busy'), 'true');
+  assert.equal(loading.getAttribute('aria-hidden'), 'true');
+  assert.equal(skeletons().length, 3);
+  assert.ok(skeletons().every(node => node.querySelector('.sk-circle')));
+  assert.ok(status.classList.contains('sr-only'), 'announce loading without showing a text placeholder');
   await new Promise(setImmediate);
   const links = () => browser.el.querySelectorAll('.spectator-row').map(link => link.getAttribute('href'));
   assert.deepEqual(links(), [`/table/${first}`]);
+  assert.equal(skeletons().length, 0);
   const more = browser.el.querySelectorAll('button').at(-1);
   assert.equal(more.hidden, false);
   more.click();
+  assert.equal(skeletons().length, 1);
+  assert.equal(list.querySelectorAll('a').length, 1, 'pagination keeps the existing result visible');
   await new Promise(setImmediate);
   assert.deepEqual(links(), [`/table/${first}`, `/table/${second}`]);
+  assert.equal(skeletons().length, 0);
   assert.equal(more.hidden, true);
   assert.equal(requests.length, 2);
   for (const [url, headers] of requests) {
@@ -196,6 +214,9 @@ test('an older server shows an explicit discovery error instead of an empty list
   const browser = spectatorBrowser('cash');
   t.after(() => browser.destroy());
   await new Promise(setImmediate);
-  assert.equal(browser.el.querySelector('[role="status"]').textContent, 'This server does not support table discovery.');
+  const status = browser.el.querySelector('[role="status"]');
+  assert.equal(status.textContent, 'This server does not support table discovery.');
+  assert.ok(!status.classList.contains('sr-only'));
+  assert.equal(browser.el.querySelector('.spectator-loading').children.length, 0);
   assert.equal(browser.el.querySelector('.empty'), undefined);
 });

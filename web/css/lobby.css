@@ -24,7 +24,6 @@
 .totals .metric:first-child { padding-inline-start: 0; border: 0; }
 .totals b { font: 900 19px/1.25 var(--headline); order: -1; }
 .totals small { font-size: 13px; font-weight: 650; }
-.poster-watch { margin-block-start: 12px; white-space: normal; text-align: start; }
 .spectator-browser, .spectator-results { display: grid; gap: 8px; min-width: 0; }
 .spectator-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .spectator-results { padding: 0; margin: 0; list-style: none; }
@@ -34,12 +33,14 @@
   gap: 4px 10px; padding: 8px 10px; border: var(--border-surface); border-radius: var(--r-surface);
   background: var(--surface);
 }
-.spectator-row:hover { background: var(--surface-2); }
+.spectator-row:any-link:hover { background: var(--surface-2); }
 .spectator-row > svg:last-child { grid-column: 3; grid-row: 1 / span 2; color: var(--accent-text); }
 .spectator-copy { overflow-wrap: anywhere; }
 .spectator-copy small, .spectator-state, .spectator-status { color: var(--muted); font-size: 13px; }
 .spectator-copy small { display: block; }
 .spectator-state { grid-column: 2; }
+.spectator-row > .sk-circle { width: 34px; height: 34px; }
+.spectator-row > .sk-box { grid-column: 3; grid-row: 1 / span 2; width: 18px; height: 18px; }
 /* Skeleton bars sit on the text's own line box, so a loading row is as tall as a loaded one. */
 .totals .sk { display: inline-block; vertical-align: middle; }
 .totals .sk-num { width: 28px; height: 17px; }
@@ -68,6 +69,7 @@
   gap: 10px; margin-bottom: 14px;
 }
 .catalog-tools > *, .catalog-tools .search-input { min-width: 0; }
+.lobby-search-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: inherit; }
 .format-picker {
   display: grid; grid-template-columns: repeat(4,1fr); gap: 3px;
   padding: 2px; border-radius: var(--r-chip); background: var(--surface); border: var(--border-control);
@@ -88,7 +90,7 @@
 .sort-picker label { gap: 0; padding-inline: 0; }
 .sort-picker svg.icon { width: 20px; }
 .sort-picker svg.icon:last-child { width: 14px; }
-.catalog-tools .search-input, .catalog-tools .view-switch, .catalog-tools .input {
+.catalog-tools :is(.search-input, .view-switch, .watch-switch, .input) {
   background: var(--surface); border: var(--border-control);
   border-radius: var(--r-control); color: var(--text); min-height: var(--h);
 }
@@ -179,8 +181,8 @@
   .catalog-tools { grid-template-columns: minmax(0,2fr) minmax(0,1fr) 44px; gap: 6px; }
   .format-picker { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .format-picker label { padding: 0; }
-  .catalog-tools .search { grid-column: 1/-1; }
-  .catalog-tools .search { grid-row: 1; }
+  .catalog-tools > .search { grid-column: 1/-1; grid-row: 1; }
+  .catalog-tools .lobby-search-tools { grid-column: 1/-1; grid-row: 1; }
   .catalog-tools .view-switch { grid-column: 3; grid-row: 2; width: 100%; }
   .poster-type { padding: 16px; }
   .compact .ticket { padding: 10px 12px; gap: 3px 6px; }

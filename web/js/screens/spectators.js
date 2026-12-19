@@ -5,7 +5,7 @@ import { t } from '../core/i18n.js';
 import { href } from '../core/router.js';
 import { assetById } from '../core/store.js';
 import { button } from '../ui/button.js';
-import { emptyState, searchField, tokenMark } from '../ui/components.js';
+import { emptyState, searchField, sk, tokenMark } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 
@@ -30,16 +30,33 @@ function row(item, cash) {
   icon('eye')));
 }
 
+function placeholder() {
+  return h('li', null, h('div', { class: 'spectator-row' },
+    sk('circle'), h('span', { class: 'spectator-copy' },
+      h('strong', { class: 'sk-text' }, sk('line', 'w-60')),
+      h('small', { class: 'sk-text' }, sk('line', 'w-80'))),
+    h('span', { class: 'spectator-state sk-text' }, sk('line', 'w-30')), sk('box')));
+}
+
 // A separate, anonymous and paged browser: the capped play lobby feed is
 // neither a source of discovery results nor a dependency for opening it.
 export function spectatorBrowser(section, { scope, money } = {}) {
   const cash = section === 'cash';
   const list = h('ul', { class: 'spectator-results', role: 'list', 'aria-label': watchLabel(section) });
-  const status = h('p', { class: 'spectator-status', role: 'status' });
+  const loading = h('ul', { class: 'spectator-results spectator-loading', 'aria-hidden': 'true' });
+  const status = h('p', { class: 'spectator-status sr-only', role: 'status' });
   const messages = h('div', { class: 'spectator-message' });
   const more = button({ label: t('lobby.moreTables'), icon: 'down_arrow', collapse: false, onclick: () => load(next) });
   let query = '', next = null, pending, timer, destroyed = false;
   let count = 0;
+
+  function paintLoading(after = null) {
+    list.setAttribute('aria-busy', 'true');
+    status.classList.add('sr-only');
+    status.textContent = t('common.loading');
+    const rows = after ? 1 : 3;
+    if (loading.children.length !== rows) render(loading, Array.from({ length: rows }, placeholder));
+  }
 
   function reset() {
     pending?.abort();
@@ -49,9 +66,7 @@ export function spectatorBrowser(section, { scope, money } = {}) {
     count = 0;
     render(list);
     render(messages);
-    list.setAttribute('aria-busy', 'true');
-    status.classList.remove('sr-only');
-    status.textContent = t('common.loading');
+    paintLoading();
     more.hidden = true;
   }
 
@@ -69,7 +84,7 @@ export function spectatorBrowser(section, { scope, money } = {}) {
   const refresh = button({ label: t('lobby.refreshTables'), icon: 'refresh', iconOnly: true,
     onclick() { reset(); load(); } });
   const el = h('div', { class: 'spectator-browser' },
-    h('div', { class: 'spectator-tools' }, search, refresh), list, status, messages, more);
+    h('div', { class: 'spectator-tools' }, search, refresh), list, loading, status, messages, more);
 
   async function load(after = null) {
     if (destroyed || pending) return;
@@ -80,15 +95,14 @@ export function spectatorBrowser(section, { scope, money } = {}) {
     }
     more.hidden = !after;
     more.setAttribute('aria-disabled', 'true');
-    list.setAttribute('aria-busy', 'true');
-    status.classList.remove('sr-only');
-    status.textContent = t('common.loading');
+    paintLoading(after);
     render(messages);
     try {
       const result = await get(`/v1/${cash ? 'tables' : 'tournaments'}/discover?${params}`, {
         auth: false, signal: controller.signal,
       });
       if (pending !== controller) return;
+      render(loading);
       const rows = result.items.map(item => row(item, cash));
       const focusMore = document.activeElement === more;
       list.append(...rows);
@@ -102,7 +116,9 @@ export function spectatorBrowser(section, { scope, money } = {}) {
       status.textContent = t('lobby.tablesCount', { count });
     } catch (error) {
       if (pending !== controller) return;
+      render(loading);
       const unavailable = error.code === 'invalid_path' || [404, 405].includes(error.status);
+      status.classList.remove('sr-only');
       status.textContent = t(unavailable ? 'lobby.watchUnavailable' : 'lobby.watchFailed');
       more.hidden = true;
       if (!unavailable) render(messages, button({ label: t('common.tryAgain'), icon: 'refresh', onclick: () => load(after) }));

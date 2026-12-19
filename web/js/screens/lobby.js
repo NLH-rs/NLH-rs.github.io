@@ -216,14 +216,14 @@ export function mountLobby(root, route) {
   const mine = h('div', { class: 'mine-slot' });
   const stats = h('div', { class: 'totals' });
   const modeTag = h('span', { class: 'mode-tag', hidden: true });
-  const watch = button({ label: watchLabel(section), icon: 'eye', collapse: false, class: 'poster-watch',
+  const watch = iconButton({ label: watchLabel(section), icon: 'eye', class: 'watch-switch',
     'aria-haspopup': 'dialog', onclick: () => {
       spectators ??= openSpectators(section, { money: playMoney() ? 'play' : 'real',
         opener: watch, onClose: () => { spectators = null; } });
     } });
   const poster = h('header', { class: `poster poster-${section}` },
     h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag),
-      h('h1', null, t(cash ? 'title.cashGames' : 'title.tournaments')), stats, watch));
+      h('h1', null, t(cash ? 'title.cashGames' : 'title.tournaments')), stats));
   const grid = h('div', { class: 'tickets' });
   const reconcile = ticketList(grid, item => ticket(item, cash));
   const tools = h('div', { class: 'catalog-tools' });
@@ -249,7 +249,7 @@ export function mountLobby(root, route) {
         tools.querySelector('.view-switch').focus();
       },
     });
-    render(tools, search, type, sort, view);
+    render(tools, h('div', { class: 'lobby-search-tools' }, search, watch), type, sort, view);
   }
   function clear() {
     network = 'all';
