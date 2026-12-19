@@ -71,10 +71,10 @@ function skeletonFor(route) {
     case 'hand':
       return wrap('replay-screen loading',
         block('tbar rbar', sk('circle'), block('tbar-title rbar-title', sk('line'), sk('line')), sk('circle')),
-        block('rmain', block('rstage-col', block('stage', stageSkeleton(t('replay.opening'))), block('rcaption', sk('line'))),
+        block('rmain', block('rstage-col', block('stage', stageSkeleton(t('replay.opening')))),
           block('rside', block('pane-bar', sk('line', 'w-50')),
             block('rlog-box', Array.from({ length: 6 }, () => block('sk-row', sk('line', 'rlog-n'), sk('line', 'w-60')))))),
-        block('rcontrols', block('rscrub-row', sk('line'), sk('line', 'w-20')),
+        block('rcontrols', block('rnotes', block('rcaption', sk('line'))), block('rscrub-row', sk('line'), sk('line', 'w-20')),
           block('rbuttons', sk('circle'), sk('circle'), sk('circle', 'lg'), sk('circle'), sk('circle'))));
     case 'table':
     case 'tournament-table':

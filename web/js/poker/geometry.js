@@ -3,7 +3,7 @@
 // Seat bounds leave room for the viewer's cards even when they are watching,
 // so sitting down does not move the felt or the board.
 
-const SAMPLES = 480;
+const SAMPLES = 192;
 // Paint beyond the seat box in table.css: the winning rings reach 5px
 // outwards and a lifted card can rise by another 6% of the seat height.
 const SEAT_EDGE = 6;
@@ -126,12 +126,10 @@ export function placeHandLabel(label, bounds, blockers, gap = 3) {
 function placeChips({ width, height, felt, seats, board }, reserved) {
   const stage = { left: 0, right: width, top: 0, bottom: height };
   const boardTop = board.y - board.height / 2;
-  const potHalf = board.compact ? 43 : Math.max(50, Math.min(board.width / 2, 76));
+  const half = Math.max(board.compact ? 43 : 50, board.width / 2);
   const keepClear = [
     ...seats.map(boundsOf), ...reserved.map(boundsOf),
-    { left: board.x - board.width / 2, right: board.x + board.width / 2,
-      top: boardTop, bottom: board.y + board.height / 2 },
-    { left: board.x - potHalf, right: board.x + potHalf, top: boardTop - 26, bottom: boardTop },
+    { left: board.x - half, right: board.x + half, top: boardTop - 26, bottom: board.y + board.height / 2 },
   ];
   const wagers = [];
   const homes = [];
@@ -158,20 +156,104 @@ function placeChips({ width, height, felt, seats, board }, reserved) {
     };
     const blockers = [...keepClear, ...wagers];
     const pos = (compact ? null : place(BET_WIDTH, BET_HEIGHT, blockers)) ??
-      place(56, 24, blockers) ?? place(56, 24, blockers, 1) ??
-      place(56, 24, keepClear) ?? place(56, 24, keepClear, 1);
-    seat.betW = pos?.w ?? 56;
-    seat.bet = pos ? { x: pos.x + pos.w / 2, y: pos.y + pos.h / 2 + 4 } : home;
-    if (pos) wagers.push({ left: pos.x, right: pos.x + pos.w, top: pos.y, bottom: pos.y + pos.h });
+      place(56, 24, blockers) ?? place(56, 24, blockers, 1) ?? place(42, 24, blockers, 1);
+    if (!pos) return false;
+    seat.betW = pos.w;
+    seat.bet = { x: pos.x + pos.w / 2, y: pos.y + pos.h / 2 + 4 };
+    wagers.push({ left: pos.x, right: pos.x + pos.w, top: pos.y, bottom: pos.y + pos.h });
   }
   seats.forEach((seat, k) => {
     const size = DEALER_SIZE;
     const rect = { ...boundsOf({ ...homes[k], w: size, h: size }), width: size, height: size };
-    const place = (blockers) => placeHandLabel(rect, stage, blockers);
     const own = boundsOf({ ...seat.bet, w: 80, h: 26 });
-    const pos = place([...keepClear, own, ...wagers]) ?? place([...keepClear, own]);
-    seat.button = pos ? { x: pos.x + size / 2, y: pos.y + size / 2 } : homes[k];
+    const blockers = [...keepClear, ...wagers];
+    const pos = placeHandLabel(rect, stage, [...blockers, own]) ?? placeHandLabel(rect, stage, blockers, 1);
+    if (pos) seat.button = { x: pos.x + size / 2, y: pos.y + size / 2 };
   });
+  return seats.every((seat) => seat.button);
+}
+
+// When there isn't room for concentric rings, divide the rail into cells.
+// Compare a centre aisle (wide), a crossbar (square) and two files (tall).
+// A cell owns its wager and dealer marker even when neither is in play.
+function railLayout(width, height, count, hero, corners) {
+  const cx = width / 2;
+  const cardW = Math.min(44, width / 7, height / (width > height * 3 ? 6 : 10));
+  const boardW = cardW * 5.48;
+  const boardH = cardW * 1.4;
+  const aisle = Math.max(88, boardW) + 12;
+  const crossbar = boardH + 32;
+  const cols = Math.ceil(count / 2);
+  const rows = Math.max(2, Math.ceil(count / 2));
+  const options = [];
+  for (const top of corners ? [0, corners] : [0]) {
+    const inset = top ? 0 : corners;
+    const span = width - 2 * inset;
+    const free = height - top;
+    const add = (type, dx, dy) => {
+      const lane = Math.min(28, dy * .3);
+      const size = Math.min(124, dx - Math.min(9, dx * .13), (dy - lane - Math.min(10, dy * .12)) / SEAT_RATIO);
+      options.push({ type, size, lane, top, inset, free });
+    };
+    const across = Math.floor(count / 2);
+    add('aisle', Math.min((span - aisle) / (2 * Math.ceil(across / 2)), (width - aisle) / (2 * Math.ceil(cols / 2))), free / 2);
+    add('cross', Math.min(span / Math.floor(count / 2), width / cols), (free - crossbar) / 2);
+    if (!inset) add('files', width / 2, (free - crossbar) / rows);
+  }
+  const best = options.reduce((a, b) => a.size >= b.size ? a : b);
+  const { type, lane, top, inset, free } = best;
+  const seatW = Math.max(1, best.size);
+  const seatH = seatW * SEAT_RATIO;
+  const upper = type === 'files' ? Math.floor(rows / 2) : 1;
+  let cy = top + free / 2;
+  const cells = [];
+  function row(n, y, above) {
+    const edge = above ? inset : 0;
+    for (let i = 0; i < n; i++) {
+      let x = edge + (width - 2 * edge) * (i + .5) / n;
+      if (type === 'aisle') {
+        const left = n === 1 ? !above : i < Math.ceil(n / 2);
+        const side = Math.max(1, left ? Math.ceil(n / 2) : Math.floor(n / 2));
+        const offset = (cx - aisle / 2 - edge) * ((left ? i : n - i - 1) + .5) / side;
+        x = left ? edge + offset : width - edge - offset;
+      }
+      cells.push({ x, y: y + (above ? -1 : 1) * lane / 2, above });
+    }
+  }
+  if (type === 'files') {
+    // Keep the board on centre unless one bank needs the extra half row.
+    const space = free - crossbar;
+    const lower = rows - upper;
+    const split = Math.min(space / 2, space - lower * (seatH + lane + Math.min(10, space / rows * .12)));
+    for (let i = 0; i < rows; i++) {
+      const above = i < upper;
+      const remaining = count - cells.length;
+      const y = above ? split * (i + .5) / upper : split + crossbar + (space - split) * (i - upper + .5) / lower;
+      row(Math.min(2, remaining - (rows - i - 1)), top + y, above);
+    }
+    cy = top + split + crossbar / 2;
+  } else {
+    const dy = (free - (type === 'aisle' ? 0 : crossbar)) / 2;
+    row(Math.floor(count / 2), top + dy / 2, true);
+    row(cols, height - dy / 2, false);
+  }
+  // Start at the bottom, immediately to the left of the centre line.
+  const angle = (p) => (Math.atan2(cx - p.x, p.y - cy) + 2 * Math.PI) % (2 * Math.PI);
+  cells.sort((a, b) => angle(a) - angle(b));
+  const seats = cells.map(({ x, y, above }, k) => {
+    const own = hero && k === 0;
+    const chipY = y + (above ? 1 : -1) * (seatH + lane) / 2;
+    const marker = Math.max(1, Math.min(20, lane - 2, seatW * .28));
+    const betW = Math.max(1, Math.min(56, seatW - marker - 3));
+    return {
+      x, y, w: seatW + (own ? 3 : 0), h: seatH, hero: own, lane,
+      betW, bet: { x: x + (marker + 3) / 2, y: chipY },
+      button: { x: x - (betW + 3) / 2, y: chipY, size: marker },
+    };
+  });
+  const felt = { cx, cy: top + free / 2, a: cx - Math.min(38, width * .16), b: free / 2 - Math.min(38, free * .2), n: 3.8 };
+  const board = { x: cx, y: cy + 13, width: boardW, height: boardH, cardW, compact: true };
+  return { width, height, portrait: height > width, felt, board, seatW, seatH, seats, seatBounds: seats };
 }
 
 /**
@@ -183,16 +265,16 @@ function placeChips({ width, height, felt, seats, board }, reserved) {
  * down only as far as the seats near the corners need, before seats shrink.
  */
 export function layoutTable(width, height, count, { hero = true, corners = 0 } = {}) {
+  const rails = () => railLayout(width, height, count, hero, corners);
+  if (height < 240 || width < 280 || width > height * 3 || height > width * 3) return rails();
   const portrait = height > width * 1.05;
   const n = portrait ? 3.4 : 3.8;
   const cx = width / 2;
   const gap = 4;
-  let seatW = Math.max(60, Math.min(118, Math.min(width, height) * (portrait ? (count > 6 ? 0.205 : 0.24) : 0.2)));
+  let seatW = Math.max(60, Math.min(144, Math.min(width, height) * (portrait ? (count > 6 ? 0.22 : 0.25) : 0.22)));
   const reserved = corners > 0 ? [{ x: corners / 2, y: corners / 2, w: corners, h: corners }, { x: width - corners / 2, y: corners / 2, w: corners, h: corners }] : [];
   let lift = 0;
-  let result = null;
-  const short = height < 240;
-  for (let round = 0; round < (short ? 192 : 64); round += 1) {
+  while (seatW >= 42) {
     const seatH = seatW * SEAT_RATIO;
     const heroW = seatW * 1.3;
     const heroH = seatH * 1.75;
@@ -217,7 +299,7 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
         }
       }
     }
-    result = { width, height, portrait, felt: { cx, cy: ccy, a, b, n }, seatW, seatH, seatBounds };
+    const result = { width, height, portrait, felt: { cx, cy: ccy, a, b, n }, seatW, seatH, seatBounds };
     // A seat under a corner control: bring the top of the rail down a little
     // (up to a corner's height), then shrink the seats like any other clash.
     const covered = seatBounds.some((seat, k) => k > 0 && reserved.some((box) => overlaps(seat, box, 0)));
@@ -227,24 +309,19 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
     }
     if (!clash && !covered) {
       result.board = placeBoard(result, reserved);
-      if (result.board) break;
+      if (result.board) {
+        // Solve against the larger bottom box even for spectators. Neither
+        // sitting down nor standing up can change which layout wins.
+        result.seats = seatBounds.map((box, k) => ({ ...box, hero: hero && k === 0 }));
+        if (placeChips(result, reserved)) {
+          if (!hero) Object.assign(result.seats[0], { y: height - seatH / 2 - SEAT_EDGE, w: seatW, h: seatH });
+          return result;
+        }
+      }
     }
-    if (seatW <= 42) break;
-    seatW *= 0.94;
-    // A shorter seat can also clear a corner with less lift. On a shallow
-    // stage, give that vertical room back to the board before the next try.
-    if (short) lift = 0;
+    seatW *= 0.92;
   }
-  const { seatBounds, seatH } = result;
-  result.board ??= placeBoard(result, reserved) ?? {
-    cardW: 14, x: result.felt.cx, y: result.felt.cy, width: 14 * 5.48, height: 14 * 1.4, compact: true,
-  };
-  // Observers still see a regular bottom seat aligned to the bottom edge.
-  const seats = seatBounds.map((box, k) =>
-    k === 0 && !hero ? { x: box.x, y: height - seatH / 2 - SEAT_EDGE, w: seatW, h: seatH, hero: false } : { ...box, hero: k === 0 });
-  result.seats = seats;
-  placeChips(result, reserved);
-  return result;
+  return rails();
 }
 
 // The widest card size whose board (five cards, the pot above them) fits

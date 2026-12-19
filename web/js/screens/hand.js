@@ -20,7 +20,7 @@ import { assetById } from '../core/store.js';
 import { card, cardSlot, cardText } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { boardMark, buildResult, describePhase, handFull, holeMark, plateResult, runSequence, schedule as pace, stateAt } from '../poker/showdown.js';
-import { listFormat, t } from '../core/i18n.js';
+import { direction, listFormat, t } from '../core/i18n.js';
 import { buildReplay, holeCards, replayFlips } from '../poker/replay.js';
 import { replayResultCues, replaySoundCues } from '../poker/replay-sounds.js';
 import { emptyState, errorText, fail, sk, stageSkeleton, toast } from '../ui/components.js';
@@ -38,6 +38,18 @@ const streetName = (street) => t(`replay.street.${street}`);
 /** How long a step stays on screen at 1x, in ms. */
 const DWELL = { deal: 1500, action: 1300, runout: 1400, street: 1400 };
 
+function nameControl(control, label) {
+  control.setAttribute('aria-label', label);
+  control.dataset.tip = label;
+}
+
+function replayKey(className, symbol, label, onclick, shortcut) {
+  const key = h('button', { type: 'button', class: className, onclick }, symbol ? icon(symbol) : null);
+  nameControl(key, label);
+  if (shortcut) key.setAttribute('aria-keyshortcuts', shortcut);
+  return key;
+}
+
 /** The hand's result for the showdown: its pots (main first), and the hands that showed. */
 function showdownOf(hand) {
   const shown = new Map();
@@ -47,6 +59,8 @@ function showdownOf(hand) {
 
 export function mountHand(root, route) {
   const wide = window.matchMedia('(min-width: 1000px) and (min-height: 560px)');
+  const forward = direction() === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const backward = direction() === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   let hand = null;
   let replay = null;
   let index = 0;
@@ -66,40 +80,46 @@ export function mountHand(root, route) {
 
   const backLink = h('a', { class: 'icon-btn rbar-back', 'aria-label': t('replay.back') }, icon('back'));
   const title = h('div', { class: 'tbar-title rbar-title' }, sk('line'));
-  const soundLabel = t('table.sound');
-  const soundButton = h('button', { type: 'button', class: 'icon-btn rbar-sound', 'aria-label': soundLabel, title: soundLabel,
-    onclick: () => setPref('sound', !prefs.sound) });
-  const shareButton = h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('replay.share'), onclick: share }, icon('share'));
+  const soundButton = replayKey('icon-btn rbar-sound', null, t('table.sound'), () => setPref('sound', !prefs.sound));
+  const shareButton = replayKey('icon-btn', 'share', t('replay.share'), share);
   const bar = h('header', { class: 'tbar rbar' }, backLink, title, soundButton, shareButton);
   const stageView = createStage({ scene: () => buildScene(), label: t('replay.label') });
   const caption = h('p', { class: 'rcaption', role: 'status', 'aria-live': 'polite' });
   // Who showed what and who won which pot, in whole sentences, as the result step plays.
   const resultNote = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
   const reveal = h('p', { class: 'rreveal', hidden: true });
-  const main = h('div', { class: 'rstage-col' }, stageView.el, caption, reveal, resultNote);
-  const side_ = h('aside', { class: 'rside', 'aria-label': t('replay.log') });
+  const main = h('div', { class: 'rstage-col' }, stageView.el, resultNote);
+  const side_ = h('aside', { class: 'rside', id: 'replay-log', 'aria-label': t('replay.log') });
   const body = h('div', { class: 'rmain' }, main, side_);
   const scrub = h('input', { type: 'range', class: 'rscrub ac-range', min: '0', max: '0', step: '1', value: '0', 'aria-label': t('replay.scrub'), oninput: () => seek(Number(scrub.value)) });
   const count = h('span', { class: 'rcount' });
-  const play = h('button', { type: 'button', class: 'rplay', 'aria-label': t('replay.play'), onclick: toggle });
-  const speedButton = h('button', { type: 'button', class: 'rspeed', 'aria-label': t('replay.speed', { speed: 1 }), onclick: cycleSpeed }, '1x');
-  const logToggle = h('button', { type: 'button', class: 'rbtn rlog-toggle', 'aria-label': t('replay.showLog'), 'aria-expanded': 'false', onclick: () => ((logOpen = !logOpen), paintPane()) }, icon('list'));
+  const play = replayKey('rplay', 'play', t('replay.play'), toggle, 'Space');
+  const speedButton = replayKey('rspeed', null, t('replay.speed', { speed }), cycleSpeed);
+  speedButton.textContent = `${speed}x`;
+  const logToggle = replayKey('rbtn rlog-toggle', 'list', t('replay.showLog'), () => {
+    logOpen = !logOpen;
+    paintPane();
+  });
+  logToggle.setAttribute('aria-controls', side_.id);
+  logToggle.setAttribute('aria-expanded', 'false');
   const controls = h(
     'footer',
     { class: 'rcontrols', 'aria-label': t('replay.controls') },
+    h('div', { class: 'rnotes' }, caption, reveal),
     h('div', { class: 'rscrub-row' }, scrub, count),
     h(
       'div',
       { class: 'rbuttons' },
       logToggle,
-      h('button', { type: 'button', class: 'rbtn rfirst', 'aria-label': t('replay.first'), onclick: () => seek(0) }, icon('first')),
-      h('button', { type: 'button', class: 'rbtn', 'aria-label': t('replay.previous'), 'aria-keyshortcuts': 'ArrowLeft', onclick: () => seek(index - 1) }, icon('back')),
+      replayKey('rbtn rfirst', 'first', t('replay.first'), () => seek(0), 'Home'),
+      replayKey('rbtn', 'back', t('replay.previous'), () => seek(index - 1), backward),
       play,
-      h('button', { type: 'button', class: 'rbtn', 'aria-label': t('replay.next'), 'aria-keyshortcuts': 'ArrowRight', onclick: stepForward }, icon('chevron')),
-      h('button', { type: 'button', class: 'rbtn rlast', 'aria-label': t('replay.last'), onclick: () => seek(Infinity) }, icon('last')),
+      replayKey('rbtn', 'chevron', t('replay.next'), stepForward, forward),
+      replayKey('rbtn rlast', 'last', t('replay.last'), () => seek(Infinity), 'End'),
       speedButton,
     ),
   );
+  controls.inert = true;
   const screen = h('div', { class: 'replay-screen' }, bar, body, controls);
   paintSound();
   render(root, screen);
@@ -289,7 +309,8 @@ export function mountHand(root, route) {
       const current = Number(li.dataset.step) === index;
       li.classList.toggle('current', current);
       li.classList.toggle('done', Number(li.dataset.step) < index);
-      li.firstChild.toggleAttribute('aria-current', current);
+      if (current) li.firstChild.setAttribute('aria-current', 'step');
+      else li.firstChild.removeAttribute('aria-current');
       if (current) {
         const box = side_.querySelector('.rlog-box');
         if (box && side === 'log') box.scrollTop = Math.max(0, li.offsetTop - box.clientHeight / 2 + li.offsetHeight / 2);
@@ -301,7 +322,7 @@ export function mountHand(root, route) {
     const open = wide.matches || logOpen;
     side_.classList.toggle('open', open);
     logToggle.setAttribute('aria-expanded', String(logOpen));
-    logToggle.setAttribute('aria-label', logOpen ? t('replay.hideLog') : t('replay.showLog'));
+    nameControl(logToggle, logOpen ? t('replay.hideLog') : t('replay.showLog'));
     logToggle.classList.toggle('active', logOpen);
     if (!replay) return;
     if (side === 'log') {
@@ -341,6 +362,7 @@ export function mountHand(root, route) {
     shownBoard = frame.board.length;
     shownIndex = index;
     caption.textContent = describeFrame(frame);
+    caption.title = caption.textContent;
     count.textContent = t('replay.count', { step: index + 1, total: replay.frames.length });
     scrub.value = String(index);
     scrub.setAttribute('aria-valuetext', t('replay.stepOf', { step: index + 1, total: replay.frames.length, text: caption.textContent }));
@@ -352,8 +374,7 @@ export function mountHand(root, route) {
   function paintPlay() {
     const atEnd = index >= replay.frames.length - 1;
     play.replaceChildren(icon(playing ? 'pause' : 'play'));
-    play.setAttribute('aria-label', playing ? t('replay.pause') : atEnd ? t('replay.playAgain') : t('replay.play'));
-    play.setAttribute('aria-keyshortcuts', 'Space');
+    nameControl(play, playing ? t('replay.pause') : atEnd ? t('replay.playAgain') : t('replay.play'));
     screen.classList.toggle('playing', playing);
   }
 
@@ -425,7 +446,7 @@ export function mountHand(root, route) {
   function cycleSpeed() {
     speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
     speedButton.textContent = `${speed}x`;
-    speedButton.setAttribute('aria-label', t('replay.speed', { speed }));
+    nameControl(speedButton, t('replay.speed', { speed }));
     if (playing) schedule();
   }
 
@@ -447,10 +468,10 @@ export function mountHand(root, route) {
     if (event.key === ' ' && !onControl) {
       event.preventDefault();
       toggle();
-    } else if (event.key === 'ArrowRight' && !onRange) {
+    } else if (event.key === forward && !onRange) {
       event.preventDefault();
       stepForward();
-    } else if (event.key === 'ArrowLeft' && !onRange) {
+    } else if (event.key === backward && !onRange) {
       event.preventDefault();
       seek(index - 1);
     } else if (event.key === 'Home' && !onRange) {
@@ -482,7 +503,7 @@ export function mountHand(root, route) {
     render(title, h('strong', null, t('hands.number', { number: fmtInt(hand.hand_number) })), h('span', null, t('replay.where', { where, when: fmtWhen(hand.ended_at) })));
     const to = hand.tournament ? href('tournament', hand.tournament) : href('table', hand.table);
     backLink.setAttribute('href', linkHref(to));
-    backLink.setAttribute('aria-label', hasNavigated() ? t('replay.back') : hand.tournament ? t('table.backToTournament') : t('replay.backToTable'));
+    nameControl(backLink, hasNavigated() ? t('replay.back') : hand.tournament ? t('table.backToTournament') : t('replay.backToTable'));
   }
 
   backLink.addEventListener('click', (event) => {
@@ -524,6 +545,7 @@ export function mountHand(root, route) {
       const wanted = Number(route.params.get('step'));
       index = first ? (Number.isInteger(wanted) && wanted > 0 ? Math.min(wanted, replay.frames.length - 1) : 0) : Math.min(index, replay.frames.length - 1);
       screen.classList.remove('loading', 'failed');
+      controls.inert = false;
       scrub.max = String(replay.frames.length - 1);
       paintHeader();
       paintReveal();

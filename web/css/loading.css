@@ -152,7 +152,7 @@
 .deposit-content .sk-qr { border-radius: var(--r-sm); }
 .withdraw .sk-token-input { flex: 1; min-width: 0; }
 .withdraw .sk-max { width: min(35%, 96px); }
-.withdraw :is(.payout-checks .sk-box, .sk-chevron) { flex: none; width: 18px; height: 18px; }
+.transfer-sheet :is(.payout-checks .sk-box, .sk-chevron) { flex: none; width: 18px; height: 18px; }
 .payout-actions .sk-btn { height: auto; min-height: var(--h); }
 .tx > .sk-tx-icon { width: 32px; height: 32px; justify-self: start; }
 .rscrub-row:has(> .sk) { height: 32px; }

@@ -133,7 +133,8 @@
 .pot-line { position: absolute; bottom: calc(100% + 4px); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .pot { display: inline-flex; align-items: center; gap: 6px; padding-block: 3px; padding-inline: 4px 12px; border-radius: var(--r-inset); background: var(--fill); color: var(--on-accent); box-shadow: var(--piece); font: 900 14px/1.2 var(--headline); font-variant-numeric: tabular-nums; }
 .pot-line small { color: inherit; font-size: 11px; font-weight: 750; }
-.board-compact .pot { --chip-size: 12px; --chip-rise: 2px; gap: 4px; padding-inline: 4px; font-size: 11px; }
+.pot { --chip-rise: 1.5px; padding-block: 2px; }
+.board-compact .pot { --chip-size: 12px; gap: 4px; padding-inline: 4px; font-size: 11px; }
 .board-compact .pot small { position: absolute; clip-path: inset(50%); }
 .waiting { position: absolute; top: calc(100% + 8px); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; padding: 6px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 650; }
 .waiting { color: var(--paper); background: var(--ink); font-weight: 750; }
@@ -197,7 +198,7 @@
   position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
   translate: -50% -50%;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  transition: left .35s var(--ease), top .35s var(--ease), opacity .3s;
+  transition: opacity .3s;
   container-type: inline-size;
   --ph: clamp(25px, calc(var(--h) * .56), 44px);
   --portrait: clamp(16px, calc(var(--w) * .28), 34px);
@@ -228,20 +229,9 @@
 .seat-stack, .rs-amount { color: var(--accent-on-ink); --chars: calc(var(--vc, 5) + var(--uc, 0)); white-space: nowrap; font: 850 min(var(--fs), calc(var(--avail) / (var(--chars) * .66)))/1.08 var(--font); font-variant-numeric: tabular-nums; }
 .seat-unit { font-size: .66em; font-weight: 700; }
 .seat.voiced .seat-identity { padding-inline-end: 12px; }
-.seat-cards { position: absolute; z-index: 0; inset-block-start: 2px; inset-inline-end: 5%; display: flex; --cw: calc(var(--w) * .23); pointer-events: none; direction: ltr; }
-.seat-cards .pcard:first-child { rotate: -6deg; }
-.seat-cards .pcard:last-child { rotate: 6deg; margin-left: calc(var(--cw) * -.42); }
-/* Tabled hands get a separate, readable pair in the top lane, not two faces
-   partly hidden behind the identity. The hero keeps full-size faces. */
-.seat.showdown:not(.hero):where(:not(.seat-live)) .seat-cards { inset-inline-end: auto; z-index: 3; gap: 3px; --cw: calc(var(--w) * .37); }
-.seat.showdown:not(.hero):where(:not(.seat-live)) .seat-cards .pcard { rotate: 0deg; margin-left: 0; height: calc(var(--h) - var(--strip, var(--ph)) - 3px); }
-.seat.showdown:not(.hero):where(:not(.seat-live)):has(.seat-tag) .seat-cards { inset-inline-end: 2px; --cw: calc(var(--w) * .26); }
-.seat.showdown:not(.hero) .pcard-index { inset: 0; display: flex; align-items: center; justify-content: center; }
-.seat.showdown:not(.hero) .pcard-index :is(b, i) { font-size: min(calc(var(--cw) * .43), calc((var(--h) - var(--strip, var(--ph))) * .65)); }
-.seat.showdown:not(.hero) .pcard-pip { display: none; }
+.seat-cards { position: absolute; display: flex; pointer-events: none; direction: ltr; }
 /* Status sits opposite the fan and never covers the stack or timer. */
 .seat-tag { position: absolute; z-index: 3; bottom: calc(var(--ph) + 2px); inset-inline-start: 2px; max-width: 66%; padding: 1px 4px; border-radius: var(--r-pill); font-size: 9px; font-weight: 800; line-height: 1.15; letter-spacing: .024em; text-transform: uppercase; background: var(--surface-solid); color: var(--text); border: 1px solid var(--outline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: pop .25s var(--ease); }
-.seat.showdown:not(.hero) .seat-tag { max-width: 41%; padding-inline: 3px; font-size: 8px; }
 .tag-fold { color: var(--muted); }
 .seat-clock { background: var(--fill); color: var(--on-accent); font-family: var(--mono); }
 .tag-raise, .tag-bet, .tag-allin { background: var(--fill); color: var(--on-accent); }
@@ -282,17 +272,12 @@
 /* The hero: the full faces, action tag and plate all fit in the reserved
    box. Unlike other seats the cards don't tuck behind the tag or plate. */
 .seat.hero { --ph: clamp(30px, calc(var(--h) * .34), 50px); --portrait: min(calc(var(--w) * .28), clamp(22px, calc(var(--h) * .25), 39px)); }
-.seat.hero:where(:not(.seat-live)):has(.seat-tag) { --tag-room: 17px; }
 .seat.hero .seat-plate { flex: none; }
-.seat.hero .seat-cards { position: relative; inset: auto; flex: none; --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - var(--tag-room, 0px) - 5px) * .66)); margin-bottom: 4px; gap: 3px; }
+.seat.hero .seat-cards { gap: 3px; }
 .seat.hero .seat-cards .pcard:first-child { rotate: -4deg; }
 .seat.hero .seat-cards .pcard:last-child { rotate: 4deg; margin-left: 0; }
-.seat.hero .seat-tag { position: static; flex: none; translate: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
 .seat.hero .seat-hand { top: auto; bottom: calc(100% + 2px); }
 .seat.hero.folded .seat-cards { opacity: .72; }
-.seat.short-hero:where(:not(.seat-live)):has(.seat-tag) { --tag-room: 0px; }
-.seat.short-hero:where(:not(.seat-live)):has(.seat-tag) .seat-cards { align-self: end; --cw: min(calc(var(--w) * .29), calc((var(--h) - var(--ph) - 5px) * .66)); }
-.seat.short-hero .seat-tag { position: absolute; max-width: 40%; margin-bottom: 0; }
 
 /* Voice and video chat. A camera never grows past the box the layout gave
    the seat (geometry.js keeps seat boxes apart, so a camera can neither
@@ -317,9 +302,6 @@
 }
 .seat.has-video .seat-info { --avail: calc(100cqw - 10px); --fs: 11px; }
 .seat.has-video :is(.seat-identity, .rs-hand) { font-size: 10px; }
-.seat.has-video:where(:not(.seat-live)) .seat-cards { --cw: calc(var(--w) * .16); inset-block-start: 3px; inset-inline-end: 4px; z-index: 3; }
-.seat.has-video.showdown:where(:not(.seat-live)) .seat-cards { --cw: calc(var(--w) * .24); inset-inline-end: 4px; }
-.seat.has-video.showdown:where(:not(.seat-live)) .seat-cards .pcard { height: min(calc(var(--cw) * 1.1), calc(var(--h) - var(--strip) - 4px)); }
 .seat.has-video .seat-tag { bottom: auto; top: 3px; }
 .seat.acting.has-video .seat-video { border-color: var(--accent-on-ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent-on-ink); }
 .seat.winner-now.has-video .seat-video { border-color: var(--win); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--win); }
@@ -350,18 +332,15 @@
   }
 }
 @container (max-width: 94px) {
-  /* Give the name the whole first row, even with an AI badge or a camera.
-     Portrait, badges and mic go on the lower row with the stack. */
+  /* Reserve a single full-width amount row with a centered portrait. */
   .seat .seat-plate { --stack-inset: calc(var(--mini-portrait) + 4px); --stack-end: 0px; }
   .seat.voiced .seat-plate { --stack-end: 12px; }
-  .seat.has-video:not(:has(.seat-ai)) .seat-plate { --stack-inset: 0px; }
-  .seat.has-video .seat-plate:has(.seat-ai) { --stack-inset: 13px; }
-  .seat.compact-video .seat-plate:has(.seat-ai) { --stack-inset: calc(var(--mini-portrait) + 13px); }
+  .seat.has-video .seat-plate { --stack-inset: 0px; }
   .seat .seat-avatar {
-    position: absolute; inset-inline-start: var(--plate-inset); bottom: 2px;
+    position: absolute; inset-inline-start: var(--plate-inset); bottom: calc((100% - var(--mini-portrait)) / 2);
     width: var(--mini-portrait); height: var(--mini-portrait);
   }
-  .seat.compact-video .seat-video { bottom: 3px; width: var(--mini-portrait); height: var(--mini-portrait); }
+  .seat.compact-video .seat-video { width: var(--mini-portrait); height: var(--mini-portrait); }
   .seat :is(.seat-info, .seat-identity) { position: static; }
   .seat .seat-plate .seat-info { --avail: calc(100cqw - 2 * var(--plate-inset) - 2px - var(--stack-inset) - var(--stack-end)); }
   .seat.voiced .seat-identity { padding-inline-end: 0; }
@@ -372,47 +351,42 @@
   .seat .seat-result:is(.is-now, .is-won) { bottom: 2px; }
   .seat .seat-voice { top: auto; bottom: 2px; }
   .seat .seat-identity .seat-ai {
-    position: absolute; z-index: 1; inset-inline-start: 2px; bottom: 0;
-    margin: 0; padding-inline: 2px; font-size: 7px;
+    margin: 0 2px 0 0; padding-inline: 2px; font-size: 7px;
   }
-  .seat.compact-video .seat-identity .seat-ai { inset-inline-start: calc(var(--plate-inset) + var(--mini-portrait) + 1px); }
-  .seat:not(.has-video) .seat-identity .note-dot {
-    position: absolute; inset-inline-start: calc(var(--plate-inset) + var(--mini-portrait) - 5px); bottom: 8px;
-    z-index: 1; margin: 0;
-  }
+  .seat .seat-identity { padding-inline-start: var(--stack-inset); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tmenu-toggle.is-pending, .tbar-badge, .seat-video, .seat-cam { animation: none; }
   .seat, .seat-tag, .seat-result { animation: none; transition: none; }
 }
 
-/* Live seats reserve their card and status lanes before either is populated.
-   The replay keeps its own changing layouts as the history is stepped through. */
-.seat-live:not(.hero) .seat-cards {
+/* The same two lanes in play and replay: status and cards above the stack.
+   A camera uses the negative space between them, never another layout. */
+.seat:not(.hero) .seat-cards {
   inset-block-start: 2px; inset-inline-end: 2px; z-index: 3; gap: 2px;
   --cw: min(calc(var(--w) * .25), calc((var(--h) - var(--ph) - 4px) / 1.15));
 }
-.seat-live:not(.hero) .seat-cards .pcard {
+.seat:not(.hero) .seat-cards .pcard {
   height: calc(var(--cw) * 1.15); rotate: none; margin-left: 0;
 }
-.seat-live:not(.hero) .seat-tag {
+.seat:not(.hero) .seat-tag {
   top: 2px; bottom: auto; max-width: 41%; padding-inline: 3px;
 }
-.seat-live.hero .seat-cards {
-  position: absolute; inset: auto auto calc(var(--ph) + 17px) auto; margin: 0;
-  --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - 20px) / 1.4));
+.seat.hero .seat-cards {
+  inset: auto auto calc(var(--ph) + 22px) auto;
+  --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - 25px) / 1.4));
 }
-.seat-live.hero .seat-tag {
+.seat.hero .seat-tag {
   position: absolute; inset-inline: 2px; text-align: center; margin: 0 auto; width: max-content; max-width: calc(100% - 4px);
 }
-.seat-live.short-hero .seat-cards {
+.seat.short-hero .seat-cards {
   inset-block: auto calc(var(--ph) + 3px); inset-inline: auto 2px;
   --cw: min(calc(var(--w) * .25), calc((var(--h) - var(--ph) - 6px) / 1.4));
 }
-.seat-live.short-hero .seat-tag { inset-inline: 2px auto; max-width: 42%; margin: 0; }
-.seat-live .seat-cards .pcard.is-win { translate: none; }
-.seat-live .seat-plate { --plate-r: min(var(--r-control-lg), calc(var(--ph) * .26)); border-radius: var(--plate-r); }
-.seat-live.has-video .seat-plate { --plate-r: calc(var(--r-surface) - 1px); border-radius: 0 0 var(--plate-r) var(--plate-r); }
+.seat.short-hero .seat-tag { inset-inline: 2px auto; max-width: 42%; margin: 0; }
+.seat .seat-cards .pcard.is-win { translate: none; }
+.seat .seat-plate { --plate-r: min(var(--r-control-lg), calc(var(--ph) * .26)); border-radius: var(--plate-r); }
+.seat.has-video .seat-plate { --plate-r: calc(var(--r-surface) - 1px); border-radius: 0 0 var(--plate-r) var(--plate-r); }
 .seat-live.acting:has(.seat-timer) :is(.seat-plate, .seat-video) { box-shadow: var(--piece); }
 .seat-live:has(.seat-timer.low) .seat-clock { background: var(--danger); color: var(--on-danger); }
 .seat-timer {
@@ -440,26 +414,59 @@
   .seat-timer-progress { stroke-dasharray: none; }
 }
 @container (max-width: 94px) {
-  .seat-live .seat-name { display: none; }
-  .seat-live .seat-plate { --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px); }
-  .seat-live .seat-avatar { bottom: calc((100% - var(--mini-portrait)) / 2); }
-  .seat-live .seat-identity .seat-ai, .seat-live:not(.has-video) .seat-identity .note-dot { position: static; margin-inline-end: 2px; }
-  .seat-live.has-video .seat-plate:has(.seat-ai) { --stack-inset: 0px; }
-  .seat-live.compact-video .seat-plate:has(.seat-ai) { --stack-inset: calc(var(--mini-portrait) + 4px); }
-  .seat-live.compact-video .seat-video {
+  .seat .seat-name { display: none; }
+  .seat .seat-plate { --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px); }
+  .seat.compact-video .seat-video {
     --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px);
     bottom: calc((var(--ph) - var(--mini-portrait)) / 2);
   }
-  .seat-live :is(.seat-stack, .rs-amount) { text-align: start; }
+  .seat :is(.seat-stack, .rs-amount) { text-align: start; }
+  .seat .seat-result .rs-hand { padding-inline-start: var(--stack-inset); }
+  .seat.has-result .seat-info { align-self: end; }
+  .seat .seat-tag[data-symbol] { font-size: 0; letter-spacing: 0; }
+  .seat .seat-tag[data-symbol]::before { content: attr(data-symbol); font: 900 12px/1.1 var(--font); }
+  .seat-empty .empty-label { display: none; }
 }
 @media (max-width: 600px) {
   /* The seat and its profile button keep the full accessible player name. */
   :is(.table-screen, .replay-screen) .seat-name { display: none; }
-  @container (max-width: 94px) {
-    .replay-screen .seat-avatar { bottom: calc((100% - var(--mini-portrait)) / 2); }
-  }
 }
 
+/* On the smallest rail cells the rank and suit read across, not down.
+   Reserve a visible camera target, but drop ancillary badges before digits. */
+.seat.micro { --ph: calc(var(--h) * .49); --plate-inset: 2px; }
+.seat.micro .seat-plate, .seat.micro.compact-video .seat-video {
+  --mini-portrait: min(17px, calc(var(--ph) - 4px));
+}
+.seat.micro .seat-plate { padding-block: 0; }
+.seat.micro .seat-plate .seat-info { --fs: min(12px, calc(var(--ph) * .68)); }
+.seat.micro .seat-plate :is(.seat-identity, .seat-voice, .rs-hand) { display: none; }
+.seat.micro.voiced .seat-plate { --stack-end: 0px; }
+.seat.micro.has-result .seat-info { align-self: center; }
+.seat.micro .seat-result:is(.is-now, .is-won) { inset-block: 0; }
+.seat.micro .seat-cards {
+  inset-block: 1px auto; inset-inline: auto 1px; gap: 1px;
+  --cw: calc(var(--w) * .31);
+}
+.seat.micro .seat-cards .pcard {
+  rotate: none; height: calc(var(--h) - max(var(--strip, 0px), var(--ph)) - 3px);
+}
+.seat.micro .seat-tag {
+  inset-block: 1px auto; inset-inline: 0 auto; max-width: 34%; padding: 0 2px;
+  font-size: min(10px, calc(var(--h) * .25)); text-align: center;
+}
+.seat.micro .seat-tag[data-symbol] { font-size: 0; width: 32%; padding-inline: 0; border: none; }
+.seat.micro .seat-tag[data-symbol]::before { font-size: min(11px, calc(var(--h) * .3)); }
+.seat.micro .seat-clock { padding-inline: 0; width: 34%; font-size: min(10px, calc(var(--w) * .19)); }
+@container (max-width: 43px) {
+  .seat.micro .seat-tag[data-symbol]::before { font-size: calc(var(--w) * .23); }
+  .seat.micro .seat-cards { --cw: calc(var(--w) * .29); }
+  .seat.micro .seat-plate { --stack-inset: calc(var(--mini-portrait) + 1px); }
+}
+.seat:is(.micro, :not(.hero)) .pcard-index { inset: 0; display: flex; align-items: center; justify-content: center; }
+.stage .seat:is(.micro, :not(.hero)) .pcard-index :is(b, i) { display: block; font-size: calc(var(--cw) * .54); }
+.seat:is(.micro, :not(.hero)) .pcard-pip { display: none; }
+.seat.has-video:not(.showdown) .seat-cards .pcard-back { width: calc(var(--w) * .14); height: calc(var(--w) * .19); border-width: 1px; }
 /* Empty seats */
 .seat-empty { cursor: pointer; justify-content: center; gap: 4px; color: var(--paper); }
 .empty-ring { width: calc(var(--h) * .52); height: calc(var(--h) * .52); border-radius: var(--r-round); display: grid; place-items: center; border: 2px dashed currentColor; background: var(--ink); box-shadow: 0 0 0 2px var(--outline); transition: color .2s, background .2s; }
@@ -470,6 +477,12 @@
 /* Chips on the felt */
 .bet { --chip-size: 16px; --chip-rise: 3px; --bet-inset: 31px; position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px; border-radius: var(--r-pill); background: var(--ink); color: var(--paper); font: 790 min(12px, calc((var(--bet-w, 72px) - var(--bet-inset)) / (var(--chars, 5) * .65)))/1.25 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bet-compact { --chip-size: 12px; --chip-rise: 2px; --bet-inset: 27px; }
+.bet-mini {
+  --bet-inset: 5px; --chip-size: min(12px, calc(var(--lane) - 4px)); --chip-rise: 0px;
+  padding: 0 2px; line-height: 1.12; max-width: var(--bet-w);
+  font-size: min(12px, calc(var(--lane) * .7), calc((var(--bet-w) - 5px) / (var(--chars) * .67)));
+  color: var(--accent-on-ink); border-radius: var(--r-inset);
+}
 .bet-won { background: var(--win); color: var(--ink); }
 .bet { box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 25%, transparent); }
 /* A payout at a showdown is the chips alone: the winner's plate says how much. */
@@ -481,7 +494,7 @@
 .chipstack i:nth-child(3) { translate: 0 calc(-2 * var(--chip-rise, 3px)); }
 .chipstack i:nth-child(4) { translate: 0 calc(-3 * var(--chip-rise, 3px)); }
 .pot .chipstack i { --chip: var(--chip-blue); }
-.dealer { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: 22px; height: 22px; border-radius: var(--r-round); display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 900 12px/1 var(--headline); box-shadow: var(--piece); transition: left .4s var(--ease), top .4s var(--ease); }
+.dealer { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: var(--size); height: var(--size); border-radius: var(--r-round); display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 900 calc(var(--size) * .55)/1 var(--headline); box-shadow: var(--piece); transition: left .4s var(--ease), top .4s var(--ease); }
 .dealer::before { content: ""; position: absolute; inset: 2px; border: 1px solid var(--dealer-rim); border-radius: inherit; }
 
 /* Action island. A card floating above the bottom edge (it never touches the
@@ -652,39 +665,29 @@
   .act-tray .amount-control { gap: 6px; }
 }
 
-/* Phones held sideways: the island is a column on the right; amounts are
-   chosen in the tray from the split button, as on phones held upright.
-   Below 180px the single-row bottom dock uses less of the available height. */
-@media (orientation: landscape) and (min-width: 560px) and (min-height: 180px) and (max-height: 560px) {
-  .table-screen { grid-template: "stage actions" minmax(0, 1fr) / minmax(0, 1fr) minmax(250px, 34%); }
+/* A side rail leaves the entire short axis to the felt. The tray and menu
+   share its boundary, including when the inline direction is reversed. */
+@media (orientation: landscape) and (min-width: 400px) and (max-height: 560px) {
+  .table-screen {
+    --rail-width: clamp(150px, 62vh, 236px);
+    grid-template: "stage actions" minmax(0, 1fr) / minmax(0, 1fr) var(--rail-width);
+  }
+  .table-screen > .stage { margin: 0; }
   .actions {
-    --act-btn: clamp(44px, 15cqh, 64px); --act-gap: 12px; --act-pad-top: 10px; --act-pad-bottom: 10px;
-    --act-row-gap: 8px; --act-body-h: calc(3 * var(--act-btn) + 2 * var(--act-row-gap));
-    width: auto; justify-self: stretch; align-self: safe center;
-    margin: 8px 8px max(8px, var(--safe-b)); padding-inline: 10px;
+    width: auto; justify-self: stretch; align-self: center;
+    margin: 0 4px var(--safe-b);
   }
-  .act-head { line-height: 1.3; gap: 6px; }
-  .actions:not(.turn) .act-info { flex-wrap: wrap; gap: 2px 6px; }
-  .actions:not(.turn) .act-meta { max-width: 100%; }
-  .act-row { flex-direction: column; gap: var(--act-row-gap); }
-  .actions.turn .act-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, var(--act-btn)); }
-  .actions.turn .act-row > * { grid-column: 1; }
-  .actions.turn .act-call { grid-row: 2; }
-  .actions.turn .act-row > :is(.act-split, .act-raise) { grid-column: 1; grid-row: 3; }
-  .actions .act-row > * { flex: none; }
-  .act-row .btn-collapse:not(.armed, .btn-block) { width: auto; }
-  .act-row .btn-collapse:not(.armed, .btn-block) > .btn-label { position: static; width: auto; height: auto; clip-path: none; }
-  .act-row .btn:has(> .btn-detail) { grid-template-columns: auto minmax(0, auto) minmax(0, auto); grid-template-areas: "i l d"; }
-  .act-row .btn:has(> .btn-detail):not(:has(> svg)) { grid-template-columns: minmax(0, auto) minmax(0, auto); grid-template-areas: "l d"; }
   .act-tray {
-    --tray-room: calc(100cqh - 2 * max(8px, var(--safe-b)));
+    --tray-room: calc(100cqh - var(--safe-b) - 12px);
     inset-inline: auto calc(100% + 8px); bottom: 50%; translate: 0 50%;
-    width: min(380px, calc(100cqw - max(250px, 34cqw) - 12px)); animation: none;
+    width: min(380px, calc(100cqw - var(--rail-width) - 12px)); animation: none;
   }
-  .tbar-float { padding: 6px 6px 0; }
-  .tbar .btn { --btn-h: 36px; }
-  /* The menu opens under its button, at the felt's corner left of the island. */
-  .tmenu { inset-inline-end: calc(max(250px, 34%) + 6px); top: calc(48px + var(--safe-t)); max-height: calc(100% - 56px - var(--safe-t) - var(--safe-b)); }
+  .tmenu { grid-area: stage; inset-inline-end: 4px; width: min(300px, 100% - 8px); top: 54px; max-height: calc(100% - 60px - var(--safe-b)); }
+}
+@media (max-height: 320px), (max-width: 299px) {
+  .tbar-float { padding: 4px 4px 0; }
+  .tbar-float .btn { --btn-h: 32px; }
+  .table-screen > .stage { margin: 0; }
 }
 
 /* No such table: the message stands where the felt would be. */

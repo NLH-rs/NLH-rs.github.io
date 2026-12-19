@@ -52,12 +52,25 @@ const server = createServer(async (req, res) => {
         state.seated = state.live;
       }
       data = view(id, state);
+    } else if (path.startsWith('/v1/hands/')) {
+      data = {
+        table: path.split('/').at(-1), hand_number: 123, ended_at: Date.now(), asset: 'play',
+        small_blind: 5, big_blind: 10, button: 0, pot: 15, streets: {}, reveal: 'partial',
+        seats: ['Hero', 'An unusually long name for testing replay captions'].map((name, seat) =>
+          ({ seat, player: `p${seat}`, name, stack: 5000, cards: null })),
+        actions: [
+          { street: 'preflop', seat: 0, type: 'small_blind', amount: 5, to: 5, pot: 5 },
+          { street: 'preflop', seat: 1, type: 'big_blind', amount: 10, to: 10, pot: 15 },
+          { street: 'preflop', seat: 0, type: 'fold', amount: 0, pot: 15 },
+        ],
+        pots: [{ amount: 15, winners: [{ seat: 1, amount: 15 }] }],
+      };
     } else if (path === '/v1/room') data = { name: 'Fixture', money_mode: 'play' };
     else if (path === '/v1/assets') data = [{ id: 'play', kind: 'play', symbol: 'PLAY' }];
     res.setHeader('Content-Type', 'application/json');
     return res.end(JSON.stringify(data));
   }
-  if (path.startsWith('/table/')) {
+  if (path.startsWith('/table/') || path.startsWith('/hand/')) {
     res.setHeader('Content-Type', 'text/html');
     return res.end(html);
   }
@@ -73,6 +86,9 @@ const server = createServer(async (req, res) => {
 });
 
 const sizes = [
+  [500, 200], [1500, 200], [200, 1500], [500, 200, 'fa'], [200, 1500, 'it'],
+  [280, 480], [320, 240], [375, 667], [400, 176], [414, 896], [1024, 768],
+  [240, 320], [300, 300], [360, 320], [480, 360], [1280, 720],
   [320, 568], [320, 480], [320, 480, 'it'], [390, 844], [390, 844, 'fa'], [568, 320], [640, 240], [720, 160],
   [720, 184], [844, 390], [844, 400], [768, 1024], [1000, 640], [1440, 900],
 ];
@@ -142,6 +158,71 @@ try {
   })()`;
   const contains = (outer, inner) => inner.left >= outer.left - .5 && inner.top >= outer.top - .5
     && inner.right <= outer.right + .5 && inner.bottom <= outer.bottom + .5;
+  // Exercise the real shared renderer at the measured size, including the
+  // worst case that a two-player mock API cannot reproduce: every camera,
+  // wager, status, pair of exposed cards and the full board simultaneously.
+  const crowded = async (live, viewport) => {
+    const failures = await run(`(async () => {
+      const { createStage, betChips, dealerButton, chipStack } = await import('/source/js/ui/stage.js');
+      const { playerSeat } = await import('/source/js/ui/seat.js');
+      const { card } = await import('/source/js/poker/cards.js');
+      const videos = Array.from({ length: 9 }, () => {
+        const el = document.createElement('video');
+        el.className = 'seat-video-el';
+        return el;
+      });
+      let cameras = false;
+      const stage = createStage({ corners: ${live ? 52 : 0}, scene: () => {
+        const pot = document.createElement('span');
+        pot.className = 'pot';
+        pot.append(chipStack(42000), '42,000');
+        return {
+          count: 9, hero: true, board: [3, 8, 12, 14, 19].map(c => card(c)), pot,
+          seat: (k, spot) => playerSeat({ spot, id: 'p' + k, name: 'Player ' + k, label: 'Player ' + k,
+            live: ${live}, stack: '12.4K', cards: [8, 25], showdown: true, tag: 'raise',
+            video: cameras ? videos[k] : null, voice: cameras ? 'mic' : null }),
+          chips: (k, spot) => [betChips(spot, '1,000', 1000), k === 3 ? dealerButton(spot) : null],
+        };
+      } });
+      const original = document.querySelector('.stage');
+      original.replaceWith(stage.el);
+      const errors = [];
+      const all = selector => [...stage.el.querySelectorAll(selector)];
+      const rect = el => el.getBoundingClientRect();
+      const overlap = (a, b) => a.left < b.right - .6 && b.left < a.right - .6 && a.top < b.bottom - .6 && b.top < a.bottom - .6;
+      function inspect() {
+        stage.paint();
+        const boxes = all('.seat, .board, .pot, .bet, .dealer');
+        if (boxes.length !== 21) errors.push('missing table elements');
+        for (const [i, a] of boxes.entries()) {
+          for (const b of boxes.slice(i + 1)) if (overlap(rect(a), rect(b))) errors.push(a.className + ' vs ' + b.className);
+        }
+        for (const seat of all('.seat')) {
+          const parts = [...seat.querySelectorAll('.seat-plate, .seat-cards, .seat-tag')];
+          for (const [i, a] of parts.entries()) {
+            for (const b of parts.slice(i + 1)) if (overlap(rect(a), rect(b))) errors.push(a.className + ' vs ' + b.className);
+          }
+          const tag = seat.querySelector('.seat-tag');
+          if (tag.scrollWidth > tag.clientWidth + 1) errors.push('clipped action: ' + tag.clientWidth);
+          const stack = seat.querySelector('.seat-stack');
+          if (stack.scrollWidth > stack.clientWidth + 1) errors.push('clipped stack: ' + stack.clientWidth);
+        }
+        return boxes.map(el => rect(el).toJSON());
+      }
+      const before = inspect();
+      if (${live}) {
+        cameras = true;
+        if (JSON.stringify(before) !== JSON.stringify(inspect())) errors.push('camera layout shift');
+        const tiles = all('.seat');
+        stage.paint();
+        if (all('video').length !== 9 || all('.seat').some((el, i) => el !== tiles[i])) errors.push('camera remounted');
+      }
+      stage.destroy();
+      stage.el.replaceWith(original);
+      return errors;
+    })()`);
+    assert.deepEqual(failures, [], viewport);
+  };
   for (const [width, height, language = 'en'] of sizes) {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     const viewport = `${width}x${height} (${language})`;
@@ -150,6 +231,8 @@ try {
       const at = `${viewport} ${phase}`;
       assert.ok(contains({ left: 0, top: 0, right: width, bottom: height }, data.dock), `${at}: dock is in viewport ${JSON.stringify(data.dock)}`);
       assert.ok(data.stage.width > 0 && data.stage.height > 0, `${at}: stage has room`);
+      if (height === 200) assert.deepEqual([data.stage.width, data.stage.height], [width - 150, height], at);
+      if (width === 200) assert.ok(data.stage.width === width && data.stage.height >= height - 270, at);
       assert.ok(data.controls.length > 0, `${at}: controls are rendered`);
       for (const control of data.controls) {
         assert.ok(contains(data.dock, control), `${at}: ${JSON.stringify(control)} escapes ${JSON.stringify(data.dock)}`);
@@ -181,6 +264,7 @@ try {
     const click = selector => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
     await open(true);
     const before = await check('turn');
+    await crowded(true, viewport);
     if (width <= 600) {
       const portraits = await run(`Array.from(document.querySelectorAll('.seat-live .seat-avatar'), avatar => {
         const plate = avatar.closest('.seat-plate');
@@ -250,7 +334,59 @@ try {
     await click('.act-leave');
     await wait('.actions .act-row .btn-primary');
     assert.deepEqual(await check('after immediate cash-out'), before);
-    console.log(`PASS ${viewport}: action containment, fixed stage, and responsive seat checks`);
+    const handUrl = (await run('location.href')).replace('/table/', '/hand/');
+    await call('Page.navigate', { url: handUrl });
+    await wait('.replay-screen:not(.loading) .rlog-item.current');
+    const replayGeometry = `(() => {
+      const box = el => el.getBoundingClientRect().toJSON();
+      return {
+        stage: box(document.querySelector('.stage')),
+        dock: box(document.querySelector('.rcontrols')),
+        bar: box(document.querySelector('.rbar')),
+        keys: [...document.querySelectorAll('.rbar .icon-btn, .rcontrols :is(input, button)')]
+          .filter(el => el.getClientRects().length).map(el => ({
+            name: el.ariaLabel, header: !!el.closest('.rbar'), ...box(el),
+          })),
+      };
+    })()`;
+    const replayCheck = async () => {
+      const { stage, dock, bar, keys } = await run(replayGeometry);
+      if (height === 200) assert.deepEqual([stage.width, stage.height], [width - 160, height], viewport);
+      if (width === 200) assert.ok(stage.width === width && stage.height >= height - 260, viewport);
+      for (const box of [stage, dock, bar]) {
+        assert.ok(contains({ left: 0, top: 0, right: width, bottom: height }, box), `${viewport}: replay ${JSON.stringify(box)}`);
+      }
+      assert.ok(keys.length >= 8, `${viewport}: replay transport present`);
+      for (const [i, key] of keys.entries()) {
+        assert.ok(key.name && key.width >= 28 && key.height >= 28 && contains(key.header ? bar : dock, key),
+          `${viewport}: replay ${JSON.stringify(key)} outside ${JSON.stringify(key.header ? bar : dock)}`);
+        for (const other of keys.slice(i + 1)) {
+          assert.ok(key.right <= other.left + .5 || other.right <= key.left + .5 || key.bottom <= other.top + .5 || other.bottom <= key.top + .5,
+            `${viewport}: replay ${key.name} overlaps ${other.name}`);
+        }
+      }
+      return { stage, dock, bar };
+    };
+    const initial = await replayCheck();
+    await crowded(false, viewport);
+    const press = key => run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)} }))`);
+    await press(language === 'fa' ? 'ArrowLeft' : 'ArrowRight');
+    await wait('.rlog-item[data-step="1"].current [aria-current="step"]');
+    await click('.rspeed');
+    await click('.rplay');
+    await wait('.replay-screen.playing');
+    await click('.rplay');
+    if (await run(`!!document.querySelector('.rlog-toggle').offsetWidth`)) {
+      await click('.rlog-toggle');
+      await wait('.rlog-toggle[aria-expanded="true"]');
+    }
+    await click('.rlog-item[data-step="2"] button');
+    await wait('.rlog-item[data-step="2"].current');
+    assert.deepEqual(await replayCheck(), initial);
+    await press('End');
+    await wait('.kind-result.current');
+    assert.deepEqual(await replayCheck(), initial);
+    console.log(`PASS ${viewport}: fixed live and replay controls, responsive seats`);
   }
 } finally {
   socket?.close();

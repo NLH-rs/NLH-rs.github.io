@@ -16,7 +16,7 @@ import { account, allAssets, assetById, assetsChanged, refreshAccount } from '..
 import { button, iconButton } from '../ui/button.js';
 import { chainOfNetwork, explorerTxUrl } from '../ui/chains.js';
 import { assetCombobox, busy, cardTitle, chips, confirmButton, emptyState, errorText, expandableSearch, messageSlot, notify, segmented, sk, skeleton, tokenAmountField, tokenMark, VirtualList } from '../ui/components.js';
-import { depositChains, depositMain, depositMainSkeleton } from '../ui/deposit-panel.js';
+import { depositChains, depositCopy, depositMain, depositMainSkeleton } from '../ui/deposit-panel.js';
 import { depositStatus } from '../ui/deposit-status.js';
 import { walletPayButton } from '../ui/deposit-wallet.js';
 import { openModal } from '../ui/modal.js';
@@ -129,16 +129,23 @@ function balancesToolsSkeleton() {
     sk('btn', 'bt-toggle'));
 }
 
-// An asset strip for a generic deposit, then the compact QR block.
-function depositSkeleton(wanted) {
+// Both transfer pages use the same searchable, balance-aware token and network field.
+const transferPicker = (assets, value, onPick, label) =>
+  assetCombobox({ assets, value, onPick, label, balanceOf: (id) => account.balance(id) });
+const pickerSkeleton = () => h('div', { class: 'cb-field' }, sk('circle'),
+  h('div', { class: 'sk-stack' }, sk('line', 'w-30'), sk('line', 'w-20')), sk('box', 'sk-chevron'));
+
+function depositSkeleton(wanted, modal = false) {
   return skeleton(t('cashier.loadingDeposit'), [
-    !wanted && h('div', { class: 'network-strip deposit-assets' }, h('div', { class: 'sk-row' }, sk('pill'), sk('pill'), sk('pill'), sk('pill'))),
+    !wanted && (modal ? h('div', { class: 'network-strip deposit-assets' }, h('div', { class: 'sk-row' }, sk('pill'), sk('pill'), sk('pill'), sk('pill'))) : pickerSkeleton()),
     h('div', { class: 'dp' }, depositMainSkeleton()),
+    !modal && h('div', { class: 'transfer-summary' }, sk('line', 'w-40'), sk('line'), sk('line', 'w-70')),
+    !modal && sk('btn', 'lg btn-block'),
   ], 'deposit-content');
 }
 
 // A card on the page; in the dialog the dialog is the surface (no second border).
-const depositCard = (content, modal = false) => h('section', { class: modal ? 'deposit' : 'card deposit' },
+const depositCard = (content, modal = false) => h('section', { class: modal ? 'deposit' : 'card transfer-sheet deposit' },
   !modal && cardTitle('deposit', t('cashier.tab.deposit')), h('div', { class: 'deposit-slot' }, content));
 const withdrawFields = (amount, address) => h('div', { class: 'wd-fields' }, amount, address);
 const fieldParts = (label, input, feedback = null) => [label, input, h('div', { class: 'wd-feedback' }, feedback)];
@@ -168,17 +175,17 @@ export function cashierSkeleton(tab, wanted, needed = 0) {
   if (tab === 'withdraw') {
     return skeleton(t('cashier.loadingWithdraw'), [
       cardTitle('withdraw', t('cashier.tab.withdraw')),
-      h('div', { class: 'cb-field' }, sk('circle'), h('div', { class: 'sk-stack' }, sk('line', 'w-30'), sk('line', 'w-20')), sk('box', 'sk-chevron')),
+      pickerSkeleton(),
       withdrawFields(
         withdrawField('amount', h('div', { class: 'wd-label' }, sk('line', 'w-30'), sk('line', 'w-40')),
           h('div', { class: 'wd-field' }, sk('btn', 'lg sk-token-input'), sk('btn', 'lg sk-max'))),
         withdrawField('address', h('div', { class: 'wd-label' }, sk('line', 'w-30')), sk('btn', 'lg'))),
       payoutOptions(h('div', null, sk('box'), sk('line', 'w-70')), h('div', null, sk('box'), sk('line', 'w-60')), sk('btn'), sk('btn')),
-      h('div', { class: 'wd-summary' },
+      h('div', { class: 'transfer-summary wd-summary' },
         h('div', { class: 'wd-line' }, sk('line', 'w-20'), sk('line', 'w-30')),
         h('div', { class: 'wd-line total' }, sk('line', 'w-40'), sk('line', 'w-20'))),
       sk('btn', 'lg btn-block'),
-    ], 'card withdraw');
+    ], 'card transfer-sheet withdraw');
   }
   return skeleton(t('cashier.loadingHistory'), [
     cardTitle('history', t('cashier.tab.history')),
@@ -350,10 +357,11 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
   const quoteScope = modal && !target ? new AbortController() : null;
   // Ends the browser-wallet button of the token shown (the dialog only; a page has none).
   let walletScope = null;
+  let offPicker;
   const status = depositStatus({ asset: wantedAsset, needed: target, onDone });
 
   async function load() {
-    render(slot, depositSkeleton(wanted));
+    render(slot, depositSkeleton(wanted, modal));
     try {
       const info = await api.get('/v1/deposit-address');
       if (alive) paint(info);
@@ -381,21 +389,33 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
     const quotes = quoteScope && api.get('/v1/assets', { auth: false, signal: quoteScope.signal }).catch(() => null);
     const main = h('div', { class: 'dp' });
     const minimum = target ? h('span', { class: 'dp-min' }, t('cashier.depositMin', { amount: `${tokenAmount(target, wantedAsset)} ${wantedAsset.symbol}` })) : null;
-    // Keep the buttons mounted as the selection changes, preserving focus and
-    // scroll. Each name includes the network even for repeated token symbols.
-    const picker = !wantedAsset && chips({
+    // The dialog keeps its compact strip; pages can search the full accepted
+    // catalogue. Both selectors stay mounted when the QR and guidance change.
+    const picker = modal && !wantedAsset && chips({
       items: choices.map(({ asset, chain }, key) => ({ key, mark: tokenMark(asset), label: assetLabel({ ...asset, chain: chain.name }) })),
       value: 0, label: t('combo.label'), className: 'chips-icons', onChange: select,
     });
+
+    const summary = modal ? null : h('div', { class: 'transfer-summary', 'aria-live': 'polite' });
+    let selector = picker && h('div', { class: 'network-strip deposit-assets' }, picker);
+    if (!modal && !wantedAsset) {
+      const assets = choices.map(({ asset, chain }) => ({ ...asset, chain: chain.name }));
+      const combo = transferPicker(assets, assets[0].id, (picked) => select(assets.findIndex((a) => a.id === picked.id)));
+      selector = combo.el;
+      offPicker = account.changed.on(() => combo.setAssets(assets));
+    }
 
     function select(index) {
       const { asset, chain } = choices[index];
       if (picker) picker.querySelectorAll('.chip').forEach((chip, i) => chip.setAttribute('aria-checked', String(i === index)));
       walletScope?.abort();
       status.setPhase(null);
-      status.setGuidance(`${t('cashier.sendAsset', { asset: asset.symbol, chain: chain.name })} ${t('cashier.depositInfo', { chain: chain.name })}`);
+      const instruction = t('cashier.sendAsset', { asset: asset.symbol, chain: chain.name });
+      const details = t('cashier.depositInfo', { chain: chain.name });
+      status.setGuidance(`${instruction} ${details}`);
+      if (summary) render(summary, h('strong', null, instruction), h('p', null, details));
       const side = modal ? h('div', { class: 'dp-wallet-slot' }) : null;
-      render(main, depositMain({ address, asset, chain, pulse: status.pulse, extra: minimum, side }));
+      render(main, depositMain({ address, asset, chain, pulse: status.pulse, extra: minimum, side, fullAddress: !modal }));
       if (!side) return;
       walletScope = new AbortController();
       const { signal } = walletScope;
@@ -412,7 +432,7 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
     }
 
     select(0);
-    renderContent(picker && h('div', { class: 'network-strip deposit-assets' }, picker), main, status.el);
+    renderContent(selector, main, summary, !modal && depositCopy(address), status.el);
   }
 
   function paintRecent() {
@@ -425,6 +445,7 @@ function paintDeposit(body, wanted, needed = 0, modal = false, onDone = null) {
   load();
   function close() {
     alive = false;
+    offPicker?.();
     quoteScope?.abort();
     walletScope?.abort();
     status.destroy();
@@ -449,20 +470,21 @@ function payoutOptions(remember, auto, save, clear) {
 function paintWithdraw(body, wanted) {
   const assets = allAssets().filter(isOnchain);
   if (!assets.length) {
-    render(body, h('section', { class: 'card withdraw' }, cardTitle('withdraw', t('cashier.tab.withdraw')),
+    render(body, h('section', { class: 'card transfer-sheet withdraw' }, cardTitle('withdraw', t('cashier.tab.withdraw')),
       emptyState({ iconName: 'cash', title: t('cashier.playOnlyWithdraw') })));
     return () => {};
   }
   let asset = assets.find((a) => a.id === wanted) ?? assets.find((a) => account.balance(a.id) > 0) ?? assets[0];
   let chipsWanted = null;
-  const form = h('form', { class: 'card withdraw', novalidate: true });
+  const form = h('form', { class: 'card transfer-sheet withdraw', novalidate: true });
   const pending = h('div', { class: 'pending' });
   render(body, form, pending);
 
-  const picker = assetCombobox({ assets, value: asset.id, balanceOf: (id) => account.balance(id), label: t('cashier.tokenToWithdraw'), onPick: (a) => ((asset = a), paintForm()) });
+  const picker = transferPicker(assets, asset.id, (a) => ((asset = a), paintForm()), t('cashier.tokenToWithdraw'));
   const amountSlot = h('div', { class: 'wd-control wd-amount' });
-  const address = h('input', { id: 'wd-address', class: 'input mono', type: 'text', placeholder: '0x...', autocomplete: 'off', spellcheck: 'false', value: account.value?.me?.payout_address ?? '' });
-  const summary = h('div', { class: 'wd-summary' });
+  const balanceLabel = h('span', { class: 'muted wd-balance' });
+  const address = h('input', { id: 'wd-address', class: 'input mono', type: 'text', dir: 'ltr', placeholder: '0x...', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: account.value?.me?.payout_address ?? '' });
+  const summary = h('div', { class: 'transfer-summary wd-summary' });
   const submit = button({ type: 'submit', label: t('cashier.tab.withdraw'), icon: 'withdraw', variant: 'primary', size: 'lg', block: true });
   let amountMsg;
   const addressMsg = messageSlot({ control: address });
@@ -500,13 +522,13 @@ function paintWithdraw(body, wanted) {
   resetConsent();
 
   function paintForm() {
-    const balance = account.balance(asset.id);
     const field = tokenAmountField({ asset, onChange: (c) => ((chipsWanted = c), paintSummary()) });
     field.id = 'wd-amount';
+    field.setAttribute('dir', 'ltr');
     amountMsg = messageSlot({ control: field });
     const maxChips = () => Math.min(asset.max_withdrawal ?? Infinity, Math.max(0, withdrawLimits(account.value?.me, asset.id).withdrawable - (asset.withdrawal_fee ?? 0)));
     render(amountSlot, fieldParts(
-      h('div', { class: 'wd-label' }, h('label', { for: 'wd-amount' }, t('amount.inToken', { symbol: asset.symbol })), h('span', { class: 'muted' }, t('tournament.balance', { amount: `${tokenAmount(balance, asset)} ${asset.symbol}` }))),
+      h('div', { class: 'wd-label' }, h('label', { for: 'wd-amount' }, t('amount.inToken', { symbol: asset.symbol })), balanceLabel),
       h('div', { class: 'wd-field' }, field, button({ label: t('lobby.presetMax'), icon: 'bolt', variant: 'secondary', size: 'lg', collapse: false, onclick: () => { const max = maxChips(); field.value = tokenAmountPlain(max, asset); chipsWanted = max; paintSummary(); } })),
       amountMsg.el,
     ));
@@ -519,6 +541,7 @@ function paintWithdraw(body, wanted) {
     const min = asset.min_withdrawal ?? 1;
     const max = asset.max_withdrawal ?? Infinity;
     const { balance, withdrawable, locked } = withdrawLimits(account.value?.me, asset.id);
+    balanceLabel.textContent = t('tournament.balance', { amount: `${tokenAmount(balance, asset)} ${asset.symbol}` });
     let problem = null;
     if (chipsWanted === null) problem = t('cashier.enterAmount');
     else if (chipsWanted < min) problem = t('cashier.minimum', { amount: `${tokenAmount(min, asset)} ${asset.symbol}` });

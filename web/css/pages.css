@@ -395,12 +395,12 @@
 .bal-amount strong, .tx-main strong { font-weight: 850; font-variant-numeric: tabular-nums; }
 .bal-actions, .tx-side { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
 .bal-actions { flex: none; }
-.deposit-main, .deposit-info, .wd-summary, .agent-prompt, .agent-fold-body, .agent-revealed, .agent-keys {
+.transfer-summary, .agent-prompt, .agent-fold-body, .agent-revealed, .agent-keys {
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
-.address, .agent-quote, .key-reveal.compact, .wd-summary {
+.address, .agent-quote, .key-reveal.compact, .transfer-summary {
   padding: 12px;
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-inset);
@@ -421,9 +421,13 @@
 .wd-label label { font-size: 12px; font-weight: 850; text-transform: uppercase; letter-spacing: var(--track); color: var(--text); }
 .wd-amount .wd-label { justify-content: space-between; }
 .withdraw .wd-address .input { min-height: var(--h-lg); min-width: 0; }
-.withdraw .cb-current .cb-name { flex: 1; }
-.withdraw .cb-name > *, .withdraw .cb-balance > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.withdraw .cb-balance { max-width: 40%; }
+.transfer-sheet .cb-current .cb-name { flex: 1; }
+.transfer-sheet .cb-name > *, .transfer-sheet .cb-balance > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transfer-sheet .cb-balance { max-width: 40%; }
+.transfer-sheet :is(.btn-block, .wd-field .btn) { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.transfer-sheet .wd-field .btn { max-width: 45%; }
+.transfer-sheet :is(.wd-label, .payout-checks, .transfer-summary) { overflow-wrap: anywhere; }
+.transfer-summary p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.5; }
 .withdraw .wd-feedback { min-block-size: 24px; }
 .payout-options {
   display: grid;
@@ -456,7 +460,7 @@
 .wd-line { justify-content: space-between; font-size: 14px; min-height: 24px; }
 .wd-line strong { text-align: end; font-variant-numeric: tabular-nums; }
 .wd-note { margin: 0; font-size: 13px; }
-.wd-line.total { padding-top: 10px; font-size: 16px; min-height: 34px; font-weight: 800; }
+.wd-line.total { border-block-start: var(--border-inset); padding-top: 10px; font-size: 16px; min-height: 34px; font-weight: 800; }
 .withdraw.card > .btn-block:last-child { margin-top: 0; }
 .cashier :is(.cashier-ledger, .deposit, .withdraw) > h2 { border-block-end: 1px solid var(--line); }
 .cashier .cashier-ledger { gap: 0; padding-block-end: 6px; }
@@ -707,9 +711,9 @@
 }
 @media (max-width: 699px) {
   .cashier-head { gap: 14px; }
-  .withdraw .cb-current .cb-name { display: grid; gap: 2px; }
-  .withdraw :is(.cb-option, .cb-field, .cb-current) { gap: 6px; }
-  .withdraw :is(.cb-option, .cb-field) { padding-inline: 8px; }
+  .transfer-sheet .cb-current .cb-name { display: grid; gap: 2px; }
+  .transfer-sheet :is(.cb-option, .cb-field, .cb-current) { gap: 6px; }
+  .transfer-sheet :is(.cb-option, .cb-field) { padding-inline: 8px; }
   .bal-tools .xsearch.is-open { width: 100%; grid-column: 1 / -1; }
   .bal-tools:has(.xsearch.is-open) > :is(.bt-nets, .bt-toggle) { display: none; }
   .th-stats > .stat-key { grid-column: 1 / -1; }

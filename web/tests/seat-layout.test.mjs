@@ -51,6 +51,32 @@ const box = ({ x, y, w, h }) => ({ x, y, w, h });
 // Strictly overlapping by more than rounding noise.
 const clash = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w - 0.01 && Math.abs(a.y - b.y) * 2 < a.h + b.h - 0.01;
 
+test('full tables keep distinct wager, camera, board and dealer slots across aspect ratios', () => {
+  const stages = [[350, 200], [340, 200], [1350, 200], [200, 1300], [460, 126], [192, 335]];
+  for (let i = 0; i < 42; i++) stages.push([190 + i * 13, 150 + (i * 71) % 410]);
+  for (const [w, h] of stages) {
+    for (const corners of [0, 52]) {
+      for (let count = 2; count <= 10; count++) {
+        const { seats, board } = layoutTable(w, h, count, { corners });
+        const boxes = [
+          ...seats.map(box),
+          ...seats.map((s) => ({ x: s.bet.x, y: s.bet.y - (s.lane ? 0 : 4), w: s.betW, h: s.lane ?? (s.betW === BET_WIDTH ? 30 : 24) })),
+          { x: board.x, y: board.y - 13, w: Math.max(board.width, board.compact ? 86 : 100), h: board.height + 26 },
+        ];
+        if (corners) for (const x of [26, w - 26]) boxes.push({ x, y: 26, w: 52, h: 52 });
+        const check = (a, others) => {
+          const where = `${w}x${h}, seats=${count}, corners=${corners}, ${JSON.stringify(a)}`;
+          assert.ok(a.w > 0 && a.h > 0 && a.x >= a.w / 2 && a.x + a.w / 2 <= w + .01 && a.y >= a.h / 2 && a.y + a.h / 2 <= h + .01, where);
+          const hit = others.find((b) => clash(a, b));
+          assert.ok(!hit, `${where} intersects ${JSON.stringify(hit)}`);
+        };
+        boxes.forEach((a, i) => check(a, boxes.slice(i + 1)));
+        for (const { button } of seats) check({ ...button, w: button.size ?? 22, h: button.size ?? 22 }, boxes);
+      }
+    }
+  }
+});
+
 test('winning cards and plate rings have room at each edge of the clipped stage', () => {
   for (const [width, height] of VIEWPORTS) {
     for (let count = 2; count <= 10; count += 1) {

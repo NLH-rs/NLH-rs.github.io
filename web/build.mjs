@@ -35,7 +35,7 @@ if (process.argv.includes('--check')) {
 rmSync('dist', { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const file of ['app.js', 'config.js', 'js', 'locales', 'css', 'art', 'favicon.svg', 'favicon.ico']) {
-  cpSync(file, `${out}/${file}`, { recursive: true });
+  cpSync(file, `${out}/${file}`, { recursive: true, filter: (src) => !src.endsWith('.DS_Store') });
 }
 for (const file of ['favicon.svg', 'favicon.ico']) cpSync(file, `dist/${file}`);
 // Crawlers read addresses, not fragments, and a client with no room fixed has no

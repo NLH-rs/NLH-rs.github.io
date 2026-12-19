@@ -1,13 +1,33 @@
-/* The Cashier picks an asset with a Benchmarks-style strip, then shows the same
-   compact deposit block as game pages (.dp, below). */
-.deposit .deposit-content { display: grid; gap: 12px; min-width: 0; }
+/* Only the compact dialog uses an asset strip; both transfer pages use a combobox. */
+.deposit .deposit-content { display: grid; min-width: 0; }
 .deposit .deposit-assets { margin: 0; min-width: 0; }
 .deposit .deposit-assets .chip { flex: none; width: 44px; padding: 0; }
 .deposit .deposit-assets .token-mark { width: 28px; height: 28px; font-size: 8px; }
 .deposit .deposit-assets .token-mark .tm-chain { width: 51%; height: 51%; }
 .deposit .deposit-assets > .sk-row .sk-pill { width: 44px; }
 .deposit .dp-wallet-slot { display: contents; }
-.cashier .deposit .dp { --dp-qr: 132px; }
+.transfer-sheet .dp { --dp-qr: clamp(144px, 20vw, 184px); }
+.transfer-sheet .dp-main { column-gap: clamp(16px, 3vw, 36px); }
+.transfer-sheet .dp-what { flex-wrap: wrap; }
+.transfer-sheet .dp-what :is(.dp-min, .dp-symbol, .dp-chain) {
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+.transfer-sheet .dp-chain bdi { white-space: normal; }
+.transfer-sheet .dp .address {
+  width: 100%;
+  min-height: var(--h-lg);
+  padding: 10px 12px;
+  border: var(--border-control);
+  border-radius: var(--r-control-lg);
+  background: var(--surface-2);
+  font: 650 clamp(14px, 1.6vw, 17px)/1.45 var(--mono);
+  overflow-wrap: anywhere;
+}
+.transfer-sheet .dp-line > .dp-skeleton-line { height: var(--h-lg); }
+@container deposit-panel (max-width: 500px) {
+  .transfer-sheet .dp-main { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .transfer-sheet .dp-info { width: 100%; }
+}
 /* The browser-wallet payment (js/ui/deposit-wallet.js): one tap, no amount step. */
 .wallet-pay[hidden] { display: none; }
 .wallet-pay { display: grid; gap: 6px; animation: wallet-in 160ms ease-out; }

@@ -57,7 +57,7 @@ export function depositCopy(address, { compact = false, display = address } = {}
   const confirmation = compact && h('span', { class: 'sr-only', role: 'status' });
   const copy = compact
     ? iconButton({ label, icon: 'copy', class: 'copy' })
-    : button({ label, icon: 'copy', variant: 'primary', block: true, class: 'copy', 'aria-live': 'polite' });
+    : button({ label, icon: 'copy', variant: 'primary', size: 'lg', block: true, class: 'copy', 'aria-live': 'polite' });
   let reset;
   copy.addEventListener('click', async () => {
     if (copy.getAttribute('aria-busy') === 'true') return;
@@ -102,9 +102,12 @@ export const depositMainSkeleton = () => h('div', { class: 'dp-main', role: 'sta
  * The compact deposit block: the QR code beside the token and network (`pulse`, the
  * waiting dot, and `extra`, such as the missing amount, follow them), then the address
  * with its copy button and `side` (a compact browser-wallet button), then copy feedback.
+ * The cashier page shows the full address and places its own primary copy action below.
  */
-export function depositMain({ address, asset, chain, pulse = null, extra = null, side = null }) {
-  const [row, ...notes] = depositCopy(address, { compact: true, display: addressText(address) });
+export function depositMain({ address, asset, chain, pulse = null, extra = null, side = null, fullAddress = false }) {
+  const [row, ...notes] = fullAddress
+    ? [h('code', { class: 'address', tabindex: '0', dir: 'ltr' }, address)]
+    : depositCopy(address, { compact: true, display: addressText(address) });
   return h('div', { class: 'dp-main' },
     h('div', { class: 'qr-frame dp-qr' }, qrSvg(address, t('cashier.qr', { chain: chain.name }))),
     h('div', { class: 'dp-info' },

@@ -131,22 +131,29 @@ a.hand-row:hover { border-color: var(--line-strong); background: var(--sel-bg); 
 
 .replay-screen {
   height: 100%; position: relative;
-  display: grid; grid-template: "bar" auto "main" minmax(0, 1fr) "controls" auto / minmax(0, 1fr);
+  display: grid; grid-template: "bar" 52px "main" minmax(0, 1fr) "controls" auto / minmax(0, 1fr);
   padding: var(--safe-t) var(--safe-r) 0 var(--safe-l);
 }
-.replay-screen > .rbar { grid-area: bar; }
+.replay-screen > .rbar { grid-area: bar; padding: 4px 8px; gap: 6px; --h: 42px; }
+.rbar .sk { max-width: 100%; }
 .rbar-title { padding: 0 4px; }
 .rbar-title strong { box-shadow: inset 0 -.28em var(--sel-bg); }
 .rmain { grid-area: main; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; position: relative; }
-.rstage-col { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; min-width: 0; }
+.rstage-col { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; min-width: 0; }
 .rstage-col > .stage { grid-area: auto; min-height: 0; }
-.rcaption { text-align: center; padding: 6px 16px 0; min-height: 28px; font: 850 15px/1.35 var(--headline); color: var(--text); text-wrap: balance; }
-.rreveal { text-align: center; padding: 2px 16px 6px; color: var(--muted); font-size: 12px; }
+.rnotes { text-align: center; overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
+.rcaption { font: 850 14px/18px var(--headline); color: var(--text); }
+.rreveal { color: var(--muted); font-size: 12px; line-height: 16px; }
 .rreveal[hidden] { display: none; }
 
 /* Tape transport: number counter, square keys and a large round play key. */
-.rcontrols { grid-area: controls; display: grid; gap: 4px; padding: 8px calc(14px + var(--safe-r)) calc(10px + var(--safe-b)) calc(14px + var(--safe-l)); background: var(--surface-solid); border-top: var(--border-surface); margin: 0 calc(-1 * var(--safe-r)) 0 calc(-1 * var(--safe-l)); position: relative; z-index: 9; }
-.rcontrols > * { width: 100%; max-width: 720px; justify-self: center; }
+.rcontrols {
+  grid-area: controls; position: relative; z-index: 9;
+  display: grid; grid-template: 36px 32px 48px / minmax(0, 720px);
+  justify-content: center; gap: 3px; padding: 4px 8px calc(9px + var(--safe-b));
+  background: var(--surface-solid); border-top: var(--border-surface);
+}
+.rcontrols > * { min-width: 0; min-height: 0; }
 .rscrub-row { display: flex; align-items: center; gap: 12px; }
 .rcount { flex: none; min-width: 52px; text-align: center; padding: 2px 6px; border-radius: var(--r-inset); background: var(--ink); color: var(--accent-on-ink); font: 800 12px/1.35 var(--mono); font-variant-numeric: tabular-nums; }
 .rbuttons { display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -155,14 +162,14 @@ a.hand-row:hover { border-color: var(--line-strong); background: var(--sel-bg); 
 .rbtn:active, .rplay:active, .rspeed:active { transform: translate(2px, 2px); box-shadow: var(--elev-0); }
 .rbtn:focus-visible, .rplay:focus-visible, .rspeed:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .rbtn svg, .rplay svg { width: 22px; height: 22px; }
-.rplay { width: 56px; height: 56px; padding: 0; background: var(--fill); color: var(--on-accent); border-radius: var(--r-round); border-width: var(--bw); margin: 0 4px; }
+.rplay { width: 48px; height: 48px; padding: 0; background: var(--fill); color: var(--on-accent); border-radius: var(--r-round); border-width: var(--bw); }
 .rplay:hover { filter: brightness(var(--fill-hover)); }
 .rplay svg { width: 26px; height: 26px; fill: currentColor; }
 .rspeed { min-width: 52px; }
 .rlog-toggle.active { background: var(--fill); color: var(--on-accent); }
-@media (min-width: 380px) and (max-width: 399px) {
-  .rbuttons { gap: 4px; }
-  .rplay { margin: 0; }
+@media (min-width: 760px) {
+  .rcontrols { grid-template: 36px 32px / minmax(0, 600px) auto; column-gap: 20px; }
+  .rbuttons { grid-area: 1 / 2 / 3; }
 }
 @media (max-width: 379px) { .rfirst, .rlast { display: none; } }
 @media (min-width: 1000px) and (min-height: 560px) { .rlog-toggle, .log-close { display: none; } }
@@ -192,14 +199,41 @@ a.hand-row:hover { border-color: var(--line-strong); background: var(--sel-bg); 
   .rstage-col > .stage { margin: 0 20px; }
 }
 
-/* Short screens held sideways: controls beside nothing, so keep the bar and buttons compact. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .rcaption { font-size: 13px; min-height: 22px; padding-top: 2px; }
-  .rreveal { display: none; }
-  .rcontrols { padding-top: 4px; padding-bottom: calc(6px + var(--safe-b)); gap: 0; }
-  .rbtn, .rspeed { height: 38px; }
-  .rplay { width: 46px; height: 46px; }
-  .rscrub { height: 22px; }
+/* Transport in two rows: previous/play/next above log and speed. The
+   scrubber and Home/End still reach the endpoints on compact screens. */
+@media (max-width: 279px), (orientation: landscape) and (max-height: 559px) {
+  .rstage-col > .stage { margin: 0; }
+  .replay-screen > .rbar { --h: 32px; gap: 3px; padding: 2px 4px; }
+  .rbar-title { padding: 0; }
+  .rbar-title strong { font-size: 12px; }
+  .rcontrols {
+    --key: clamp(32px, 19vh, 44px);
+    grid-template: 48px 30px calc(2 * var(--key) + 4px) / minmax(0, 1fr);
+    padding-inline: 6px; gap: 3px;
+  }
+  .rcaption { font-size: 12px; line-height: 15px; }
+  .rreveal { font-size: 11px; line-height: 14px; }
+  .rscrub-row { gap: 4px; }
+  .rcount { padding-inline: 3px; min-width: 0; font-size: 11px; }
+  .rbuttons { grid-area: auto; display: grid; grid-template: repeat(2, var(--key)) / repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .rbuttons button { min-width: 0; padding: 0; height: var(--key); }
+  .rbuttons .rplay { width: var(--key); justify-self: center; }
+  .rlog-toggle { grid-area: 2 / 1 / 3 / 3; }
+  .rfirst, .rlast { display: none; }
+  .rbuttons .sk { max-height: 100%; max-width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 559px) {
+  .replay-screen {
+    grid-template: "main bar" 38px "main controls" minmax(0, 1fr) / minmax(0, 1fr) clamp(min(160px, 42vw), 56vh, min(240px, 42vw));
+  }
+  .rcontrols {
+    grid-template-rows: minmax(0, 1fr) 28px calc(2 * var(--key) + 4px);
+    border-top: 0; border-inline-start: var(--border-surface);
+    padding-block: 2px calc(6px + var(--safe-b));
+  }
+  .rnotes { align-content: safe center; }
+  .rscrub { margin: 0; height: 28px; }
+  .rmain > .rside { max-height: calc(100% - 12px); }
 }
 
 /* The felt: step-by-step. Cards already on the board do not deal again. */

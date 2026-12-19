@@ -300,7 +300,64 @@ test('deposit retries in the same sheet and keeps targeted routes and dialogs on
   assert.equal(loading.querySelector('.address'), undefined);
 });
 
-test('generic deposit uses one badged asset strip and copies the full address with local feedback', async (ctx) => {
+test('transfer pages share a searchable picker but keep network guidance, actions and balances distinct', async (ctx) => {
+  const optimismUsdc = { ...other, id: 'usdc-op', symbol: 'USDC' };
+  const info = { address: destination, chains: [
+    { chain_id: 1, name: 'Ethereum', assets: [real.id, other.id] },
+    { chain_id: 10, name: 'Optimism', assets: [optimismUsdc.id] },
+  ] };
+  ctx.mock.method(globalThis, 'fetch', async (url) => Response.json(new URL(url).pathname === '/v1/assets' ? [real, other, optimismUsdc, play] : info));
+  await loadAssets();
+  account.value = { me: { balances: { usdc: 20 } } };
+  const root = new Node('div');
+  const screen = mountCashier(root, route('deposit'));
+  ctx.after(() => screen.destroy());
+  assert.ok(root.querySelector('.transfer-sheet').querySelector('.cb-field'));
+  await tick();
+  const input = root.querySelector('[role="combobox"]');
+  const field = root.querySelector('.cb-field');
+  field.getBoundingClientRect = () => ({ top: 100, bottom: 152 });
+  root.querySelector('.cb-list').scrollTop = 0;
+  document.querySelector = () => null;
+  ctx.after(() => { delete document.querySelector; });
+  input.click();
+  assert.equal(root.querySelectorAll('.cb-option').length, 2, 'only assets accepted on the stated network');
+  input.value = 'Optimism';
+  input.dispatchEvent(new Event('input'));
+  assert.equal(root.querySelectorAll('.cb-option').length, 1);
+  input.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Enter' }));
+  assert.equal(input.getAttribute('aria-expanded'), 'false');
+  assert.equal(root.querySelector('.dp-chain').textContent, 'Optimism');
+  assert.equal(root.querySelector('.transfer-summary').querySelector('strong').textContent, t('cashier.sendAsset', { asset: 'USDC', chain: 'Optimism' }));
+  assert.equal(root.querySelector('.address').textContent, destination);
+  assert.equal(root.querySelector('.address').getAttribute('dir'), 'ltr');
+  assert.equal(root.querySelector('.btn-primary').textContent, t('cashier.copyAddress'));
+  assert.equal(root.querySelector('.payout-options'), undefined);
+  const writes = [];
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value) => writes.push(value) } });
+  ctx.after(() => previous ? Object.defineProperty(navigator, 'clipboard', previous) : delete navigator.clipboard);
+  ctx.mock.timers.enable({ apis: ['setTimeout'] });
+  root.querySelector('.copy').click();
+  await tick();
+  assert.deepEqual(writes, [destination]);
+  assert.equal(root.querySelector('.copy').textContent, t('common.copied'));
+  ctx.mock.timers.tick(2000);
+  assert.equal(root.querySelector('.copy').textContent, t('cashier.copyAddress'));
+  account.value.me.balances[optimismUsdc.id] = 31;
+  account.changed.emit(account.value);
+  assert.equal(root.querySelector('.cb-current').querySelector('.cb-balance').textContent, '31');
+  screen.update(route('withdraw', { asset: optimismUsdc.id }));
+  assert.ok(root.querySelector('.transfer-sheet').querySelector('[role="combobox"]'));
+  assert.equal(root.querySelector('.wd-address').querySelector('input').getAttribute('dir'), 'ltr');
+  assert.equal(root.querySelector('.copy'), undefined);
+  assert.equal(root.querySelector('.btn-primary').textContent, t('cashier.tab.withdraw'));
+  account.value.me.balances[optimismUsdc.id] = 42;
+  account.changed.emit(account.value);
+  assert.equal(root.querySelector('.wd-balance').textContent, t('tournament.balance', { amount: '42 USDC' }));
+});
+
+test('generic deposit dialog uses one badged asset strip and copies the full address with local feedback', async (ctx) => {
   const dai = { ...real, id: 'dai', symbol: 'DAI' };
   const optimismUsdc = { ...other, id: 'usdc-op', symbol: 'USDC' };
   const info = { address: destination, chains: [
@@ -310,9 +367,9 @@ test('generic deposit uses one badged asset strip and copies the full address wi
   ] };
   ctx.mock.method(globalThis, 'fetch', async (url) => Response.json(new URL(url).pathname === '/v1/assets' ? [real, dai, other, optimismUsdc, play] : info));
   await loadAssets();
-  const root = new Node('div');
-  const screen = mountCashier(root, route('deposit'));
-  ctx.after(() => screen.destroy());
+  openDeposit();
+  const root = document.body.querySelector('dialog');
+  ctx.after(() => root.close());
   assert.equal(root.querySelectorAll('.network-strip').length, 1, 'the placeholder also has one strip');
   await tick();
   assert.equal(root.querySelectorAll('.network-strip').length, 1);

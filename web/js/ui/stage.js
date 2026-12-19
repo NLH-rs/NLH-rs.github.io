@@ -21,11 +21,11 @@
 
 import { h, render, vars } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { roomSite } from '../core/room.js';
+import { roomLogo, roomSite } from '../core/room.js';
 import { BET_WIDTH, feltPath, layoutTable } from '../poker/geometry.js';
 import { brandMark, ENGINE_NAME, roomName, roomTagline } from './brand.js';
 import { bump, centerOf, flip, fly, sweep } from './motion.js';
-import { fitSeatHands } from './seat.js';
+import { cameraOf, fitSeatHands } from './seat.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -170,11 +170,17 @@ export function chipStack(amount) {
 }
 
 /** A chip stack with its amount, placed at `spot` (a seat's `bet` anchor). */
-export const betChips = (spot, text, amount, className = '') =>
-  h('div', { class: ['bet', spot.betW < BET_WIDTH ? 'bet-compact' : '', className].filter(Boolean).join(' '), vars: { x: `${spot.bet.x}px`, y: `${spot.bet.y}px`, 'bet-w': `${spot.betW}px`, chars: text.length || 1 }, title: text || null }, chipStack(amount), h('span', null, text));
+export function betChips(spot, text, amount, className = '') {
+  const small = spot.lane || spot.betW < 56;
+  return h('div', {
+    class: ['bet', small ? 'bet-mini' : spot.betW < BET_WIDTH ? 'bet-compact' : '', className].filter(Boolean).join(' '),
+    vars: { x: `${spot.bet.x}px`, y: `${spot.bet.y}px`, 'bet-w': `${spot.betW}px`, lane: `${spot.lane ?? 20}px`, chars: text.length || 1 },
+    title: text || null,
+  }, small && text ? null : chipStack(amount), h('span', null, text));
+}
 
 /** The dealer button at a seat's `button` anchor. */
-export const dealerButton = (spot) => h('div', { class: 'dealer', vars: { x: `${spot.button.x}px`, y: `${spot.button.y}px` }, title: t('table.dealer') }, t('table.dealerLetter'));
+export const dealerButton = ({ button }) => h('div', { class: 'dealer', vars: { x: `${button.x}px`, y: `${button.y}px`, size: `${button.size ?? 22}px` }, title: t('table.dealer') }, t('table.dealerLetter'));
 
 /** Keeps what is already on the felt: the same card, chip or seat is never rebuilt. */
 const sigs = new WeakMap();
@@ -203,8 +209,10 @@ function reconcile(layer, items, { settled, rounds }) {
     el.dataset.key = key;
     const old = before.get(key);
     before.delete(key);
+    const video = cameraOf(el);
+    if (video && el.contains(video)) video.remove();
     const sig = el.outerHTML;
-    if (old && sigs.get(old) === sig && !el.querySelector('video') && !(rounds && el.querySelector('.seat-cards'))) {
+    if (old && sigs.get(old) === sig && cameraOf(old) === video && !(rounds && el.querySelector('.seat-cards'))) {
       next.push(old);
     } else if (old && el.classList.contains('dealer') && settled) {
       old.style.cssText = el.style.cssText;
@@ -213,6 +221,7 @@ function reconcile(layer, items, { settled, rounds }) {
       next.push(old);
       result.changed = true;
     } else {
+      if (video) el.querySelector('.seat-cam, .seat-video').append(video);
       sigs.set(el, sig);
       next.push(el);
       result.changed = true;
@@ -313,8 +322,10 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
     const hgt = el.clientHeight;
     const s = scene();
     if (!s || w < 50 || hgt < 50) return;
-    const nextGeoKey = `${w}x${hgt}:${s.count}:${Boolean(s.hero)}`;
-    if (nextGeoKey !== geoKey) geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners });
+    // Match the smaller floating controls used on short and narrow screens.
+    const clearance = corners && (window.innerHeight <= 320 || window.innerWidth < 300) ? 38 : corners;
+    const nextGeoKey = `${w}x${hgt}:${s.count}:${Boolean(s.hero)}:${clearance}`;
+    if (nextGeoKey !== geoKey) geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners: clearance });
     const { felt, board } = geo;
     const count = Math.min(s.count, geo.seats.length);
 
@@ -336,18 +347,21 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
 
     // The skeleton (or anything else) a screen put in the centre is replaced once.
     if (wrap.parentNode !== center) render(center, wrap);
-    const brand = feltBrand(felt, s.info ?? null);
-    const nextBrand = `${geoKey}|${brand.outerHTML}`;
+    const nextBrand = JSON.stringify([geoKey, s.info, roomName(), roomTagline(), roomSite(), roomLogo()]);
     if (nextBrand !== brandKey || !brandEl?.isConnected) {
       brandKey = nextBrand;
       brandEl?.remove();
-      brandEl = brand;
-      center.prepend(brand);
-      fitBrand(brand, geo);
+      brandEl = feltBrand(felt, s.info ?? null);
+      center.prepend(brandEl);
+      fitBrand(brandEl, geo);
       changed = true;
     }
-    vars(wrap, { x: `${board.x}px`, y: `${board.y}px`, cw: `${board.cardW}px` });
-    wrap.classList.toggle('board-compact', Boolean(board.compact));
+    if (!settled) {
+      vars(wrap, { x: `${board.x}px`, y: `${board.y}px`, cw: `${board.cardW}px` });
+      wrap.classList.toggle('board-compact', Boolean(board.compact));
+      vars(el, { sw: `${geo.seatW}px`, cw: `${board.cardW}px` });
+      el.classList.toggle('portrait', geo.portrait);
+    }
 
     const dealt = [];
     if (patchBoard(s.board, dealt)) changed = true;
@@ -378,12 +392,10 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
     const chipsDiff = reconcile(chipsLayer, chipItems, { settled, rounds });
     changed ||= seatsDiff.changed || chipsDiff.changed;
 
-    vars(el, { sw: `${geo.seatW}px`, cw: `${board.cardW}px` });
-    el.classList.toggle('portrait', geo.portrait);
     // Hand names depend on everything above; skip the measuring when nothing moved.
     if (changed) fitSeatHands(el, seatsLayer, chipsLayer, center);
     painted = true;
-    if (settled) play({ dealt, seatsDiff, chipsDiff, rounds, potChanged: potChanged && hadPot, count });
+    if (settled && changed) play({ dealt, seatsDiff, chipsDiff, rounds, potChanged: potChanged && hadPot, count });
   }
 
   /** Cards, bets and the pot move: runs after the DOM and the hand names are final. */
@@ -405,6 +417,7 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
       });
       if (turning) turned += 1;
     }
+    if (!deals.length && !reveals.length && !dealt.length && !chipsDiff.changed && !potChanged) return;
     const wrapRect = wrap.getBoundingClientRect();
     const boardMid = { x: wrapRect.left + wrapRect.width / 2, y: wrapRect.top + wrapRect.height / 2 };
     const potAt = { x: boardMid.x, y: wrapRect.top - 14 };

@@ -120,6 +120,8 @@ function countdown(ms) {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
+const seatCountdown = (ms, compact) => compact && ms < 60_000
+  ? String(Math.ceil(Math.max(0, ms) / 1000)) : countdown(ms);
 function turnTime({ deadline, turnStartedAt }, now) {
   const left = Math.max(0, deadline - now);
   const duration = Math.max(1, deadline - (turnStartedAt ?? deadline - 30_000));
@@ -222,6 +224,7 @@ export function mountTable(root, route) {
   let lastSliderSound = -Infinity;
   const stopWarmingSounds = warmTableSounds();
   let rafId = 0;
+  let clockWake = 0;
   let gone = false;
   let voice = null; // VoiceRoom while the viewer uses the voice chat here
   let speaking = new Set();
@@ -240,6 +243,7 @@ export function mountTable(root, route) {
   stage.append(spot);
   const paintStage = () => {
     stageView.paint();
+    scheduleClock();
     paintSpotlight();
     // A moved <video> can pause; keep the camera tiles in view playing (the room pauses hidden ones).
     for (const video of stage.querySelectorAll('video')) if (video.paused && video.srcObject && (voice?.wantsPlayback(video) ?? !document.hidden)) video.play().catch(() => {});
@@ -616,7 +620,7 @@ export function mountTable(root, route) {
       tag,
       handLabel: label,
       timer,
-      clock: timer && !hero ? countdown(deadline - api.serverNow()) : null,
+      clock: timer && !hero ? seatCountdown(deadline - api.serverNow(), spot.h < 49) : null,
       onOpen: (event) => openPlayer(s.player, name, event.currentTarget, { agent: Boolean(s.agent), seat: t('table.stack', { amount: fmt(stack) }) }),
       video: voice?.videoFor(s.player) ?? null,
       voice: voiceOf(s.player),
@@ -1193,7 +1197,10 @@ export function mountTable(root, route) {
       leavingButton.disabled = leavePending;
       leavingButton.classList.toggle('armed', leaveConfirm !== null);
       const label = t(leaveConfirm !== null ? 'table.tapToLeave' : model.handLive ? 'table.leaveAfterHand' : 'table.leave');
-      if (leavingButton.textContent !== label) setButton(leavingButton, { label });
+      if (leavingButton.textContent !== label) {
+        setButton(leavingButton, { label });
+        leavingButton.dataset.tip = label;
+      }
     }
   }
 
@@ -1266,7 +1273,16 @@ export function mountTable(root, route) {
 
   // ----- clocks -----
 
+  // No idle animation loop at a waiting table. Sample the real deadline,
+  // not elapsed frames, and leave background tabs to the browser's rAF pause.
+  function scheduleClock() {
+    if (!rafId && !gone && model?.deadline) rafId = requestAnimationFrame(tick);
+  }
+
   function tick() {
+    rafId = 0;
+    clearTimeout(clockWake);
+    if (gone || !model?.deadline) return;
     const now = api.serverNow();
     for (const el of stage.querySelectorAll('.seat-timer')) {
       const { left, fraction, low } = turnTime({
@@ -1275,8 +1291,9 @@ export function mountTable(root, route) {
       }, now);
       vars(el, { left: fraction.toFixed(4) });
       el.classList.toggle('low', low);
-      const clock = el.closest('.seat')?.querySelector('.seat-clock');
-      const time = clock && countdown(left);
+      const seat = el.closest('.seat');
+      const clock = seat?.querySelector('.seat-clock');
+      const time = clock && seatCountdown(left, seat.classList.contains('micro'));
       if (clock && clock.textContent !== time) clock.textContent = time;
     }
     const bar2 = actions.querySelector('.turn-bar');
@@ -1301,7 +1318,7 @@ export function mountTable(root, route) {
         clockSounds.add(alert.key);
       }
     }
-    rafId = requestAnimationFrame(tick);
+    if (model.deadline > now) clockWake = setTimeout(scheduleClock, 50);
   }
 
   // ----- data -----
@@ -1466,7 +1483,6 @@ export function mountTable(root, route) {
 
   paintBar();
   paintActions();
-  rafId = requestAnimationFrame(tick);
 
   return {
     destroy() {
@@ -1477,6 +1493,7 @@ export function mountTable(root, route) {
       stageView.destroy();
       panel?.destroy();
       cancelAnimationFrame(rafId);
+      clearTimeout(clockWake);
       voice?.destroy();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onOutside);
