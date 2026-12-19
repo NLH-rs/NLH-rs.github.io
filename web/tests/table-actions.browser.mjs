@@ -163,7 +163,7 @@ try {
   // wager, status, pair of exposed cards and the full board simultaneously.
   const crowded = async (live, viewport) => {
     const failures = await run(`(async () => {
-      const { createStage, betChips, dealerButton, chipStack } = await import('/source/js/ui/stage.js');
+      const { createStage, betChips, dealerButton, chipStack, payoutChips } = await import('/source/js/ui/stage.js');
       const { playerSeat } = await import('/source/js/ui/seat.js');
       const { card } = await import('/source/js/poker/cards.js');
       const videos = Array.from({ length: 9 }, () => {
@@ -179,9 +179,9 @@ try {
         return {
           count: 9, hero: true, board: [3, 8, 12, 14, 19].map(c => card(c)), pot,
           seat: (k, spot) => playerSeat({ spot, id: 'p' + k, name: 'Player ' + k, label: 'Player ' + k,
-            live: ${live}, stack: '12.4K', cards: [8, 25], showdown: true, tag: 'raise',
+            live: ${live}, stack: '12.4K', cards: [8, 25], showdown: true, tag: 'raise', winner: k === 2 && 'now',
             video: cameras ? videos[k] : null, voice: cameras ? 'mic' : null }),
-          chips: (k, spot) => [betChips(spot, '1,000', 1000), k === 3 ? dealerButton(spot) : null],
+          chips: (k, spot) => [k === 2 ? payoutChips(spot, { total: 1500 }, String) : betChips(spot, '1,000', 1000), k === 3 ? dealerButton(spot) : null],
         };
       } });
       const original = document.querySelector('.stage');
@@ -194,6 +194,8 @@ try {
         stage.paint();
         const boxes = all('.seat, .board, .pot, .bet, .dealer');
         if (boxes.length !== 21) errors.push('missing table elements');
+        if (all('.bet-won')[0]?.textContent !== '+1500' || all('.seat-result, .rs-hand').length) errors.push('misplaced payout');
+        if (all('.winner .seat-stack')[0]?.textContent !== '12.4K' || all('.winner .seat-name')[0]?.textContent !== 'Player 2') errors.push('lost player identity');
         for (const [i, a] of boxes.entries()) {
           for (const b of boxes.slice(i + 1)) if (overlap(rect(a), rect(b))) errors.push(a.className + ' vs ' + b.className);
         }
@@ -264,6 +266,8 @@ try {
     const click = selector => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
     await open(true);
     const before = await check('turn');
+    assert.ok(await run(`document.querySelector('.act-exit').getBoundingClientRect().left <= document.querySelector('.act-info').getBoundingClientRect().left`),
+      `${viewport}: Leave is in the left corner`);
     await crowded(true, viewport);
     if (width <= 600) {
       const portraits = await run(`Array.from(document.querySelectorAll('.seat-live .seat-avatar'), avatar => {
@@ -287,6 +291,10 @@ try {
         document.body.append(svg);
         const stroke = svg.querySelector('.seat-timer-progress');
         const length = stroke.getTotalLength();
+        const start = stroke.getPointAtLength(0);
+        const centered = Math.abs(start.x - width / 2) < .1 && start.y < 2;
+        const plate = getComputedStyle(source.closest('.seat').querySelector('.seat-plate'));
+        const clean = plate.boxShadow === 'none' && plate.borderTopColor === 'rgba(0, 0, 0, 0)';
         const clockwise = stroke.getPointAtLength(length / 8).x > stroke.getPointAtLength(0).x;
         const visible = time => {
           svg.style.setProperty('--left', String(time));
@@ -294,9 +302,9 @@ try {
         };
         const samples = [visible(.75), visible(.25)];
         svg.remove();
-        return { clockwise, samples };
+        return { centered, clean, clockwise, samples };
       })()`);
-      assert.deepEqual(ring, { clockwise: true, samples: [[false, true, true, true], [false, false, false, true]] });
+      assert.deepEqual(ring, { centered: true, clean: true, clockwise: true, samples: [[false, true, true, true], [false, false, false, true]] });
       await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       assert.equal(await run(`getComputedStyle(document.querySelector('.seat-timer-progress')).strokeDasharray`), 'none');
       await call('Emulation.setEmulatedMedia', { features: [] });
@@ -329,6 +337,11 @@ try {
     assert.deepEqual(await check('queued on turn'), before);
     await open(false);
     assert.deepEqual(await check('idle'), before);
+    assert.ok(await run(`(() => {
+      const el = document.querySelector('.act-notice');
+      return el && el.clientHeight > 0 && el.scrollHeight <= el.clientHeight + 1 &&
+        el.scrollWidth <= el.clientWidth + 1 && !document.querySelector('.act-topup');
+    })()`), `${viewport}: stack limit is visible without opening a dead-end editor`);
     await click('.act-leave');
     assert.deepEqual(await check('armed while idle'), before);
     await click('.act-leave');

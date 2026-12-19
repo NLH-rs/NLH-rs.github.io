@@ -19,7 +19,7 @@ import { session, sessionChanged } from '../core/session.js';
 import { assetById } from '../core/store.js';
 import { card, cardSlot, cardText } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
-import { boardMark, buildResult, describePhase, handFull, holeMark, plateResult, runSequence, schedule as pace, stateAt } from '../poker/showdown.js';
+import { boardMark, buildResult, describePhase, handFull, holeMark, runSequence, schedule as pace, stateAt } from '../poker/showdown.js';
 import { direction, listFormat, t } from '../core/i18n.js';
 import { buildReplay, holeCards, replayFlips } from '../poker/replay.js';
 import { replayResultCues, replaySoundCues } from '../poker/replay-sounds.js';
@@ -29,7 +29,7 @@ import { icon } from '../ui/icons.js';
 import { reduced } from '../ui/motion.js';
 import { playerPanel } from '../ui/playerpanel.js';
 import { playerSeat, seatStackUnit } from '../ui/seat.js';
-import { betChips, chipStack, createStage, dealerButton } from '../ui/stage.js';
+import { betChips, chipStack, createStage, dealerButton, payoutChips } from '../ui/stage.js';
 
 const SPEEDS = [1, 2, 4];
 // What a recorded action leaves on the seat: a tag kind (its text is `table.tag.<kind>`).
@@ -252,7 +252,6 @@ export function mountHand(root, route) {
           acting: frame.actor === entry.seat && frame.kind === 'action' && !st.folded,
           folded: st.folded,
           winner: shown?.kind === 'now' ? 'now' : shown?.kind === 'won',
-          result: shown ? plateResult(shown, fmtShort) : null,
           marks: (cards ?? []).map((c) => (state && c !== null ? holeMark(state, entry.seat, c) : '')),
           showdown: faceUp && !hero,
           cards,
@@ -264,11 +263,8 @@ export function mountHand(root, route) {
       chips: (k, spot) => {
         const entry = order[k];
         const st = frame.seats[entry.seat];
-        const now = state?.seats.get(entry.seat);
-        const pay = now?.kind === 'now' ? betChips(spot, result.showdown ? '' : `+${fmtShort(now.amount)}`, now.amount, 'bet-won') : null;
-        if (pay) pay.dataset.pay = String(state.step);
         return [
-          st.bet > 0 ? betChips(spot, fmtShort(st.bet), st.bet) : pay,
+          st.bet > 0 ? betChips(spot, fmtShort(st.bet), st.bet) : payoutChips(spot, state?.seats.get(entry.seat), fmtShort),
           hand.button === entry.seat ? dealerButton(spot) : null,
         ];
       },

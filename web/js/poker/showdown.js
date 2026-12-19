@@ -141,9 +141,6 @@ const rankOf = (card) => card % 13;
 /** The short name of a category for a badge: "Two pair". */
 export const handName = (category) => t(`table.hand.${category}`);
 
-/** Its short form for the narrowest seats ("Trips"), or the name itself. */
-export const handShort = (category) => t(`table.handShort.${category}`);
-
 /** The name of a rank as it is said alone ("Ace", singular) or in the plural ("Aces"). */
 const rankOne = (card) => t(`table.rank.one.${rankOf(card)}`);
 const rankMany = (card) => t(`table.rank.many.${rankOf(card)}`);
@@ -169,12 +166,6 @@ export function handFull(category, best) {
     default:
       return t(`table.handFull.${category}`, { rank: rankOne(best[0]) });
   }
-}
-
-/** What a seat's plate says in a phase: the hand's name and, for a winner, the chips won so far. */
-export function plateResult({ kind, hand, total }, fmt) {
-  if (kind === 'shown') return { kind, hand: handName(hand), short: handShort(hand) };
-  return { kind, hand: hand ? handName(hand) : t('table.winner'), short: hand ? handShort(hand) : null, amount: `+${fmt(total)}` };
 }
 
 /**

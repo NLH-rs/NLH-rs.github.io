@@ -432,7 +432,6 @@ svg.table-icon { width: 30px; height: auto; flex: none; overflow: visible; }
    step in a few words, then the field and the main button. */
 .join { display: grid; gap: 12px; }
 .join-form { display: grid; gap: 8px; }
-.join-submit[aria-busy="true"] > svg { display: none; }
 .join-card { padding: var(--pad); border-radius: var(--r-surface); background: var(--surface); border: var(--border-surface); box-shadow: var(--elev-2); }
 .join-head { display: flex; align-items: center; gap: 10px; }
 .join-head h3 { font-size: 16px; }

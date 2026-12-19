@@ -27,13 +27,7 @@ button.seat-plate { text-align: start; cursor: pointer; font: inherit; }
 }
 .note-preview strong { display: block; font-weight: 900; }
 
-/* Inline signup progress stays in the disabled submit button. */
 .field-error[hidden] { display: none; }
-.join-submit[aria-busy="true"] { gap: 10px; cursor: progress; }
-.join-submit[aria-busy="true"]::before { content: ""; width: 16px; height: 16px; border-radius: var(--r-round); border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; flex: none; }
-@media (prefers-reduced-motion: reduce) {
-  .join-submit[aria-busy="true"]::before { animation: none; }
-}
 
 /* ----- the table's side pane -------------------------------------------------- */
 

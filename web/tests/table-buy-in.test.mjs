@@ -65,7 +65,7 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
     globalThis.fixtureStage = { el, scene };
     return { el, paint() {}, destroy() {} };
   };
-  export const betChips = () => {}, chipStack = () => {}, dealerButton = () => {};
+  export const betChips = () => {}, chipStack = () => {}, dealerButton = () => {}, payoutChips = () => {};
 `)}`;
 const mocks = new Set(['store', 'session', 'api', 'meta', 'cashier', 'stage']);
 const hooks = registerHooks({
@@ -107,6 +107,48 @@ function setBalance(balance, seated) {
   account.value = { me: { balances: { play: balance }, games: { tables: seated ? [{ id: 'test', game: 'game' }] : [] } } };
   account.changed.emit(account.value);
 }
+
+test('top-up limits replace the editor in place, never leaving a lone Cancel', async (t) => {
+  const root = new Element('div');
+  setBalance(80, true);
+  const screen = mountTable(root, { name: 'table', id: 'test' });
+  t.after(() => screen.destroy());
+  const stack = (amount) => {
+    const snapshot = view({ seated: true });
+    snapshot.table.seats[0].stack = amount;
+    offerTable(snapshot);
+  };
+  stack(400);
+  const leave = root.querySelector('.act-leave');
+  assert.match(root.querySelector('.act-notice').textContent, /table maximum/);
+  assert.equal(root.querySelector('.act-topup'), undefined);
+  stack(310);
+  root.querySelector('.act-topup').click();
+  assert.ok(root.querySelector('.amount-control'));
+  setBalance(0, true);
+  assert.match(root.querySelector('.act-notice').textContent, /Not enough balance/);
+  assert.equal(root.querySelector('.amount-control'), undefined);
+  assert.doesNotMatch(root.querySelector('.act-body').textContent, /Cancel/);
+  setBalance(80, true);
+  root.querySelector('.act-topup').click();
+  stack(420);
+  assert.match(root.querySelector('.act-notice').textContent, /420.*table maximum/);
+  assert.equal(root.querySelector('.act-main'), undefined);
+  assert.equal(root.querySelector('.act-leave'), leave);
+  stack(399);
+  root.querySelector('.act-topup').click();
+  assert.equal(root.querySelector('.amount-control'), undefined);
+  assert.match(root.querySelector('.act-main').textContent, /1$/);
+  const requests = [];
+  globalThis.tablePost = async (path, body) => {
+    requests.push([path, body]);
+    return view({ seated: true });
+  };
+  root.querySelector('.act-main').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [['/v1/tables/test/rebuy', { chips: 1 }]]);
+  assert.match(root.querySelector('.act-notice').textContent, /table maximum/);
+});
 
 test('Sit down → Leave waits for cash-out, then a fixed rejoin shows the amount on Sit down', async (t) => {
   globalThis.refreshes = 0;

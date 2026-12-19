@@ -25,7 +25,7 @@ import { preActionType, raisePresets, shoveOnly } from '../poker/betting.js';
 import { card, cardSlot } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { handLabel } from '../poker/handrank.js';
-import { boardMark, buildResult, describePhase, handFull, holeMark, lastPhase, plateResult, runSequence, schedule, stateAt } from '../poker/showdown.js';
+import { boardMark, buildResult, describePhase, handFull, holeMark, lastPhase, runSequence, schedule, stateAt } from '../poker/showdown.js';
 import { isRecentTableEvent, showdownSound, tableSoundCues, tournamentSoundCues, turnClockSound } from '../poker/table-sounds.js';
 import { roomName } from '../ui/brand.js';
 import { button, iconButton, setButton } from '../ui/button.js';
@@ -37,10 +37,10 @@ import { openDeposit } from './cashier.js';
 import { joinPanel } from '../ui/join.js';
 import { handList } from '../ui/hands.js';
 import { playerPanel } from '../ui/playerpanel.js';
-import { playerSeat, seatStackUnit } from '../ui/seat.js';
+import { plateHeight, playerSeat, seatStackUnit } from '../ui/seat.js';
 import { room, roomChanged } from '../core/room.js';
 import { VoiceRoom, voiceSupported } from '../rtc/voice.js';
-import { betChips, chipStack, createStage, dealerButton } from '../ui/stage.js';
+import { betChips, chipStack, createStage, dealerButton, payoutChips } from '../ui/stage.js';
 
 
 // ----- model ---------------------------------------------------------------------------
@@ -252,7 +252,7 @@ export function mountTable(root, route) {
   const actInfo = h('div', { class: 'act-info' });
   const actExit = h('div', { class: 'act-exit' });
   const actBody = h('div', { class: 'act-body' });
-  actions.append(h('div', { class: 'act-head' }, actInfo, actExit), actBody);
+  actions.append(h('div', { class: 'act-head' }, actExit, actInfo), actBody);
   const menu = h('div', { class: 'tmenu', hidden: true, role: 'menu' });
   const announcer = h('p', { class: 'sr-only', 'aria-live': 'assertive' });
   // Who won what, in whole sentences, as the showdown steps through the pots.
@@ -444,7 +444,7 @@ export function mountTable(root, route) {
             h('hr'),
           ]
         : null,
-      kind === 'cash' && seated && !m.seats[m.you]?.leaving
+      kind === 'cash' && seated && !m.seats[m.you]?.leaving && !myTurn(m) && topUpRange(m).available
         ? [
             item('topup', t('table.topUpChips'), () => {
               dockMode = 'topup';
@@ -526,10 +526,8 @@ export function mountTable(root, route) {
       chips: (k, spot) => {
         const seat = order[k];
         const bet = bets[seat] ?? 0;
-        const now = state?.seats.get(seat);
-        const pay = now?.kind === 'now' ? betChips(spot, m.result.showdown ? '' : `+${fmt(now.amount)}`, now.amount, 'bet-won') : null;
-        if (pay) pay.dataset.pay = String(state.step);
-        return [bet > 0 ? betChips(spot, fmt(bet), bet) : pay, m.button === seat && occupant(m, seat) ? dealerButton(spot) : null];
+        return [bet > 0 ? betChips(spot, fmt(bet), bet) : payoutChips(spot, state?.seats.get(seat), fmt),
+          m.button === seat && occupant(m, seat) ? dealerButton(spot) : null];
       },
     };
   }
@@ -546,7 +544,7 @@ export function mountTable(root, route) {
       info: null,
       board: Array.from({ length: 5 }, () => cardSlot()),
       pot: null,
-      seat: (k, spot) => h('div', { class: `seat seat-sk${spot.hero ? ' hero' : ''}`, 'aria-hidden': 'true', vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px` } }, sk('box', 'seat-sk-plate')),
+      seat: (k, spot) => h('div', { class: `seat seat-sk${spot.hero ? ' hero' : ''}`, 'aria-hidden': 'true', vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px`, ph: `${plateHeight(spot)}px` } }, sk('box', 'seat-sk-plate')),
       chips: () => null,
     };
   }
@@ -597,7 +595,6 @@ export function mountTable(root, route) {
     const showdown = Boolean(m.hand?.finished && p?.hole_cards && !hero);
     // While the hand is on, the viewer's own hand is named when they ask for it (table menu). A finished hand is named by the server.
     const label = hero && prefs.handHints && p?.hole_cards && m.hand && !m.hand.finished ? handLabel(p.hole_cards, m.hand.board) : '';
-    const result = shown ? plateResult(shown, fmt) : null;
     const made = shown?.hand ? handFull(shown.hand, p?.best) : '';
     const timer = acting && deadline !== null ? { deadline, start: m.turnStartedAt ?? '' } : null;
     return playerSeat({
@@ -612,7 +609,6 @@ export function mountTable(root, route) {
       acting,
       folded,
       winner: shown?.kind === 'now' ? 'now' : shown?.kind === 'won',
-      result,
       marks: (p?.hole_cards ?? []).map((c) => (state && inHand && !folded ? holeMark(state, seat, c) : '')),
       sittingOut: !inHand && m.handLive,
       showdown,
@@ -770,10 +766,15 @@ export function mountTable(root, route) {
     const p = playerOf(m, m.you);
     const s = m.seats[m.you];
     const live = m.hand && !m.hand.finished && s?.in_hand && p && !p.folded && !p.all_in;
-    return `wait:${live ? `${m.handNumber}:${m.hand.street}:${m.hand.current_bet}:${p.street_bet}:${m.hand.actor}` : `idle:${m.handLive}:${p?.folded}:${p?.all_in}`}:${s?.leaving}:${s?.stack === 0}:${preAction ? JSON.stringify(preAction) : ''}`;
+    const waiting = live ? `${m.handNumber}:${m.hand.street}:${m.hand.current_bet}:${p.street_bet}:${m.hand.actor}`
+      : `idle:${m.handLive}:${m.hand?.finished}:${p?.folded}:${p?.all_in}:${s?.stack}:${account.value ? account.balance(m.asset?.id) : '-'}:${m.seats.filter(Boolean).length}`;
+    return `wait:${waiting}:${s?.leaving}:${preAction ? JSON.stringify(preAction) : ''}`;
   }
 
   function paintActions(force = false) {
+    // The balance or stack can change while the amount editor is open.
+    // Never leave a stale submit button (or a lone Cancel) in the dock.
+    if (dockMode === 'topup' && (gone || !model?.seats[model.you] || !topUpRange(model).available)) dockMode = null;
     paintLeave();
     const state = dockKey(model);
     const key = `${WIDE.matches ? 'wide' : 'narrow'}|${state}`;
@@ -809,7 +810,7 @@ export function mountTable(root, route) {
     trayDef = null;
     actBody.classList.toggle('has-side', Boolean(side));
     render(actBody, side ? h('div', { class: 'act-side' }, side) : null,
-      h('div', { class: 'act-row', role: rowLabel ? 'group' : null, 'aria-label': rowLabel }, row));
+      h('div', { class: 'act-row', role: rowLabel ? 'group' : null, 'aria-label': rowLabel }, row.filter(Boolean)));
     render(actInfo, h('span', { class: 'act-status' }, statusLine),
       timer ? h('div', { class: 'turn-clock', 'aria-hidden': 'true' }, h('span', { class: 'turn-bar' })) : null,
       meta ? h('span', { class: 'act-meta' }, meta) : null);
@@ -952,7 +953,8 @@ export function mountTable(root, route) {
       return dock({
         status: status('info', t('table.buyInStarts', { amount: money(range.min, m.asset, { mode: 'coin' }) })),
         meta: t('table.balance', { amount: money(balance, m.asset, { mode: 'coin' }) }),
-        row: [lobby(), m.asset?.unit ? action({ 'aria-haspopup': 'dialog', 'aria-description': assetLabel(m.asset), onclick: () => openDeposit(m.asset.id, range.min - balance), label: t('table.deposit', { symbol: m.asset.symbol }), icon: 'deposit', variant: 'primary', class: 'grow' }) : null],
+        row: m.asset?.unit ? [lobby(), depositAction(m, range.min - balance)]
+          : [action({ href: back, label: t('common.backToLobby'), icon: 'back' })],
       });
     }
     const wide = WIDE.matches;
@@ -1009,31 +1011,35 @@ export function mountTable(root, route) {
     });
   }
 
-  function paintTopUp(m) {
-    const s = m.seats[m.you];
+  function depositAction(m, needed) {
+    return action({
+      label: t('table.deposit', { symbol: m.asset.symbol }), icon: 'deposit', variant: 'primary', class: 'grow',
+      'aria-haspopup': 'dialog', 'aria-description': assetLabel(m.asset), onclick: () => openDeposit(m.asset.id, needed),
+    });
+  }
+
+  function topUpRange(m) {
+    const stack = m.seats[m.you].stack;
     const balance = account.balance(m.asset?.id);
-    const minAdd = Math.max(1, m.config.min_buy_in - s.stack);
-    const maxAdd = Math.min(m.config.max_buy_in - s.stack, balance);
+    const minAdd = Math.max(1, m.config.min_buy_in - stack);
+    const maxAdd = Math.min(m.config.max_buy_in - stack, balance);
+    return { stack, balance, minAdd, maxAdd, available: Boolean(account.value) && maxAdd >= minAdd };
+  }
+
+  function paintTopUp(m) {
+    const { stack, balance, minAdd, maxAdd } = topUpRange(m);
     const cancel = action({ label: t('common.cancel'), icon: 'close', variant: 'ghost', collapse: true, onclick: () => ((dockMode = null), paintActions(true)) });
-    const meta = t('table.stackBalance', { stack: fmtInt(s.stack), balance: money(balance, m.asset, { mode: 'coin' }) });
-    if (maxAdd < minAdd) {
-      const full = s.stack >= m.config.max_buy_in;
-      const deposit = !full && m.asset?.unit ? action({
-        label: t('table.deposit', { symbol: m.asset.symbol }), icon: 'deposit', variant: 'primary', class: 'grow',
-        'aria-haspopup': 'dialog', 'aria-description': assetLabel(m.asset), onclick: () => openDeposit(m.asset.id, minAdd - balance),
-      }) : null;
-      return dock({ status: status('info', full ? t('table.stackMax') : t('table.noBalance')), meta, row: [cancel, deposit] });
-    }
+    const meta = t('table.stackBalance', { stack: fmtInt(stack), balance: money(balance, m.asset, { mode: 'coin' }) });
     const wide = WIDE.matches;
-    const def = { id: 'amount', title: t('table.topUp'), content: null };
     let split = null;
-    const control = amountControl({ min: minAdd, max: maxAdd, value: maxAdd, asset: m.asset, label: t('table.topUp'), presets: [{ label: t('table.min'), value: minAdd }, { label: t('table.toMax'), value: maxAdd }], onChange: (v) => split?.set(v) });
-    def.content = control.el;
-    const add = action({ label: t('table.addChips'), icon: 'chip', variant: 'primary', class: 'act-main' });
-    split = splitAction({ main: add, tray: def, wide, value: control.value, label: (v) => ({ label: t('table.addChips'), detail: fmtInt(v) }) });
+    const control = minAdd < maxAdd ? amountControl({ min: minAdd, max: maxAdd, value: maxAdd, asset: m.asset, label: t('table.topUp'), presets: [{ label: t('table.min'), value: minAdd }, { label: t('table.toMax'), value: maxAdd }], onChange: (v) => split?.set(v) }) : null;
+    const tray = control ? { id: 'amount', title: t('table.topUp'), content: control.el } : null;
+    const label = (v) => ({ label: t('table.addChips'), detail: fmtInt(v) });
+    const add = action({ ...label(maxAdd), icon: 'chip', variant: 'primary', class: 'act-main' });
+    if (control) split = splitAction({ main: add, tray, wide, value: control.value, label });
     add.addEventListener('click', () =>
       busy(add, async () => {
-        const view = await api.post(`/v1/tables/${m.id}/rebuy`, { chips: control.value });
+        const view = await api.post(`/v1/tables/${m.id}/rebuy`, { chips: control?.value ?? maxAdd });
         if (!document.hidden) tableSound('rebuy');
         dockMode = null;
         closeTray();
@@ -1043,7 +1049,7 @@ export function mountTable(root, route) {
         toast(t('table.chipsAdded'), { kind: 'success' });
       }),
     );
-    return dock({ status: status('topup', t('table.topUpStack')), meta, side: wide ? control.el : null, row: [cancel, split.el], tray: wide ? null : def });
+    return dock({ status: status('topup', t('table.topUpStack')), meta, side: wide ? control?.el : null, row: [cancel, split?.el ?? add], tray: wide ? null : tray });
   }
 
   function paintTurn(m) {
@@ -1124,19 +1130,29 @@ export function mountTable(root, route) {
     const p = playerOf(m, m.you);
     const live = m.hand && !m.hand.finished && s?.in_hand && p && !p.folded && !p.all_in;
     const fmt = (c) => money(c, m.asset, { mode: prefs.amounts, bigBlind: m.config.big_blind });
-    const topUp = (primary) => action({ label: t('table.topUp'), icon: 'chip', variant: primary ? 'primary' : 'ghost', onclick: () => ((dockMode = 'topup'), paintActions(true)) });
     if (s?.leaving && !live) {
       return dock({ status: status('leave', t('table.leavesAfter')), row: [action({ href: back, label: t('table.lobby'), icon: 'back', variant: 'ghost' })] });
     }
-    if (kind === 'cash' && s && s.stack === 0 && !(p && s.in_hand && !p.folded)) {
-      return dock({ status: status('topup', t('table.outOfChips')), row: [topUp(true)] });
-    }
     if (!live) {
       const note = !m.handLive ? waitingText(m) : m.hand?.finished ? t('table.nextHand') : p?.folded ? t('table.foldedWaiting') : p?.all_in ? t('table.allInLuck') : t('table.dealtNext');
-      return dock({
-        status: status(p?.all_in && m.handLive ? 'bolt' : 'clock', note),
-        row: kind === 'cash' ? [topUp(false)] : [action({ href: back, label: t('table.tournamentLobby'), icon: 'trophy', variant: 'ghost' })],
-      });
+      const waiting = status(p?.all_in && m.handLive ? 'bolt' : 'clock', note);
+      if (kind !== 'cash') return dock({ status: waiting, row: [action({ href: back, label: t('table.tournamentLobby'), icon: 'trophy', variant: 'ghost' })] });
+      const { stack, balance, minAdd, available } = topUpRange(m);
+      const full = stack >= m.config.max_buy_in;
+      const empty = !stack && !(p && s.in_hand && !p.folded);
+      const line = empty ? status('topup', t('table.outOfChips')) : waiting;
+      if (!full && !account.value) return dock({ status: busyStatus(t('table.loadingBalance')), row: skeletonRow() });
+      if (!available) {
+        const reason = t(full ? 'table.stackMax' : 'table.noBalance');
+        if (!full && m.asset?.unit) return dock({ status: status('info', reason), row: [depositAction(m, minAdd - balance)] });
+        const amount = full ? t('table.stack', { amount: fmt(stack) }) : t('table.balance', { amount: fmt(balance) });
+        return dock({ status: line, row: [h('div', { class: 'act-notice', role: 'status' },
+          icon(full ? 'chip' : 'info'), h('strong', null, amount), h('span', null, reason))] });
+      }
+      return dock({ status: line, row: [action({
+        label: t('table.topUp'), icon: 'chip', variant: empty ? 'primary' : 'secondary', class: 'act-topup',
+        onclick: () => { dockMode = 'topup'; paintActions(true); },
+      })] });
     }
     // Pre-actions: decided now, played the moment the turn comes.
     const toCall = Math.min(p.stack, Math.max(0, m.hand.current_bet - p.street_bet));

@@ -680,7 +680,22 @@
 .key-reveal p { font-size: 14px; line-height: 1.45; }
 .key-reveal .key-value { font: 650 15px/1.5 var(--mono); text-align: start; border-width: 2px; }
 .key-reveal .check { min-height: 44px; font-weight: 650; cursor: pointer; }
-.key-reveal .check input { flex: none; }
+.key-reveal .check input { flex: none; margin: 0; }
+.join .key-vault .key-value { min-block-size: 2lh; }
+.join .key-reveal[aria-busy] .check { cursor: progress; }
+.join .key-reveal .check .sk-box { flex: none; width: 20px; height: 20px; }
+/* The invisible sizing item and its bone share one grid cell. */
+.join .key-preview { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr); }
+.key-preview > span { grid-area: 1 / 1; }
+.key-preview > span:first-child { visibility: hidden; }
+.key-preview > .sk-btn { height: 100%; }
+.key-lines { display: grid; gap: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .join .key-reveal:not([aria-busy]) :is(.key-head strong, .key-value, .check, .btn) {
+    animation: key-arrive .2s var(--ease);
+  }
+}
+@keyframes key-arrive { from { opacity: 0; transform: translateY(3px); } }
 
 .profile-hands-results { outline-offset: -3px; }
 .profile-hands-results .empty {

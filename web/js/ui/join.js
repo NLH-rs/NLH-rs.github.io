@@ -7,7 +7,7 @@ import { h, render } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { clearInvitation, invitedBy } from '../core/invitations.js';
 import { session } from '../core/session.js';
-import { button, setButton } from './button.js';
+import { button } from './button.js';
 import { copyButton, errorText, messageSlot, sk } from './components.js';
 import { icon } from './icons.js';
 import { infoTip } from './tooltip.js';
@@ -16,6 +16,32 @@ import { infoTip } from './tooltip.js';
 // let the replacement panel follow the same request instead of starting over.
 const signupProof = new Proof();
 let registration = null;
+
+// Keep the real, wrapping instructions and vault in place while the key is
+// being issued. Only the ready state contains a secret or interactive controls.
+function keyPanel(heading, value, copy, check, next, pending = false) {
+  return h('div', { class: 'key-reveal', 'aria-busy': pending ? 'true' : null },
+    h('div', { class: 'key-head' }, icon('key'), heading),
+    h('p', null, t('join.keyInfo')),
+    h('div', { class: 'key-vault' }, value, copy),
+    check, next);
+}
+
+function keySkeleton() {
+  // Measure the same wrapping as the issued key (4 prefix + 43 base64url
+  // characters) and the translated buttons without mounting active controls.
+  const preview = (name, label, variant) => h('span', { class: 'key-preview', 'aria-hidden': 'true' },
+    h('span', { class: `btn btn-${variant} btn-block` }, icon(name), h('span', { class: 'btn-label' }, label)),
+    sk('btn'));
+  return keyPanel(
+    h('strong', { 'aria-hidden': 'true' }, t('join.creating')),
+    h('div', { class: 'key-value key-preview', 'aria-hidden': 'true' },
+      h('span', null, '0'.repeat(47)), h('span', { class: 'key-lines' }, sk('line'), sk('line', 'w-30'))),
+    preview('copy', t('join.copyKey'), 'secondary'),
+    h('div', { class: 'check', 'aria-hidden': 'true' }, sk('box'),
+      h('span', { class: 'key-preview' }, h('span', null, t('join.stored')), sk('line'))),
+    preview('arrow_right', t('join.continue'), 'primary'), true);
+}
 
 /**
  * The panel before it is wanted: the same form (heading when `title` is given, caption and name
@@ -60,13 +86,14 @@ export function joinPanel({ title = null, intro = t('join.intro'), onReady = () 
       enterkeyhint: 'go',
     });
     const submitLabel = isNew ? t('join.create') : t('join.signIn');
-    const submit = button({ type: 'submit', label: submitLabel, icon: isNew ? 'user_plus' : 'login', variant: 'primary', block: true, class: isNew ? 'join-submit' : '' });
+    const submit = button({ type: 'submit', label: submitLabel, icon: isNew ? 'user_plus' : 'login', variant: 'primary', block: true });
     const info = infoTip({ text: isNew ? intro : t('join.signInInfo'), label: t(isNew ? 'join.aboutPlayer' : 'join.aboutKey') });
     const head = title ? h('div', { class: 'join-head' }, h('span', { class: 'join-badge', 'aria-hidden': 'true' }, icon(isNew ? 'seat' : 'key')), h('h3', null, isNew ? title : t('join.signInTitle')), info) : null;
     const msg = messageSlot({ control: field });
     field.id = `${msg.el.id}-input`;
     const status = isNew ? h('p', { class: 'sr-only', role: 'status' }) : null;
     let submitting = false;
+    let skeleton;
 
     const showProblem = (message) => {
       if (message) msg.error(message);
@@ -91,17 +118,23 @@ export function joinPanel({ title = null, intro = t('join.intro'), onReady = () 
       submitting = pending;
       submit.disabled = pending;
       switchMode.disabled = pending;
-      if (isNew) {
-        field.readOnly = pending;
-        submit.setAttribute('aria-busy', String(pending));
-        setButton(submit, { label: pending ? t('join.creating') : submitLabel });
-        if (pending) {
-          // Keep one announcement across proof fetching, solving and retries.
-          // The live region is already present when its text is updated.
-          queueMicrotask(() => {
-            if (submitting) status.textContent = t('join.creating');
-          });
-        } else status.textContent = '';
+      if (!isNew) return;
+      if (pending) {
+        skeleton = keySkeleton();
+        const animate = root.isConnected && root.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const from = animate && root.offsetHeight;
+        form.replaceWith(skeleton);
+        if (from) root.animate([
+          { height: `${from}px`, overflow: 'clip' },
+          { height: `${root.offsetHeight}px`, overflow: 'clip' },
+        ], { duration: 180, easing: 'ease-out' });
+        // Keep the live region mounted outside the busy panel across proof retries.
+        queueMicrotask(() => {
+          if (submitting) status.textContent = t('join.creating');
+        });
+      } else {
+        status.textContent = '';
+        skeleton.replaceWith(form);
       }
     };
 
@@ -123,7 +156,6 @@ export function joinPanel({ title = null, intro = t('join.intro'), onReady = () 
         h('div', { class: 'join-caption' }, h('label', { for: field.id }, t(isNew ? 'join.name' : 'join.key')), title ? null : info),
         field, msg.el),
       submit,
-      status,
       switchMode,
     );
 
@@ -171,7 +203,7 @@ export function joinPanel({ title = null, intro = t('join.intro'), onReady = () 
       } else if (!registration) void complete(session.signIn(value));
     });
     field.addEventListener('input', () => msg.text && showProblem(null));
-    render(root, form);
+    render(root, form, status);
     if (isNew && registration) followRegistration();
     else {
       // Prewarm in the background without showing progress until submission.
@@ -179,14 +211,14 @@ export function joinPanel({ title = null, intro = t('join.intro'), onReady = () 
       if (focus) queueMicrotask(() => {
         // The cash sheet deliberately focuses its back button on open. Keep
         // the game facts visible until the visitor chooses to type.
-        if (root.closest('.seat-sheet') && !canRestoreFocus()) return;
+        if (submitting || (root.closest('.seat-sheet') && !canRestoreFocus())) return;
         field.focus({ preventScroll: true });
       });
     }
   }
 
   function paintKey(token, focus = false) {
-    const heading = h('strong', { tabindex: '-1' }, t('join.saveKey'));
+    const heading = h('strong', { tabindex: '-1', role: 'heading', 'aria-level': '3' }, t('join.saveKey'));
     const ack = h('input', { type: 'checkbox' });
     const go = button({ label: t('join.continue'), icon: 'arrow_right', variant: 'primary', block: true, disabled: true, onclick: () => {
         session.announce();
@@ -195,19 +227,11 @@ export function joinPanel({ title = null, intro = t('join.intro'), onReady = () 
     ack.addEventListener('change', () => {
       go.disabled = !ack.checked;
     });
-    render(
-      root,
-      h(
-        'div',
-        { class: 'key-reveal' },
-        h('div', { class: 'key-head' }, icon('key'), heading),
-        h('p', null, t('join.keyInfo')),
-        h('div', { class: 'key-vault' }, h('code', { class: 'key-value', tabindex: '0', dir: 'ltr', translate: 'no' }, token),
-        copyButton(token, t('join.copyKey'), { variant: 'secondary', collapse: false, block: true })),
-        h('label', { class: 'check' }, ack, h('span', null, t('join.stored'))),
-        go,
-      ),
-    );
+    render(root, keyPanel(heading,
+      h('code', { class: 'key-value', tabindex: '0', dir: 'ltr', translate: 'no' }, token),
+      copyButton(token, t('join.copyKey'), { variant: 'secondary', collapse: false, block: true }),
+      h('label', { class: 'check' }, ack, h('span', null, t('join.stored'))),
+      go));
     if (focus) heading.focus();
   }
 

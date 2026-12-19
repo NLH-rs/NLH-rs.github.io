@@ -26,6 +26,12 @@ const symbols = {
 const cameras = new WeakMap();
 export const cameraOf = (seat) => cameras.get(seat);
 
+/** Shared by the placeholder, plate and timer. Never measure the DOM on a tick. */
+export function plateHeight({ h, hero }) {
+  if (h < 49) return h * .49;
+  return hero ? Math.max(30, Math.min(50, h * .34)) : Math.max(25, Math.min(44, h * .56));
+}
+
 /**
  * `cards`: null (none), or two entries, each a card or null for a face-down one.
  * `showdown`: the cards are tabled face up and shown larger.
@@ -36,24 +42,21 @@ export const cameraOf = (seat) => cameras.get(seat);
  * `stackTitle`: the exact amount, shown as a tooltip on the stack (the compact text may round).
  * `clock`: remaining time shown opposite the cards while another player acts.
  * `onVideo`: tapping the camera tile (e.g. to show it large).
- * `result`: what the showdown says about the seat, drawn over its plate's text
- *   (never beside it, so the seat keeps its size): null, or
- *   { kind: 'now' | 'won' | 'shown', hand, short, amount }. A winner ('now' or
- *   'won') shows the hand's name (or `hand` = "Winner" without a showdown) and
- *   the chips won; a seat that only showed gets the hand's name, muted, over its name.
  * `marks`: per hole card, 'win' (in the best five: lifted and ringed), 'dim' or ''.
  * `tag`: what the seat just did or is, as a kind (`fold`, `allin`, `nexthand`...; the text is `table.tag.<kind>`).
  * `winner`: true (won a pot) or 'now' (wins the pot on show).
  */
-export function playerSeat({ spot, id, name, stack, label, live = false, acting = false, folded = false, winner = false, result = null, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, stackUnit = '', onVideo = null }) {
+export function playerSeat({ spot, id, name, stack, label, live = false, acting = false, folded = false, winner = false, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, stackUnit = '', onVideo = null }) {
   const { hero } = spot;
   const camera = video?.closest?.('.stage') ? null : video;
   const compactVideo = video && !hero && spot.h < 44;
   const tile = video && !hero && !compactVideo;
+  const ph = plateHeight(spot);
+  const radius = tile ? 10 : Math.min(10, ph * .26);
   const classes = [
     'seat', live && 'seat-live', hero && 'hero', hero && spot.h < 88 && 'short-hero', spot.h < 49 && 'micro',
     acting && 'acting', folded && 'folded', winner && 'winner', winner === 'now' && 'winner-now',
-    result && `has-result result-${result.kind}`, sittingOut && 'sitting-out', showdown && 'showdown',
+    sittingOut && 'sitting-out', showdown && 'showdown',
     tile && 'has-video', compactVideo && 'compact-video', speaking && 'speaking', voice && 'voiced',
   ].filter(Boolean).join(' ');
   const note = noteOf(id);
@@ -71,20 +74,19 @@ export function playerSeat({ spot, id, name, stack, label, live = false, acting 
       { class: 'seat-info' },
       h('span', { class: 'seat-identity' }, noteDot(note, true), agent ? h('abbr', { class: 'seat-ai', title: agentTitle }, t('table.seat.aiBadge')) : null, h('bdi', { class: 'seat-name', title: name }, name)),
       stackText(stack, stackTitle, stackUnit),
-      result ? resultBadge(result) : null,
     ),
     voice ? h('span', { class: `seat-voice is-${voice}`, title: voice === 'mic' ? t('table.seat.micOn') : t('table.seat.micOff') }, icon(voice === 'mic' ? 'mic' : 'mic_off')) : null,
     live ? null : timer,
   );
   const seat = h(
     'div',
-    { class: classes, vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px`, ...strip }, role: 'group', 'aria-label': identity, dataset: { player: id } },
+    { class: classes, vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px`, ph: `${ph}px`, 'plate-r': `${radius}px`, ...strip }, role: 'group', 'aria-label': identity, dataset: { player: id } },
     video && !hero ? h('button', { type: 'button', class: 'seat-video', 'aria-label': t('table.seat.cameraLarge', { name }), onclick: onVideo }, camera) : null,
     cards ? h('div', { class: `seat-cards${hero ? ' hero-cards' : ''}` }, cards.map((c, i) => card(c, `hole${marks[i] ? ` is-${marks[i]}` : ''}`))) : null,
     clock ? h('bdi', { class: 'seat-tag seat-clock', role: 'timer', 'aria-label': live ? t('table.toAct', { name }) : null, dir: 'ltr' }, clock)
       : action ? h('span', { class: `seat-tag tag-${tag}`, title: action, 'aria-label': action, dataset: { symbol: symbols[tag] } }, action) : null,
     plate,
-    live && timer ? seatTimer(timer) : null,
+    live && timer ? seatTimer(timer, spot.w, tile ? spot.h : ph, radius) : null,
     handLabel ? h('span', { class: 'seat-hand' }, handLabel) : null,
     note ? seatNote(plate, note) : null,
   );
@@ -92,21 +94,18 @@ export function playerSeat({ spot, id, name, stack, label, live = false, acting 
   return seat;
 }
 
-function seatTimer({ deadline, start }) {
+function seatTimer({ deadline, start }, width, height, radius) {
+  // Unlike <rect>, this closed path starts at twelve o'clock. Trace the
+  // centreline of the stroke so its outside edge matches the plate exactly.
+  const inset = Math.min(1.5, radius);
+  const r = radius - inset;
+  const arc = `a${r} ${r} 0 0 1`;
+  const d = `M${width / 2} ${inset} H${width - radius} ${arc} ${r} ${r}
+    V${height - radius} ${arc} ${-r} ${r} H${radius} ${arc} ${-r} ${-r}
+    V${radius} ${arc} ${r} ${-r} Z`;
   return s('svg', { class: 'seat-timer', 'aria-hidden': 'true', focusable: 'false', dataset: { deadline, start } },
-    s('rect', { class: 'seat-timer-track' }),
-    s('rect', { class: 'seat-timer-progress', pathLength: 1 }),
-  );
-}
-
-// The showdown's word over the plate's text: the hand's name (a short form on
-// the narrowest seats) and, for a winner, the chips won, sized like the stack.
-function resultBadge({ kind, hand, short, amount }) {
-  return h(
-    'span',
-    { class: `seat-result is-${kind}`, 'aria-hidden': 'true' },
-    h('span', { class: 'rs-hand' }, h('span', { class: 'rs-full' }, hand), short && short !== hand ? h('span', { class: 'rs-short' }, short) : null),
-    amount ? h('span', { class: 'rs-amount', vars: { vc: amount.length, uc: 0 } }, amount) : null,
+    s('path', { class: 'seat-timer-track', d }),
+    s('path', { class: 'seat-timer-progress', d, pathLength: 1 }),
   );
 }
 

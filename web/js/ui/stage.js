@@ -179,6 +179,15 @@ export function betChips(spot, text, amount, className = '') {
   }, small && text ? null : chipStack(amount), h('span', null, text));
 }
 
+// A new side pot animates only the players whose total changed. Earlier
+// winners keep their payout beside the seat, not over their name or stack.
+export function payoutChips(spot, result, fmt) {
+  if (!result?.total) return null;
+  const pay = betChips(spot, `+${fmt(result.total)}`, result.total, 'bet-won');
+  pay.dataset.pay = String(result.total);
+  return pay;
+}
+
 /** The dealer button at a seat's `button` anchor. */
 export const dealerButton = ({ button }) => h('div', { class: 'dealer', vars: { x: `${button.x}px`, y: `${button.y}px`, size: `${button.size ?? 22}px` }, title: t('table.dealer') }, t('table.dealerLetter'));
 

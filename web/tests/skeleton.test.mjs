@@ -36,6 +36,68 @@ test('the sign-up placeholder has the loaded form\'s heading, field and two butt
   assert.equal(joinSkeleton().querySelector('.join-head'), undefined, 'an untitled panel has no heading');
 });
 
+test('registration shows one busy key preview across repaints, then requires acknowledgement', async ctx => {
+  const request = Promise.withResolvers();
+  const register = ctx.mock.method(session, 'register', () => request.promise);
+  const announce = ctx.mock.method(session, 'announce', () => {});
+  const panel = joinPanel({ autofocus: false });
+  document.body.replaceChildren(panel);
+  document.body.focus();
+  const form = panel.querySelector('form');
+  form.querySelector('input').value = 'River';
+  form.dispatchEvent(new Event('submit'));
+  form.dispatchEvent(new Event('submit'));
+  const replacement = joinPanel();
+  document.body.replaceChildren(replacement);
+  await Promise.resolve();
+  assert.equal(register.mock.callCount(), 1);
+  for (const view of [panel, replacement]) {
+    const busy = view.querySelector('.key-reveal');
+    assert.equal(busy.getAttribute('aria-busy'), 'true');
+    assert.equal(view.querySelector('[role="status"]').textContent, 'Creating your player...');
+    assert.equal(busy.querySelectorAll('.sk-btn').length, 2);
+    assert.ok(busy.querySelector('.key-vault').querySelector('.sk-line'));
+    assert.equal(view.querySelectorAll('input,button,code').length, 0);
+  }
+  request.resolve('test-private-key');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(replacement.querySelector('.sk'), undefined);
+  assert.equal(replacement.querySelector('code').textContent, 'test-private-key');
+  assert.equal(document.activeElement, replacement.querySelector('[role="heading"]'));
+  const go = replacement.querySelector('.btn-primary');
+  assert.equal(go.disabled, true);
+  const ack = replacement.querySelector('input');
+  ack.checked = true;
+  ack.dispatchEvent(new Event('change'));
+  go.click();
+  assert.equal(announce.mock.callCount(), 1);
+});
+
+test('failed registration restores the editable name and can be retried without stealing focus', async ctx => {
+  const register = ctx.mock.method(session, 'register', async () => { throw new Error('Name taken'); });
+  const panel = joinPanel({ autofocus: false });
+  const other = new Node('button');
+  document.body.replaceChildren(panel, other);
+  document.body.focus();
+  const field = panel.querySelector('.input');
+  field.value = 'River';
+  panel.querySelector('form').dispatchEvent(new Event('submit'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(document.activeElement, field);
+  assert.equal(field.value, 'River');
+  assert.equal(panel.querySelector('.msg').textContent, 'Name taken');
+  assert.equal(panel.querySelector('.key-reveal'), undefined);
+  assert.ok(panel.querySelectorAll('button').every(button => !button.disabled));
+  field.value = 'Turn';
+  field.dispatchEvent(new Event('input'));
+  assert.equal(panel.querySelector('.msg').textContent, '');
+  panel.querySelector('form').dispatchEvent(new Event('submit'));
+  other.focus();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(register.mock.calls[1].arguments[0], 'Turn');
+  assert.equal(document.activeElement, other);
+});
+
 test('the leaderboard placeholder mirrors the filter rows, strips and rows of the page', () => {
   const page = benchmarksSkeleton();
   assert.deepEqual(classes(page).slice(0, 2), ['catalog', 'benchmarks']);

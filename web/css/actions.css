@@ -1,6 +1,7 @@
 /* Club table only. Keep table.css's island footprint, tray-room calculation
    and breakpoints: the stage measures the space left over by this grid. */
 .actions .act-head { gap: 9px; font-weight: 650; min-width: 0; }
+.actions .act-head:dir(rtl) { flex-direction: row-reverse; }
 .actions .act-status { gap: 6px; }
 .actions .act-status svg { color: var(--accent-text); }
 .actions .act-status strong { font-family: var(--headline); font-weight: 900; }
@@ -23,14 +24,45 @@
   background: repeating-linear-gradient(-55deg, var(--line) 0 2px, transparent 2px 5px);
 }
 .actions .act-meta { order: 1; }
+/* Keep the stage reservation, but centre sparse rows within it. A limit
+   is a read-only summary, never an empty editor with a Cancel button. */
+.actions:not(.turn) .act-body:not(.has-side) { grid-template-rows: minmax(0, 1fr); align-items: center; }
+.actions:not(.turn) .act-body:not(.has-side) .act-row { grid-row: 1; justify-self: center; width: min(100%, 760px); }
+.actions:not(.turn) .act-body:not(.has-side) .act-row:has(> :only-child) { max-width: 520px; }
+.actions .act-row:has(> .act-notice) {
+  container: notice / inline-size;
+  height: 100%; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.act-notice {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 4px 10px; min-height: 0; overflow: auto; overflow-wrap: anywhere;
+  background: var(--surface-2); border-radius: var(--r-control-lg);
+  color: var(--text-2); font-size: 14px; line-height: 1.25;
+}
+.act-notice svg { color: var(--accent-text); width: 20px; height: 20px; flex: none; }
+.act-notice strong { color: var(--text); font-variant-numeric: tabular-nums; }
+@container notice (width < 480px) {
+  .act-notice { padding: 2px 4px; font-size: 12px; justify-content: safe center; }
+  .act-notice strong { flex: none; max-width: 35%; }
+  .act-notice svg { display: none; }
+}
+@container notice (width < 260px) {
+  .act-notice { flex-direction: column; gap: 3px; text-align: center; }
+  .act-notice strong { max-width: 100%; }
+}
+/* With no raise available, share the row instead of leaving a blank third
+   column. The narrow side rail below supplies its own row arrangement. */
+@media (min-width: 300px) and (orientation: portrait), (min-width: 300px) and (min-height: 561px), (min-width: 300px) and (max-width: 399px) {
+  .actions.turn .act-row:has(> .act-call:last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .quick-size { display: none; }
 /* Keep the three decision buttons anchored at the bottom. The shortcuts
    update the displayed amount, never submit. The full slider remains in
    the tray on short phones and landscape displays. */
 @media (min-width: 360px) and (max-width: 999px) and (min-height: 690px) {
   .actions { --act-quick-h: 36px; --act-quick-gap: 8px; --act-body-h: calc(var(--act-quick-h) + var(--act-quick-gap) + var(--act-btn)); }
-  .act-body { grid-template-rows: var(--act-quick-h) minmax(0, 1fr); gap: var(--act-quick-gap); }
-  .act-body .act-row { grid-row: 2; }
+  .act-body:has(.quick-size) { grid-template-rows: var(--act-quick-h) minmax(0, 1fr); gap: var(--act-quick-gap); }
+  .act-body:has(.quick-size) .act-row { grid-row: 2; }
   .quick-size { display: flex; gap: 5px; grid-row: 1; }
   .quick-size .btn {
     flex: 1 1 0; min-width: 0; --btn-h: var(--act-quick-h); --btn-px: 3px; --btn-fs: clamp(11px, 3.1vw, 14px);
