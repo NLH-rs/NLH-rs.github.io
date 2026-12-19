@@ -206,7 +206,7 @@ a.hand-row:hover { border-color: var(--line-strong); background: var(--sel-bg); 
 .replay-screen .board-card.still { animation: none; }
 .replay-screen .seat { transition: opacity .3s; }
 .replay-screen.loading .rcontrols { opacity: .5; pointer-events: none; }
-.replay-screen.failed .rcontrols, .replay-screen.failed .rbar .icon-btn:last-child { display: none; }
+.replay-screen.failed .rcontrols, .replay-screen.failed .rbar button { display: none; }
 .replay-screen .result { max-width: max(220px, calc(var(--cw) * 6)); }
 
 @media (prefers-reduced-motion: reduce) {

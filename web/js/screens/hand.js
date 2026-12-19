@@ -1,17 +1,18 @@
 // The hand replay: a felt that plays a finished hand back one event at a time
-// (the deal, each blind and action, each street, the result) with play/pause,
+// (the deal, each blind and action, the runout, each street, the result) with play/pause,
 // stepping, a scrubber, speeds and the keyboard, and a log beside it.
 //
 // The felt is the table's own (ui/stage.js, ui/seat.js), so a replay looks
 // like the table did. Hole cards appear only as the server returned them:
-// your own, those tabled at showdown, and everyone's once the hand is public.
+// your own, those tabled at showdown or an all-in runout, and everyone's once
+// the hand is public.
 
 import * as api from '../core/api.js';
 import { h, render, vars } from '../core/dom.js';
 import { fmtInt, fmtRelative, fmtWhen, money } from '../core/format.js';
 import { setMeta } from '../core/meta.js';
 import { notesChanged } from '../core/players.js';
-import { prefs, prefsChanged } from '../core/prefs.js';
+import { prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { hasNavigated, href, linkHref } from '../core/router.js';
 import { publicRoute } from '../core/server.js';
 import { session, sessionChanged } from '../core/session.js';
@@ -20,9 +21,12 @@ import { card, cardSlot, cardText } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { boardMark, buildResult, describePhase, handFull, holeMark, plateResult, runSequence, schedule as pace, stateAt } from '../poker/showdown.js';
 import { listFormat, t } from '../core/i18n.js';
-import { buildReplay, holeCards } from '../poker/replay.js';
+import { buildReplay, holeCards, replayFlips } from '../poker/replay.js';
+import { replayResultCues, replaySoundCues } from '../poker/replay-sounds.js';
 import { emptyState, errorText, fail, sk, stageSkeleton, toast } from '../ui/components.js';
+import { tableSound, warmTableSounds } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
+import { reduced } from '../ui/motion.js';
 import { playerPanel } from '../ui/playerpanel.js';
 import { playerSeat, seatStackUnit } from '../ui/seat.js';
 import { betChips, chipStack, createStage, dealerButton } from '../ui/stage.js';
@@ -32,7 +36,7 @@ const SPEEDS = [1, 2, 4];
 const TAGS = { small_blind: 'sb', big_blind: 'bb', ante: 'ante', fold: 'fold', check: 'check', call: 'call', bet: 'bet', raise: 'raise', all_in: 'allin' };
 const streetName = (street) => t(`replay.street.${street}`);
 /** How long a step stays on screen at 1x, in ms. */
-const DWELL = { deal: 1500, action: 1300, street: 1400 };
+const DWELL = { deal: 1500, action: 1300, runout: 1400, street: 1400 };
 
 /** The hand's result for the showdown: its pots (main first), and the hands that showed. */
 function showdownOf(hand) {
@@ -49,18 +53,24 @@ export function mountHand(root, route) {
   let shownIndex = -1;
   let shownBoard = 0;
   let playing = false;
+  let dealStarted = false;
   let speed = 1;
   let timer = 0;
+  let request = 0;
   let logOpen = false;
   let side = 'log'; // 'log' | the player id shown in the pane
   let playerView = null;
   let result = null; // the showdown from the hand's pots (poker/showdown.js)
   let showdown = null; // its sequence on the result step: { index, phase, stop }
+  const stopWarmingSounds = warmTableSounds();
 
   const backLink = h('a', { class: 'icon-btn rbar-back', 'aria-label': t('replay.back') }, icon('back'));
   const title = h('div', { class: 'tbar-title rbar-title' }, sk('line'));
+  const soundLabel = t('table.sound');
+  const soundButton = h('button', { type: 'button', class: 'icon-btn rbar-sound', 'aria-label': soundLabel, title: soundLabel,
+    onclick: () => setPref('sound', !prefs.sound) });
   const shareButton = h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('replay.share'), onclick: share }, icon('share'));
-  const bar = h('header', { class: 'tbar rbar' }, backLink, title, shareButton);
+  const bar = h('header', { class: 'tbar rbar' }, backLink, title, soundButton, shareButton);
   const stageView = createStage({ scene: () => buildScene(), label: t('replay.label') });
   const caption = h('p', { class: 'rcaption', role: 'status', 'aria-live': 'polite' });
   // Who showed what and who won which pot, in whole sentences, as the result step plays.
@@ -85,12 +95,13 @@ export function mountHand(root, route) {
       h('button', { type: 'button', class: 'rbtn rfirst', 'aria-label': t('replay.first'), onclick: () => seek(0) }, icon('first')),
       h('button', { type: 'button', class: 'rbtn', 'aria-label': t('replay.previous'), 'aria-keyshortcuts': 'ArrowLeft', onclick: () => seek(index - 1) }, icon('back')),
       play,
-      h('button', { type: 'button', class: 'rbtn', 'aria-label': t('replay.next'), 'aria-keyshortcuts': 'ArrowRight', onclick: () => seek(index + 1) }, icon('chevron')),
+      h('button', { type: 'button', class: 'rbtn', 'aria-label': t('replay.next'), 'aria-keyshortcuts': 'ArrowRight', onclick: stepForward }, icon('chevron')),
       h('button', { type: 'button', class: 'rbtn rlast', 'aria-label': t('replay.last'), onclick: () => seek(Infinity) }, icon('last')),
       speedButton,
     ),
   );
   const screen = h('div', { class: 'replay-screen' }, bar, body, controls);
+  paintSound();
   render(root, screen);
   render(stageView.center, stageSkeleton(t('replay.opening')));
   screen.classList.add('loading');
@@ -123,6 +134,7 @@ export function mountHand(root, route) {
 
   function describeFrame(frame) {
     if (frame.kind === 'deal') return t('replay.deal', { blinds: `${fmt(hand.small_blind)}/${fmt(hand.big_blind)}` });
+    if (frame.kind === 'runout') return t('table.tag.allin');
     if (frame.kind === 'street') return t('replay.streetCards', { street: streetName(frame.street), cards: frame.board.slice(-(frame.street === 'flop' ? 3 : 1)).map(cardText).join(' ') });
     if (frame.kind === 'result') return t('replay.complete', { pot: fmt(hand.pot) });
     const a = frame.action;
@@ -154,7 +166,7 @@ export function mountHand(root, route) {
   const markClass = (mark) => (mark ? ` is-${mark}` : '');
 
   /** The result step plays the showdown (poker/showdown.js) from its start, whenever it is reached. */
-  function syncShowdown(frame) {
+  function syncShowdown(frame, audibleFrom) {
     if (showdown?.index === frame.index) return;
     showdown?.stop();
     showdown = null;
@@ -171,6 +183,9 @@ export function mountHand(root, route) {
     };
     run.stop = runSequence(pace(result), 0, (phase) => {
       run.phase = phase;
+      if (audibleFrom && !document.hidden) {
+        playCues(replayResultCues(hand, audibleFrom, frame, result, phase, me()));
+      }
       if (!run.ready) return;
       stageView.paint();
       say(phase);
@@ -204,7 +219,7 @@ export function mountHand(root, route) {
         const agent = Boolean(entry.agent ?? entry.agent_only);
         const shown = state?.seats.get(entry.seat) ?? null;
         let tag = TAGS[st.last] ?? null;
-        if (st.allIn && !st.folded && st.last !== null) tag = 'allin';
+        if (st.allIn && !st.folded) tag = 'allin';
         if (finished) tag = st.folded ? 'fold' : null;
         return playerSeat({
           spot,
@@ -319,9 +334,9 @@ export function mountHand(root, route) {
 
   // ----- stepping -----
 
-  function paintStep() {
+  function paintStep(audibleFrom = null) {
     const frame = replay.frames[index];
-    syncShowdown(frame);
+    syncShowdown(frame, audibleFrom);
     stageView.paint();
     shownBoard = frame.board.length;
     shownIndex = index;
@@ -342,22 +357,45 @@ export function mountHand(root, route) {
     screen.classList.toggle('playing', playing);
   }
 
-  function seek(to) {
+  function paintSound() {
+    soundButton.setAttribute('aria-pressed', String(prefs.sound));
+    soundButton.replaceChildren(icon(prefs.sound ? 'sound' : 'mute'));
+  }
+
+  function playCues(cues) {
+    if (!document.hidden) for (const cue of cues) tableSound(cue);
+  }
+
+  function stepForward() {
+    seek(index + 1, true);
+  }
+
+  function seek(to, sound = false) {
     if (!replay) return;
     const next = Math.max(0, Math.min(replay.frames.length - 1, to));
     if (next === shownIndex) return;
+    const before = sound && !document.hidden ? replay.frames[shownIndex] : null;
     // Jumping around is not a playback of the cards that were dealt before.
     if (next !== shownIndex + 1) shownBoard = Math.min(shownBoard, replay.frames[next].board.length);
     index = next;
+    if (index === 0) dealStarted = false;
     if (index >= replay.frames.length - 1) stop();
-    paintStep();
+    paintStep(before);
+    if (before) playCues(replaySoundCues(hand, before, replay.frames[index], me()));
     if (playing) schedule();
   }
 
   function schedule() {
     clearTimeout(timer);
     const frame = replay.frames[index];
-    timer = setTimeout(() => seek(index + 1), (DWELL[frame.kind] ?? 1300) / speed);
+    let dwell = DWELL[frame.kind] / speed;
+    if (frame.kind === 'runout' && !reduced()) {
+      const flips = replayFlips(hand, replay.frames[index - 1], frame, me());
+      // The stage staggers each hand by 160 ms, with a 110 ms gap
+      // between its cards and a 340 ms flip. Finish even at 4x.
+      if (flips) dwell = Math.max(dwell, (flips - 1) * 160 + 450);
+    }
+    timer = setTimeout(stepForward, dwell);
   }
 
   function stop() {
@@ -372,7 +410,12 @@ export function mountHand(root, route) {
     if (index >= replay.frames.length - 1) {
       shownBoard = 0;
       index = 0;
+      dealStarted = false;
       paintStep();
+    }
+    if (index === 0 && !dealStarted) {
+      dealStarted = true;
+      playCues(replaySoundCues(hand, null, replay.frames[0], me()));
     }
     playing = true;
     paintPlay();
@@ -406,7 +449,7 @@ export function mountHand(root, route) {
       toggle();
     } else if (event.key === 'ArrowRight' && !onRange) {
       event.preventDefault();
-      seek(index + 1);
+      stepForward();
     } else if (event.key === 'ArrowLeft' && !onRange) {
       event.preventDefault();
       seek(index - 1);
@@ -468,8 +511,10 @@ export function mountHand(root, route) {
   }
 
   async function load() {
+    const pending = ++request;
     try {
       const next = await api.fetchHand(route.id);
+      if (pending !== request) return;
       const first = hand === null;
       hand = next;
       replay = buildReplay(hand);
@@ -492,6 +537,7 @@ export function mountHand(root, route) {
         path: route.canonical,
       });
     } catch (error) {
+      if (pending !== request) return;
       if (hand) return fail(error);
       screen.classList.remove('loading');
       screen.classList.add('failed');
@@ -511,8 +557,17 @@ export function mountHand(root, route) {
 
   const releases = [
     // Your own cards come with your token: fetch again after signing in or out.
-    sessionChanged.on(() => hand && load()),
-    prefsChanged.on(() => replay && (paintLog(), paintStep())),
+    sessionChanged.on(() => {
+      if (hand) stageView.paint();
+      load();
+    }),
+    prefsChanged.on((key) => {
+      if (key === 'sound') paintSound();
+      else if (replay) {
+        paintLog();
+        paintStep();
+      }
+    }),
     notesChanged.on(() => replay && stageView.paint()),
   ];
   const onWide = () => paintPane();
@@ -522,8 +577,10 @@ export function mountHand(root, route) {
 
   return {
     destroy() {
+      request++;
       clearTimeout(timer);
       showdown?.stop();
+      stopWarmingSounds();
       stageView.destroy();
       playerView?.destroy();
       for (const release of releases) release();

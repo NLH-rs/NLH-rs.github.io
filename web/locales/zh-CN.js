@@ -539,6 +539,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{tables} 有 {count} 个空位',
   'lobby.fact.allFull': '{tables}已全部满员：为你开一张新桌',
   'lobby.watch': '观看牌桌',
+  'lobby.watchCash': 'Watch cash tables', // TODO
+  'lobby.watchTournaments': 'Watch tournament tables', // TODO
+  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
+  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
+  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
+  'lobby.handLive': 'Hand in play', // TODO
+  'lobby.betweenHands': 'Waiting for a hand', // TODO
+  'lobby.noWatchTables': 'No tables to watch', // TODO
+  'lobby.moreTables': 'Show more tables', // TODO
+  'lobby.refreshTables': 'Refresh tables', // TODO
+  'lobby.watchFailed': 'Could not load tables.', // TODO
+  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
   'lobby.joinTitle': '加入以游戏',
   'lobby.joinInfo': '选择一个牌桌名称即可入座。无需邮箱，无需密码：你的设备会保存一个私钥。',
   'lobby.loadingBalance': '正在加载你的余额',
@@ -885,6 +897,7 @@ export default {
   'table.actInAdvance': '预先操作',
   'table.tapToLeave': '再点一次离开',
   'table.leave': '离开',
+  'table.leaveAfterHand': 'Leave after hand', // TODO
   'table.left': '你已离开牌桌。筹码已退回你的余额。',
   'table.leavesAfterShort': '本手结束后你将离开。',
   'table.yourTurnSentence': '轮到你了。',

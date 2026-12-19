@@ -539,6 +539,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{tables}에 빈자리 {count}개',
   'lobby.fact.allFull': '{tables} 모두 만석: 새 테이블이 열립니다',
   'lobby.watch': '테이블 관전',
+  'lobby.watchCash': 'Watch cash tables', // TODO
+  'lobby.watchTournaments': 'Watch tournament tables', // TODO
+  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
+  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
+  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
+  'lobby.handLive': 'Hand in play', // TODO
+  'lobby.betweenHands': 'Waiting for a hand', // TODO
+  'lobby.noWatchTables': 'No tables to watch', // TODO
+  'lobby.moreTables': 'Show more tables', // TODO
+  'lobby.refreshTables': 'Refresh tables', // TODO
+  'lobby.watchFailed': 'Could not load tables.', // TODO
+  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
   'lobby.joinTitle': '가입하고 플레이하기',
   'lobby.joinInfo': '자리에 앉으려면 테이블 닉네임을 정하세요. 이메일과 비밀번호는 필요 없으며, 비공개 키는 기기에 저장됩니다.',
   'lobby.loadingBalance': '잔액 불러오는 중',
@@ -885,6 +897,7 @@ export default {
   'table.actInAdvance': '액션 미리 선택',
   'table.tapToLeave': '다시 탭하여 나가기',
   'table.leave': '나가기',
+  'table.leaveAfterHand': 'Leave after hand', // TODO
   'table.left': '테이블에서 나왔습니다. 칩이 잔액으로 반환되었습니다.',
   'table.leavesAfterShort': '이번 핸드가 끝나면 나갑니다.',
   'table.yourTurnSentence': '내 차례입니다.',

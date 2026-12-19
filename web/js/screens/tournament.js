@@ -16,12 +16,13 @@ import { setMeta } from '../core/meta.js';
 import { button } from '../ui/button.js';
 import { avatar, busy, confirmButton, emptyState, everySecond, phasePill, sk, skeleton, tokenMark, VirtualList } from '../ui/components.js';
 import { tableSound, warmTableSounds } from '../ui/feedback.js';
-import { icon, tableIcon } from '../ui/icons.js';
+import { icon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
 import { depositPanel, depositPanelSkeleton } from '../ui/deposit-panel.js';
 import { joinPanel } from '../ui/join.js';
 import { openModal } from '../ui/modal.js';
 import { infoTip } from '../ui/tooltip.js';
+import { spectatorBrowser } from './spectators.js';
 
 /** Back to the tournament lobby: an icon button, the same on every tournament page. */
 const backLink = () => button({ label: t('tournament.all'), icon: 'back', iconOnly: true, variant: 'ghost', href: '/tournaments', class: 'page-back' });
@@ -114,6 +115,7 @@ export function mountTournament(root, route) {
   let hands = null;
   let playersList = null;
   let playerRowsKey;
+  let tableBrowser;
   let deposit = null;
   let shortText = null;
 
@@ -325,6 +327,10 @@ export function mountTournament(root, route) {
     const tn = data.tournament;
     const available = key => key === 'tables' ? tn.phase === 'running'
       : key === 'hands' ? tn.phase === 'running' || tn.phase === 'finished' : true;
+    if (!available('tables') && tableBrowser) {
+      tableBrowser.destroy();
+      tableBrowser = null;
+    }
     const active = root.ownerDocument.activeElement;
     const restoreFocus = !available(tab) && (tabsEl.contains(active) || body.contains(active));
     if (!available(tab)) tab = 'payouts';
@@ -403,23 +409,8 @@ export function mountTournament(root, route) {
       hands ??= handList({ tournament: id, empty: t('tournament.noHands') });
       if (!panel.contains(hands.el)) render(panel, hands.el);
     } else {
-      keyed(panel, JSON.stringify([tn.tables, tn.your_table]), () =>
-        tn.tables.length
-          ? h(
-              'div',
-              { class: 'ttables' },
-              tn.tables.map((tb) =>
-                h(
-                  'a',
-                  { class: `ttable${tb.id === tn.your_table ? ' mine' : ''}`, href: href('tournament', id, 'table', tb.id) },
-                  tableIcon(Math.min(9, Math.max(2, tb.players)), 'felt'),
-                  h('span', { class: 'tt-name' }, h('strong', null, t('tournament.tableNumber', { table: tb.id + 1 })), h('small', null, t('tournament.tableLine', { count: tb.players, hand: String(tb.hand_number) }))),
-                  icon('eye'),
-                ),
-              ),
-            )
-          : emptyState({ iconName: 'felt', title: t('tournament.noTables') }),
-      );
+      tableBrowser ??= spectatorBrowser('tournaments', { scope: id });
+      if (!panel.contains(tableBrowser.el)) render(panel, tableBrowser.el);
     }
   }
 
@@ -521,6 +512,7 @@ export function mountTournament(root, route) {
 
   return {
     destroy() {
+      tableBrowser?.destroy();
       hands?.destroy();
       deposit?.destroy();
       playersList?.destroy();

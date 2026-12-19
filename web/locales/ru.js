@@ -578,6 +578,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} свободных мест за {tables}',
   'lobby.fact.allFull': '{tables}: всё занято, для вас откроется новый',
   'lobby.watch': 'Смотреть стол',
+  'lobby.watchCash': 'Watch cash tables', // TODO
+  'lobby.watchTournaments': 'Watch tournament tables', // TODO
+  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
+  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
+  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
+  'lobby.handLive': 'Hand in play', // TODO
+  'lobby.betweenHands': 'Waiting for a hand', // TODO
+  'lobby.noWatchTables': 'No tables to watch', // TODO
+  'lobby.moreTables': 'Show more tables', // TODO
+  'lobby.refreshTables': 'Refresh tables', // TODO
+  'lobby.watchFailed': 'Could not load tables.', // TODO
+  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
   'lobby.joinTitle': 'Войдите, чтобы играть',
   'lobby.joinInfo': 'Выберите игровое имя, чтобы сесть за стол. Без почты и пароля: ваше устройство хранит приватный ключ.',
   'lobby.loadingBalance': 'Загружаем ваш баланс',
@@ -930,6 +942,7 @@ export default {
   'table.actInAdvance': 'Действие заранее',
   'table.tapToLeave': 'Нажмите ещё раз, чтобы выйти',
   'table.leave': 'Выйти',
+  'table.leaveAfterHand': 'Leave after hand', // TODO
   'table.left': 'Вы вышли из-за стола. Фишки вернулись на баланс.',
   'table.leavesAfterShort': 'Вы выйдете, когда закончится раздача.',
   'table.yourTurnSentence': 'Ваш ход.',

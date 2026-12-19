@@ -6,7 +6,7 @@
 // camera and very short remote tiles use the portrait slot instead. An agent
 // carries an "AI" badge; the name can elide, but the stack always fits.
 
-import { h, vars } from '../core/dom.js';
+import { h, s, vars } from '../core/dom.js';
 import { isOnchain } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { noteOf } from '../core/players.js';
@@ -35,18 +35,19 @@ import { noteDot, seatNote } from './notes.js';
  * `tag`: what the seat just did or is, as a kind (`fold`, `allin`, `nexthand`...; the text is `table.tag.<kind>`).
  * `winner`: true (won a pot) or 'now' (wins the pot on show).
  */
-export function playerSeat({ spot, id, name, stack, label, acting = false, folded = false, winner = false, result = null, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, stackUnit = '', onVideo = null }) {
+export function playerSeat({ spot, id, name, stack, label, live = false, acting = false, folded = false, winner = false, result = null, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, stackUnit = '', onVideo = null }) {
   const { hero } = spot;
   const compactVideo = video && !hero && spot.h < 44;
   const tile = video && !hero && !compactVideo;
-  const classes = ['seat', hero && 'hero', hero && spot.h < 70 && 'short-hero', acting && 'acting', folded && 'folded', winner && 'winner', winner === 'now' && 'winner-now', result && `has-result result-${result.kind}`, sittingOut && 'sitting-out', showdown && 'showdown', tile && 'has-video', compactVideo && 'compact-video', speaking && 'speaking', voice && 'voiced'].filter(Boolean).join(' ');
+  const classes = ['seat', live && 'seat-live', hero && 'hero', hero && spot.h < 70 && 'short-hero', acting && 'acting', folded && 'folded', winner && 'winner', winner === 'now' && 'winner-now', result && `has-result result-${result.kind}`, sittingOut && 'sitting-out', showdown && 'showdown', tile && 'has-video', compactVideo && 'compact-video', speaking && 'speaking', voice && 'voiced'].filter(Boolean).join(' ');
   const note = noteOf(id);
   const agentTitle = agent ? t('table.seat.agent') : null;
+  const identity = agentTitle ? `${label} · ${agentTitle}` : label;
   const action = tag ? t(`table.tag.${tag}`) : '';
   const strip = tile ? { strip: `${seatTile(spot).strip}px` } : {};
   const plate = h(
     'button',
-    { type: 'button', class: 'seat-plate', 'aria-label': t('table.seat.open', { name }), onclick: onOpen },
+    { type: 'button', class: 'seat-plate', 'aria-label': t('table.seat.open', { name }), 'aria-description': live ? identity : null, onclick: onOpen },
     !tile ? h('span', { class: 'seat-avatar' },
       hero && video ? h('span', { class: 'seat-cam' }, video) : !compactVideo ? avatar(name, id, '', { agent }) : null) : null,
     h(
@@ -57,18 +58,26 @@ export function playerSeat({ spot, id, name, stack, label, acting = false, folde
       result ? resultBadge(result) : null,
     ),
     voice ? h('span', { class: `seat-voice is-${voice}`, title: voice === 'mic' ? t('table.seat.micOn') : t('table.seat.micOff') }, icon(voice === 'mic' ? 'mic' : 'mic_off')) : null,
-    timer,
+    live ? null : timer,
   );
   return h(
     'div',
-    { class: classes, vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px`, ...strip }, role: 'group', 'aria-label': agentTitle ? `${label} · ${agentTitle}` : label, dataset: { player: id } },
+    { class: classes, vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px`, ...strip }, role: 'group', 'aria-label': identity, dataset: { player: id } },
     video && !hero ? h('button', { type: 'button', class: 'seat-video', 'aria-label': t('table.seat.cameraLarge', { name }), onclick: onVideo }, video) : null,
     cards ? h('div', { class: `seat-cards${hero ? ' hero-cards' : ''}` }, cards.map((c, i) => card(c, `hole${marks[i] ? ` is-${marks[i]}` : ''}`))) : null,
-    clock ? h('bdi', { class: 'seat-tag seat-clock', role: 'timer', dir: 'ltr' }, clock)
+    clock ? h('bdi', { class: 'seat-tag seat-clock', role: 'timer', 'aria-label': live ? t('table.toAct', { name }) : null, dir: 'ltr' }, clock)
       : action ? h('span', { class: `seat-tag tag-${tag}`, title: action }, action) : null,
     plate,
+    live && timer ? seatTimer(timer) : null,
     handLabel ? h('span', { class: 'seat-hand' }, handLabel) : null,
     note ? seatNote(plate, note) : null,
+  );
+}
+
+function seatTimer({ deadline, start }) {
+  return s('svg', { class: 'seat-timer', 'aria-hidden': 'true', focusable: 'false', dataset: { deadline, start } },
+    s('rect', { class: 'seat-timer-track' }),
+    s('rect', { class: 'seat-timer-progress', pathLength: 1 }),
   );
 }
 
@@ -171,7 +180,7 @@ export function fitSeatHands(stage, seats, chips, center) {
     // Preserve the full name on the focusable plate even if the pill truncates.
     const plate = el.parentElement.querySelector('.seat-plate');
     plate.title = el.textContent;
-    plate.setAttribute('aria-description', el.textContent);
+    if (!plate.hasAttribute('aria-description')) plate.setAttribute('aria-description', el.textContent);
   }
   // If even one line won't fit, never cover the wager.
   for (const el of fit(compact)) el.hidden = true;

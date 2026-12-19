@@ -233,9 +233,9 @@
 .seat-cards .pcard:last-child { rotate: 6deg; margin-left: calc(var(--cw) * -.42); }
 /* Tabled hands get a separate, readable pair in the top lane, not two faces
    partly hidden behind the identity. The hero keeps full-size faces. */
-.seat.showdown:not(.hero) .seat-cards { inset-inline-end: auto; z-index: 3; gap: 3px; --cw: calc(var(--w) * .37); }
-.seat.showdown:not(.hero) .seat-cards .pcard { rotate: 0deg; margin-left: 0; height: calc(var(--h) - var(--strip, var(--ph)) - 3px); }
-.seat.showdown:not(.hero):has(.seat-tag) .seat-cards { inset-inline-end: 2px; --cw: calc(var(--w) * .26); }
+.seat.showdown:not(.hero):where(:not(.seat-live)) .seat-cards { inset-inline-end: auto; z-index: 3; gap: 3px; --cw: calc(var(--w) * .37); }
+.seat.showdown:not(.hero):where(:not(.seat-live)) .seat-cards .pcard { rotate: 0deg; margin-left: 0; height: calc(var(--h) - var(--strip, var(--ph)) - 3px); }
+.seat.showdown:not(.hero):where(:not(.seat-live)):has(.seat-tag) .seat-cards { inset-inline-end: 2px; --cw: calc(var(--w) * .26); }
 .seat.showdown:not(.hero) .pcard-index { inset: 0; display: flex; align-items: center; justify-content: center; }
 .seat.showdown:not(.hero) .pcard-index :is(b, i) { font-size: min(calc(var(--cw) * .43), calc((var(--h) - var(--strip, var(--ph))) * .65)); }
 .seat.showdown:not(.hero) .pcard-pip { display: none; }
@@ -244,7 +244,6 @@
 .seat.showdown:not(.hero) .seat-tag { max-width: 41%; padding-inline: 3px; font-size: 8px; }
 .tag-fold { color: var(--muted); }
 .seat-clock { background: var(--fill); color: var(--on-accent); font-family: var(--mono); }
-.seat:has(.timer.low) .seat-clock { background: var(--danger); color: var(--on-danger); }
 .tag-raise, .tag-bet, .tag-allin { background: var(--fill); color: var(--on-accent); }
 .tag-call, .tag-check { color: var(--info); }
 .tag-winner { background: var(--win); color: var(--ink); }
@@ -279,13 +278,11 @@
 .seat:is(.winner, .winner-now) .seat-plate { border-color: var(--win); }
 .seat.winner-now .seat-plate { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--win); }
 /* The timer is inset so shrinking it never reshapes the plate. */
-.timer { position: absolute; inset-inline-start: 3px; bottom: 1px; height: 2px; width: calc(var(--left, 1) * (100% - 6px)); background: var(--accent-on-ink); border-radius: var(--r-pill); transition: width .25s linear; }
-.timer.low { background: var(--danger); }
 
 /* The hero: the full faces, action tag and plate all fit in the reserved
    box. Unlike other seats the cards don't tuck behind the tag or plate. */
 .seat.hero { --ph: clamp(30px, calc(var(--h) * .34), 50px); --portrait: min(calc(var(--w) * .28), clamp(22px, calc(var(--h) * .25), 39px)); }
-.seat.hero:has(.seat-tag) { --tag-room: 17px; }
+.seat.hero:where(:not(.seat-live)):has(.seat-tag) { --tag-room: 17px; }
 .seat.hero .seat-plate { flex: none; }
 .seat.hero .seat-cards { position: relative; inset: auto; flex: none; --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - var(--tag-room, 0px) - 5px) * .66)); margin-bottom: 4px; gap: 3px; }
 .seat.hero .seat-cards .pcard:first-child { rotate: -4deg; }
@@ -293,8 +290,8 @@
 .seat.hero .seat-tag { position: static; flex: none; translate: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
 .seat.hero .seat-hand { top: auto; bottom: calc(100% + 2px); }
 .seat.hero.folded .seat-cards { opacity: .72; }
-.seat.short-hero:has(.seat-tag) { --tag-room: 0px; }
-.seat.short-hero:has(.seat-tag) .seat-cards { align-self: end; --cw: min(calc(var(--w) * .29), calc((var(--h) - var(--ph) - 5px) * .66)); }
+.seat.short-hero:where(:not(.seat-live)):has(.seat-tag) { --tag-room: 0px; }
+.seat.short-hero:where(:not(.seat-live)):has(.seat-tag) .seat-cards { align-self: end; --cw: min(calc(var(--w) * .29), calc((var(--h) - var(--ph) - 5px) * .66)); }
 .seat.short-hero .seat-tag { position: absolute; max-width: 40%; margin-bottom: 0; }
 
 /* Voice and video chat. A camera never grows past the box the layout gave
@@ -320,9 +317,9 @@
 }
 .seat.has-video .seat-info { --avail: calc(100cqw - 10px); --fs: 11px; }
 .seat.has-video :is(.seat-identity, .rs-hand) { font-size: 10px; }
-.seat.has-video .seat-cards { --cw: calc(var(--w) * .16); inset-block-start: 3px; inset-inline-end: 4px; z-index: 3; }
-.seat.has-video.showdown .seat-cards { --cw: calc(var(--w) * .24); inset-inline-end: 4px; }
-.seat.has-video.showdown .seat-cards .pcard { height: min(calc(var(--cw) * 1.1), calc(var(--h) - var(--strip) - 4px)); }
+.seat.has-video:where(:not(.seat-live)) .seat-cards { --cw: calc(var(--w) * .16); inset-block-start: 3px; inset-inline-end: 4px; z-index: 3; }
+.seat.has-video.showdown:where(:not(.seat-live)) .seat-cards { --cw: calc(var(--w) * .24); inset-inline-end: 4px; }
+.seat.has-video.showdown:where(:not(.seat-live)) .seat-cards .pcard { height: min(calc(var(--cw) * 1.1), calc(var(--h) - var(--strip) - 4px)); }
 .seat.has-video .seat-tag { bottom: auto; top: 3px; }
 .seat.acting.has-video .seat-video { border-color: var(--accent-on-ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent-on-ink); }
 .seat.winner-now.has-video .seat-video { border-color: var(--win); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--win); }
@@ -386,7 +383,68 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tmenu-toggle.is-pending, .tbar-badge, .seat-video, .seat-cam { animation: none; }
-  .seat, .seat-tag, .seat-result, .timer { animation: none; transition: none; }
+  .seat, .seat-tag, .seat-result { animation: none; transition: none; }
+}
+
+/* Live seats reserve their card and status lanes before either is populated.
+   The replay keeps its own changing layouts as the history is stepped through. */
+.seat-live:not(.hero) .seat-cards {
+  inset-block-start: 2px; inset-inline-end: 2px; z-index: 3; gap: 2px;
+  --cw: min(calc(var(--w) * .25), calc((var(--h) - var(--ph) - 4px) / 1.15));
+}
+.seat-live:not(.hero) .seat-cards .pcard {
+  height: calc(var(--cw) * 1.15); rotate: none; margin-left: 0;
+}
+.seat-live:not(.hero) .seat-tag {
+  top: 2px; bottom: auto; max-width: 41%; padding-inline: 3px;
+}
+.seat-live.hero .seat-cards {
+  position: absolute; inset: auto auto calc(var(--ph) + 17px) auto; margin: 0;
+  --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - 20px) / 1.4));
+}
+.seat-live.hero .seat-tag {
+  position: absolute; inset-inline: 2px; text-align: center; margin: 0 auto; width: max-content; max-width: calc(100% - 4px);
+}
+.seat-live.short-hero .seat-cards {
+  inset-block: auto calc(var(--ph) + 3px); inset-inline: auto 2px;
+  --cw: min(calc(var(--w) * .25), calc((var(--h) - var(--ph) - 6px) / 1.4));
+}
+.seat-live.short-hero .seat-tag { inset-inline: 2px auto; max-width: 42%; margin: 0; }
+.seat-live .seat-cards .pcard.is-win { translate: none; }
+.seat-live .seat-plate { --plate-r: min(var(--r-control-lg), calc(var(--ph) * .26)); border-radius: var(--plate-r); }
+.seat-live.has-video .seat-plate { --plate-r: calc(var(--r-surface) - 1px); border-radius: 0 0 var(--plate-r) var(--plate-r); }
+.seat-live.acting:has(.seat-timer) :is(.seat-plate, .seat-video) { box-shadow: var(--piece); }
+.seat-live:has(.seat-timer.low) .seat-clock { background: var(--danger); color: var(--on-danger); }
+.seat-timer {
+  --timer-color: var(--accent-on-ink);
+  --timer-r: min(var(--r-control-lg), calc(var(--ph) * .26));
+  position: absolute; z-index: 3; inset: auto 0 0; width: 100%; height: var(--ph);
+  pointer-events: none;
+}
+.seat.has-video .seat-timer { --timer-r: var(--r-surface); height: 100%; }
+.seat-timer rect {
+  x: 1.5px; y: 1.5px; width: calc(100% - 3px); height: calc(100% - 3px);
+  rx: calc(var(--timer-r) - 1px); fill: none; stroke-width: 3px;
+}
+.seat-timer-track { stroke: var(--ink); }
+.seat-timer-progress { stroke: var(--timer-color); stroke-dasharray: var(--left, 1) 1; }
+.seat-timer.low { --timer-color: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+  /* Preserve the active-seat cue and numeric countdown without a moving arc. */
+  .seat-timer-progress { stroke-dasharray: none; }
+}
+@container (max-width: 94px) {
+  .seat-live .seat-name { display: none; }
+  .seat-live .seat-plate { --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px); }
+  .seat-live .seat-identity .seat-ai, .seat-live:not(.has-video) .seat-identity .note-dot { position: static; margin-inline-end: 2px; }
+  .seat-live.has-video .seat-plate:has(.seat-ai) { --stack-inset: 0px; }
+  .seat-live.compact-video .seat-plate:has(.seat-ai) { --stack-inset: calc(var(--mini-portrait) + 4px); }
+  .seat-live.compact-video .seat-video { --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px); }
+  .seat-live :is(.seat-stack, .rs-amount) { text-align: start; }
+}
+@media (max-width: 600px) {
+  /* The seat and its profile button keep the full accessible player name. */
+  :is(.table-screen, .replay-screen) .seat-name { display: none; }
 }
 
 /* Empty seats */
@@ -419,13 +477,13 @@
    Bet sizing, buy-in amounts and sign-up open in a tray that rises over the
    felt from the island. Wide layouts place sizing inline. */
 .actions {
-  --act-h: 100px; --act-btn: 52px; --island: 8px;
+  --act-h: 114px; --act-btn: 52px; --act-head-h: 32px; --island: 8px;
   /* Above everything on the felt (camera spotlight, side pane), so the tray it opens is always on top. */
   grid-area: actions; position: relative; z-index: 9;
   width: min(760px, calc(100% - var(--island) * 2)); justify-self: center;
   height: var(--act-h);
   margin: 4px 0 max(var(--island), var(--safe-b));
-  display: grid; grid-template: 18px minmax(0, 1fr) / minmax(0, 1fr); gap: 8px;
+  display: grid; grid-template: var(--act-head-h) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px;
   padding: 9px 10px 10px;
   border-radius: var(--r-surface);
   background: var(--surface-solid);
@@ -435,13 +493,25 @@
 .actions > .act-head, .actions > .act-body { width: 100%; min-width: 0; }
 .actions.sending .act-body { opacity: .6; pointer-events: none; }
 .act-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 13px; line-height: 18px; }
+.act-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: inherit; }
+.act-exit { flex: none; max-width: 48%; }
+.act-exit:empty { display: none; }
+.act-exit .act-leave {
+  --btn-h: var(--act-head-h); --btn-px: 6px; --btn-icon: 14px; --btn-fs: 12px;
+  max-width: 100%; gap: 4px; color: var(--text-2);
+}
+.act-exit .act-leave.armed { color: var(--on-danger); }
+.act-leaving {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 750; color: var(--text);
+}
 .act-status { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-2); }
 .act-status > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .act-status strong { color: var(--text); }
 .act-status svg { width: 16px; height: 16px; flex: none; color: var(--accent-text); }
 .act-meta { flex: none; max-width: 58%; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .act-meta strong { color: var(--text); }
-.act-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 0; }
+.act-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; min-height: 0; }
 .act-side { display: none; }
 .act-row { display: flex; gap: 8px; min-width: 0; }
 .act-row > * { flex: 1 1 0; min-width: 0; }
@@ -459,6 +529,10 @@
 .act-row :is(.act-fold, .act-call) { --btn-border: var(--outline); --btn-shadow: var(--elev-1); color: var(--ink); }
 .act-row .act-fold { --btn-bg: var(--act-fold); --btn-bg-hover: var(--act-fold-hover); }
 .act-row .act-call { --btn-bg: var(--act-call); --btn-bg-hover: var(--act-call-hover); }
+.actions.turn .act-row { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr) minmax(0, 1.5fr); }
+.actions.turn .act-fold { grid-column: 1; grid-row: 1; }
+.actions.turn .act-call { grid-column: 2; grid-row: 1; }
+.actions.turn .act-row > :is(.act-split, .act-raise) { grid-column: 3; grid-row: 1; }
 /* A split button: the main action plays the amount it shows, the caret opens
    the tray to choose another. Two halves of one shape, a hairline between. */
 .act-split { display: flex; min-width: 0; }
@@ -474,6 +548,9 @@
 .turn-clock { flex: 1; height: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
 .turn-bar { display: block; height: 100%; width: calc(var(--left, 1) * 100%); border-radius: inherit; background: var(--ok); }
 .turn-bar.low { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+  .turn-bar { width: 100%; }
+}
 .turn-time { color: var(--text); font-weight: 750; }
 .act-head:has(.turn-bar.low) :is(svg, .turn-time) { color: var(--danger); }
 .pre-btn { --btn-fs: 14px; white-space: normal; line-height: 1.15; }
@@ -516,11 +593,12 @@
 @media (min-width: 1000px) and (min-height: 640px) {
   .actions { --act-h: 144px; --act-btn: 64px; --island: 16px; width: min(1180px, calc(100% - var(--island) * 2)); padding: 10px 16px 12px; }
   .act-head { font-size: 14px; }
-  .act-body.has-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 28px; }
+  .act-body.has-side, .actions.turn .act-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 28px; }
+  .actions.turn .act-row { grid-column: 2; }
   .act-body.has-side .act-row { position: relative; }
   .act-body.has-side .act-row::before { content: ""; position: absolute; inset-inline-start: -15px; inset-block: 0; width: 1px; background: var(--line-strong); }
   .act-body:not(.has-side) .act-row { width: min(100%, 760px); justify-self: center; }
-  .act-side { display: block; min-width: 0; }
+  .act-side { display: block; min-width: 0; align-self: center; }
   .act-side .amount-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "presets readout" "slider slider"; gap: 6px 10px; align-items: center; }
   .act-side .amount-control.ac-fixed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "readout"; }
   .act-side .ac-presets { grid-area: presets; flex-wrap: nowrap; }
@@ -537,7 +615,7 @@
 
 /* Short windows: a lower island with smaller buttons, so the felt keeps its room. */
 @media (max-height: 560px) {
-  .actions { --act-h: 84px; --act-btn: 44px; gap: 6px; padding: 7px 8px 8px; grid-template-rows: 16px minmax(0, 1fr); }
+  .actions { --act-h: 98px; --act-btn: 44px; --act-head-h: 30px; gap: 6px; padding: 7px 8px 8px; }
   .act-head { font-size: 12px; line-height: 16px; }
   .act-row .btn { --btn-fs: 14px; }
 }
@@ -551,11 +629,15 @@
    chosen in the tray from the split button, as on phones held upright. */
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 560px) {
   .table-screen { grid-template: "stage actions" minmax(0, 1fr) / minmax(0, 1fr) minmax(250px, 34%); }
-  .actions { --act-btn: clamp(44px, 15cqh, 64px); width: auto; height: auto; min-height: 0; justify-self: stretch; align-self: center; margin: max(8px, var(--safe-b)) 8px; grid-template-rows: auto auto; gap: 12px; padding: 10px; }
-  .act-head { flex-wrap: wrap; line-height: 1.3; gap: 6px; }
-  .actions.turn .act-head { flex-wrap: nowrap; }
+  .actions { --act-btn: clamp(44px, 15cqh, 64px); --act-h: calc(3 * var(--act-btn) + var(--act-head-h) + 50px); width: auto; justify-self: stretch; align-self: center; margin: max(8px, var(--safe-b)) 8px; gap: 12px; padding: 10px; }
+  .act-head { line-height: 1.3; gap: 6px; }
+  .actions:not(.turn) .act-info { flex-wrap: wrap; gap: 2px 6px; }
   .actions:not(.turn) .act-meta { max-width: 100%; }
   .act-row { flex-direction: column; }
+  .actions.turn .act-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, var(--act-btn)); }
+  .actions.turn .act-row > * { grid-column: 1; }
+  .actions.turn .act-call { grid-row: 2; }
+  .actions.turn .act-row > :is(.act-split, .act-raise) { grid-column: 1; grid-row: 3; }
   .actions .act-row > * { flex: none; }
   .act-row .btn-collapse:not(.armed, .btn-block) { width: auto; }
   .act-row .btn-collapse:not(.armed, .btn-block) > .btn-label { position: static; width: auto; height: auto; clip-path: none; }

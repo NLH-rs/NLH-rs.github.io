@@ -32,12 +32,19 @@ test('addresses omit defaults and round-trip through the filters', () => {
 
 test('canonical filters and offsets use API bounds and discard equivalent defaults', () => {
   const params = new URLSearchParams('offset=00025&mode=all&unused=x&kind=cash&min_hands=001&asset=CHIPS&from=2026-02-29&to=2026-02-28&kind=tournament');
-  assert.equal(benchmarkPath(readFilters(params), readOffset(params)), '/benchmarks?kind=cash&to=2026-02-28&offset=25');
+  assert.equal(benchmarkPath(readFilters(params), readOffset(params)), '/benchmarks?kind=cash&to=2026-02-28&min_hands=1&offset=25');
   assert.equal(benchmarkPath({ min_hands: '0025', player: '  Eve  ', asset: 'chip-2', unused: 'x' }), '/benchmarks?asset=chip-2&player=Eve&min_hands=25');
   for (const value of ['4294967296', '0.1', '-1', '1e2']) {
     assert.equal(readOffset(new URLSearchParams({ offset: value })), 0);
     assert.equal(benchmarkPath({ min_hands: value }, value), '/benchmarks');
   }
+});
+
+test('the default minimum is sent to the API, but players can request a smaller sample', () => {
+  const queryFor = search => benchmarkQuery(Object.entries(readFilters(new URLSearchParams(search))), 0);
+  assert.equal(queryFor('').get('min_hands'), '100');
+  assert.equal(queryFor('min_hands=1').get('min_hands'), '1');
+  assert.equal(benchmarkPath({ min_hands: '100' }), '/benchmarks');
 });
 
 test('the search button is offered only for text that is not applied yet', () => {

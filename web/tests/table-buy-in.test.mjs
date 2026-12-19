@@ -4,6 +4,15 @@ import test from 'node:test';
 import { Node } from './dom-fixture.mjs';
 
 class Element extends Node {
+  style = new Map();
+  constructor(tag) {
+    super(tag);
+    this.style.setProperty = this.style.set.bind(this.style);
+    this.style.removeProperty = this.style.delete.bind(this.style);
+  }
+  closest(selector) {
+    return this.matches(selector) ? this : this.parentNode?.closest(selector);
+  }
   matches(selector) {
     return selector.split(',').some(part => this.classList.contains(part.trim().slice(1)));
   }
@@ -18,7 +27,8 @@ class Element extends Node {
 globalThis.Node = Element;
 globalThis.location = new URL('https://room.test/table/test');
 globalThis.localStorage = { getItem: () => null };
-globalThis.requestAnimationFrame = () => 1;
+let frame;
+globalThis.requestAnimationFrame = (callback) => { frame = callback; return 1; };
 globalThis.cancelAnimationFrame = () => {};
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 globalThis.window = new EventTarget();
@@ -48,9 +58,13 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   export const tournamentFeed = () => {}, tournamentTableFeed = () => {};
   export const post = (...args) => globalThis.tablePost(...args);
   export const get = async () => ({ notes: [] });
-  export const serverNow = () => Date.now();
+  export const serverNow = () => globalThis.tableNow ?? Date.now();
   export const setMeta = () => {}, openDeposit = () => {};
-  export const createStage = () => ({ el: document.createElement('div'), paint() {}, destroy() {} });
+  export const createStage = ({ scene }) => {
+    const el = document.createElement('div');
+    globalThis.fixtureStage = { el, scene };
+    return { el, paint() {}, destroy() {} };
+  };
   export const betChips = () => {}, chipStack = () => {}, dealerButton = () => {};
 `)}`;
 const mocks = new Set(['store', 'session', 'api', 'meta', 'cashier', 'stage']);
@@ -67,14 +81,24 @@ const { account } = await import(stubs);
 hooks.deregister();
 
 let revision = 0;
-function view({ seated = false, min = 100, max = 400 } = {}) {
+function view({ seated = false, min = 100, max = 400, actor = null, leaving = false, handNumber = 1 } = {}) {
+  const live = actor !== null;
+  const start = 1_000;
   return {
     id: 'test', name: 'Play table', asset: 'play', game: 'game', names: { player: 'Player' },
     revision: ++revision,
     buy_in: seated ? null : { min, max },
+    turn_deadline: live ? start + 20_000 : null,
     table: {
       config: { seats: 2, small_blind: 1, big_blind: 2, min_buy_in: 100, max_buy_in: 400 },
-      seats: [seated ? { player: 'player', stack: 400 } : null, null], you: seated ? 0 : null,
+      seats: [seated ? { player: 'player', stack: 400, in_hand: live, leaving } : null, live ? { player: 'other', stack: 400, in_hand: true } : null],
+      you: seated ? 0 : null,
+      hand_live: live, hand_number: handNumber, turn_started_at: live ? start : null,
+      hand: live ? {
+        actor, street: 'preflop', pot: 4, current_bet: 2, actions: [], board: [],
+        players: [{ occupied: true, stack: 400, street_bet: 2, hole_cards: [3, 8] }, { occupied: true, stack: 400, street_bet: 2 }],
+        legal: { can_check: true, can_fold: true, to_call: 0, min_raise_to: 4, max_raise_to: 400, all_in_to: 400 },
+      } : null,
     },
   };
 }
@@ -88,7 +112,7 @@ test('Sit down → Leave waits for cash-out, then a fixed rejoin shows the amoun
   globalThis.refreshes = 0;
   const joins = [];
   globalThis.tablePost = async (path, body) => {
-    if (path.endsWith('/leave')) return view({ min: 400 });
+    if (path.endsWith('/leave-after-hand')) return view({ min: 400 });
     joins.push(body.buy_in);
     return view({ seated: true });
   };
@@ -120,6 +144,87 @@ test('Sit down → Leave waits for cash-out, then a fixed rejoin shows the amoun
   root.querySelector('.act-main').click();
   await new Promise(setImmediate);
   assert.deepEqual(joins, [400, 400], 'the button submits the server’s only legal amount');
+});
+
+test('the same Leave control survives a deal and queued departure keeps normal play enabled', async (t) => {
+  globalThis.tableNow = 11_000;
+  const requests = [];
+  globalThis.tablePost = async (path, body) => {
+    requests.push([path, body]);
+    return view({ seated: true, actor: 1, leaving: true, handNumber: 2 });
+  };
+  setBalance(0, true);
+  const root = new Element('div');
+  const screen = mountTable(root, { name: 'table', id: 'test' });
+  t.after(() => { screen.destroy(); delete globalThis.tableNow; });
+  offerTable(view({ seated: true, actor: 1 }));
+  const leave = root.querySelector('.act-leave');
+  const footer = root.querySelector('.actions');
+  assert.equal(leave.textContent, 'Leave after hand');
+  leave.click();
+  offerTable(view({ seated: true, handNumber: 1 }));
+  offerTable(view({ seated: true, actor: 1, handNumber: 2 }));
+  assert.equal(root.querySelector('.act-leave'), leave);
+  assert.equal(root.querySelector('.actions'), footer);
+  assert.match(leave.textContent, /again/);
+  root.querySelectorAll('.pre-btn').at(-1).click();
+  leave.click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [['/v1/tables/test/leave-after-hand', undefined]]);
+  assert.ok(root.querySelector('.act-leaving'));
+  assert.equal(root.querySelector('.act-leave'), undefined);
+  const preAction = root.querySelectorAll('.pre-btn').at(-1);
+  assert.equal(preAction.getAttribute('aria-pressed'), 'true');
+  preAction.click();
+  offerTable(view({ seated: true, actor: 0, leaving: true, handNumber: 2 }));
+  assert.ok(root.querySelector('.act-leaving'));
+  root.querySelector('.act-call').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests.at(-1)[1].action, { type: 'check' });
+});
+
+test('a room without leave-after-hand never falls back to immediate fold and leave', async (t) => {
+  const requests = [];
+  globalThis.tablePost = async (path) => {
+    requests.push(path);
+    throw new Error('Unsupported room endpoint');
+  };
+  setBalance(0, true);
+  const root = new Element('div');
+  const screen = mountTable(root, { name: 'table', id: 'test' });
+  t.after(() => screen.destroy());
+  offerTable(view({ seated: true, actor: 1 }));
+  const leave = root.querySelector('.act-leave');
+  leave.click();
+  leave.click();
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['/v1/tables/test/leave-after-hand']);
+  assert.equal(leave.disabled, false);
+  assert.match(toasts.querySelector('.toast-error').textContent, /Unsupported room endpoint/);
+});
+
+test('the seat perimeter and action clock use the real deadline, including after a clock jump', (t) => {
+  globalThis.tableNow = 11_000;
+  setBalance(0, true);
+  const root = new Element('div');
+  const screen = mountTable(root, { name: 'table', id: 'test' });
+  t.after(() => { screen.destroy(); delete globalThis.tableNow; });
+  offerTable(view({ seated: true, actor: 0 }));
+  const { el, scene } = globalThis.fixtureStage;
+  const spot = { x: 60, y: 60, w: 100, h: 60, hero: true };
+  el.append(scene().seat(0, spot));
+  const ring = el.querySelector('.seat-timer');
+  const bar = root.querySelector('.turn-bar');
+  frame();
+  assert.equal(ring.style.get('--left'), '0.5000');
+  assert.equal(bar.style.get('--left'), '0.5000');
+  assert.equal(root.querySelector('.turn-time').textContent, '0:10');
+  globalThis.tableNow = 22_000;
+  frame();
+  assert.equal(ring.style.get('--left'), '0.0000');
+  assert.equal(bar.style.get('--left'), '0.0000');
+  assert.ok(ring.classList.contains('low'));
+  assert.equal(root.querySelector('.turn-time').textContent, '0:00');
 });
 
 test('a variable range after cash-out brings the sizing tray back on narrow screens', (t) => {

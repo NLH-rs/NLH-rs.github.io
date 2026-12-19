@@ -1,5 +1,5 @@
 /* Club stationery. The shell owns scrolling, safe areas and the masthead. */
-:is(.tourney-hero, .cta-card, .tourney-sheet, .ttable,
+:is(.tourney-hero, .cta-card, .tourney-sheet,
     .bal-summary, .bal-list, .welcome, .auth-card, .server-card) {
   background: var(--surface-solid);
   color: var(--text);
@@ -31,13 +31,13 @@
 }
 :is(.cashier-head, .th-title, .identity, .welcome, .benchmark-head) h1:dir(ltr) { letter-spacing: -.035em; }
 :is(.cashier-head, .welcome, .benchmark-head) h1 { text-transform: uppercase; }
-:is(.th-top, .cashier-head, .cta-card, .player-row, .ttable, .bal-row, .tx, .deposit-need, .auth-player, .auth-client) {
+:is(.th-top, .cashier-head, .cta-card, .player-row, .bal-row, .tx, .deposit-need, .auth-player, .auth-client) {
   display: flex;
   align-items: center;
   gap: clamp(8px, 1.5vw, 16px);
   min-width: 0;
 }
-:is(.th-title, .cta-text, .pr-name, .tt-name, .bal-name, .tx-main, .ak-main, .auth-player > span:last-child, .auth-client > div) {
+:is(.th-title, .cta-text, .pr-name, .bal-name, .tx-main, .ak-main, .auth-player > span:last-child, .auth-client > div) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 3px;
@@ -45,12 +45,12 @@
   min-width: 0;
   line-height: 1.2;
 }
-:is(.pr-name, .bal-name, .bal-amount, .tt-name, .ak-main, .auth-player) :is(strong, small), .identity code {
+:is(.pr-name, .bal-name, .bal-amount, .ak-main, .auth-player) :is(strong, small), .identity code {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:is(.pr-name, .tt-name, .bal-name, .bal-amount, .tx-main, .cta-text, .auth-player) small:not(.field-error),
+:is(.pr-name, .bal-name, .bal-amount, .tx-main, .cta-text, .auth-player) small:not(.field-error),
 .th-sub, .accepts-label, .page-foot { color: var(--muted); font-size: 13px; }
 :is(.payouts, .history, .room-links, .fair, .agent-keys, .auth-scope ul, .profile-hands-results .hand-list) {
   list-style: none;
@@ -335,7 +335,7 @@
 .vl-window > :is(.player-row, .bal-row):not([data-last-row]),
 .bal-list > .bal-row:not(:last-child) { border-block-end: 1px solid var(--line); }
 .player-row { gap: var(--tourney-row-gap); padding-inline: var(--tourney-inset); }
-.player-row.me, .ttable.mine { background: var(--sel-bg); box-shadow: inset 0 -3px var(--fill); }
+.player-row.me { background: var(--sel-bg); box-shadow: inset 0 -3px var(--fill); }
 .player-row .tourney-rank { flex: none; }
 .player-row.out .tourney-rank { color: var(--muted); }
 .pr-stack { max-width: 36%; text-align: end; font-weight: 850; font-variant-numeric: tabular-nums; }
@@ -347,10 +347,6 @@
   .blind-meter { height: 5px; }
   .po-share { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }
-.ttables { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
-.ttable { min-height: 78px; padding: 12px; }
-.ttable:hover { border-color: var(--accent-text); }
-.ttable > svg.table-icon { width: 42px; }
 
 /* Cashier: section tabs above a ledger, with a count rail on wide screens. */
 .cashier-head { display: grid; grid-template-columns: minmax(0, 1fr); }

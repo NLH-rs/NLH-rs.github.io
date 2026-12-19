@@ -29,7 +29,7 @@ import { boardMark, buildResult, describePhase, handFull, holeMark, lastPhase, p
 import { isRecentTableEvent, showdownSound, tableSoundCues, tournamentSoundCues, turnClockSound } from '../poker/table-sounds.js';
 import { roomName } from '../ui/brand.js';
 import { button, iconButton, setButton } from '../ui/button.js';
-import { amountControl, busy, confirmButton, emptyState, fail, sk, toast } from '../ui/components.js';
+import { amountControl, busy, emptyState, fail, sk, toast } from '../ui/components.js';
 import { hurry, tableSound, warmTableSounds, yourTurn } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
@@ -120,6 +120,11 @@ function countdown(ms) {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
+function turnTime({ deadline, turnStartedAt }, now) {
+  const left = Math.max(0, deadline - now);
+  const duration = Math.max(1, deadline - (turnStartedAt ?? deadline - 30_000));
+  return { left, fraction: Math.min(1, left / duration), low: left < 8_000 };
+}
 const nameOf = (m, seat) => {
   const s = occupant(m, seat);
   return s ? m.names[s.player] ?? s.name ?? t('common.player') : '';
@@ -207,6 +212,9 @@ export function mountTable(root, route) {
   let chosenSeat = null;
   let preAction = null;
   let dockMode = null; // null | 'topup'
+  let leavePending = false;
+  let leavingButton = null;
+  let leaveConfirm = null;
   let menuOpen = false;
   let panel = null; // { key, el, destroy }: the player or history pane over the felt
   let clockTurn = null;
@@ -237,6 +245,10 @@ export function mountTable(root, route) {
     for (const video of stage.querySelectorAll('video')) if (video.paused && video.srcObject && (voice?.wantsPlayback(video) ?? !document.hidden)) video.play().catch(() => {});
   };
   const actions = h('footer', { class: 'actions', 'aria-label': t('table.actions') });
+  const actInfo = h('div', { class: 'act-info' });
+  const actExit = h('div', { class: 'act-exit' });
+  const actBody = h('div', { class: 'act-body' });
+  actions.append(h('div', { class: 'act-head' }, actInfo, actExit), actBody);
   const menu = h('div', { class: 'tmenu', hidden: true, role: 'menu' });
   const announcer = h('p', { class: 'sr-only', 'aria-live': 'assertive' });
   // Who won what, in whole sentences, as the showdown steps through the pots.
@@ -428,16 +440,12 @@ export function mountTable(root, route) {
             h('hr'),
           ]
         : null,
-      kind === 'cash' && seated
+      kind === 'cash' && seated && !m.seats[m.you]?.leaving
         ? [
             item('topup', t('table.topUpChips'), () => {
               dockMode = 'topup';
               closeMenu();
               paintActions(true);
-            }),
-            item('leave', t('table.leaveTable'), () => {
-              closeMenu();
-              leave();
             }),
             h('hr'),
           ]
@@ -587,11 +595,12 @@ export function mountTable(root, route) {
     const label = hero && prefs.handHints && p?.hole_cards && m.hand && !m.hand.finished ? handLabel(p.hole_cards, m.hand.board) : '';
     const result = shown ? plateResult(shown, fmt) : null;
     const made = shown?.hand ? handFull(shown.hand, p?.best) : '';
-    const timer = acting && deadline ? h('span', { class: 'timer', dataset: { deadline: String(deadline), start: String(m.turnStartedAt ?? deadline - 30000) } }) : null;
+    const timer = acting && deadline !== null ? { deadline, start: m.turnStartedAt ?? '' } : null;
     return playerSeat({
       spot,
       id: s.player,
       name,
+      live: true,
       stack: fmt(stack),
       stackTitle: t('amount.chips', { count: stack }),
       stackUnit: seatStackUnit(prefs.amounts, m.asset, m.config.big_blind),
@@ -761,6 +770,7 @@ export function mountTable(root, route) {
   }
 
   function paintActions(force = false) {
+    paintLeave();
     const state = dockKey(model);
     const key = `${WIDE.matches ? 'wide' : 'narrow'}|${state}`;
     if (!force && actions.dataset.key === key) return;
@@ -790,13 +800,15 @@ export function mountTable(root, route) {
 
   /** Renders the dock: status line, optional inline side (wide screens) and one row. */
   function dock({ status: statusLine, meta = null, row, side = null, tray = null, rowLabel = null, timer = false }) {
+    trayEl?.remove();
     trayEl = null;
     trayDef = null;
-    const body = h('div', { class: `act-body${side ? ' has-side' : ''}` }, side ? h('div', { class: 'act-side' }, side) : null,
+    actBody.classList.toggle('has-side', Boolean(side));
+    render(actBody, side ? h('div', { class: 'act-side' }, side) : null,
       h('div', { class: 'act-row', role: rowLabel ? 'group' : null, 'aria-label': rowLabel }, row));
-    render(actions, h('div', { class: 'act-head' }, h('span', { class: 'act-status' }, statusLine),
+    render(actInfo, h('span', { class: 'act-status' }, statusLine),
       timer ? h('div', { class: 'turn-clock', 'aria-hidden': 'true' }, h('span', { class: 'turn-bar' })) : null,
-      meta ? h('span', { class: 'act-meta' }, meta) : null), body);
+      meta ? h('span', { class: 'act-meta' }, meta) : null);
     actions.classList.remove('tray-open');
     if (tray && trayWanted === tray.id) openTray(tray);
   }
@@ -1091,7 +1103,7 @@ export function mountTable(root, route) {
     dock({
       // The pot is on the felt, the street on the board and the call on its button.
       status: [icon('clock'), h('span', null, h('strong', null, t('table.yourTurn')))],
-      meta: m.deadline ? h('bdi', { class: 'turn-time', role: 'timer', dir: 'ltr' }, countdown(m.deadline - api.serverNow())) : null,
+      meta: m.deadline ? h('bdi', { class: 'turn-time', role: 'timer', 'aria-label': t('table.yourTurn'), dir: 'ltr' }, countdown(m.deadline - api.serverNow())) : null,
       timer: Boolean(m.deadline),
       side,
       row: [fold, passive, raise],
@@ -1108,19 +1120,18 @@ export function mountTable(root, route) {
     const p = playerOf(m, m.you);
     const live = m.hand && !m.hand.finished && s?.in_hand && p && !p.folded && !p.all_in;
     const fmt = (c) => money(c, m.asset, { mode: prefs.amounts, bigBlind: m.config.big_blind });
-    const topUp = (primary) => action({ label: t('table.topUp'), icon: 'chip', variant: primary ? 'primary' : 'ghost', collapse: !primary, class: primary ? 'grow' : '', onclick: () => ((dockMode = 'topup'), paintActions(true)) });
-    if (s?.leaving) {
+    const topUp = (primary) => action({ label: t('table.topUp'), icon: 'chip', variant: primary ? 'primary' : 'ghost', onclick: () => ((dockMode = 'topup'), paintActions(true)) });
+    if (s?.leaving && !live) {
       return dock({ status: status('leave', t('table.leavesAfter')), row: [action({ href: back, label: t('table.lobby'), icon: 'back', variant: 'ghost' })] });
     }
     if (kind === 'cash' && s && s.stack === 0 && !(p && s.in_hand && !p.folded)) {
-      return dock({ status: status('topup', t('table.outOfChips')), row: [leaveButton(), topUp(true)] });
+      return dock({ status: status('topup', t('table.outOfChips')), row: [topUp(true)] });
     }
     if (!live) {
       const note = !m.handLive ? waitingText(m) : m.hand?.finished ? t('table.nextHand') : p?.folded ? t('table.foldedWaiting') : p?.all_in ? t('table.allInLuck') : t('table.dealtNext');
       return dock({
         status: status(p?.all_in && m.handLive ? 'bolt' : 'clock', note),
-        // Leave and Top up share the row evenly, both with their words.
-        row: kind === 'cash' ? [leaveButton(), action({ label: t('table.topUp'), icon: 'chip', variant: 'ghost', onclick: () => ((dockMode = 'topup'), paintActions(true)) })] : [action({ href: back, label: t('table.tournamentLobby'), icon: 'trophy', variant: 'ghost' })],
+        row: kind === 'cash' ? [topUp(false)] : [action({ href: back, label: t('table.tournamentLobby'), icon: 'trophy', variant: 'ghost' })],
       });
     }
     // Pre-actions: decided now, played the moment the turn comes.
@@ -1160,20 +1171,62 @@ export function mountTable(root, route) {
     });
   }
 
-  function leaveButton() {
-    return confirmButton({ label: t('table.leave'), confirmLabel: t('table.tapToLeave'), icon: 'leave', variant: 'ghost', size: 'lg', class: 'act-leave', onConfirm: () => leave() });
+  // Stay mounted across revisions (including the hand boundary) so neither
+  // keyboard focus nor the user's armed confirmation goes away on a deal.
+  function paintLeave() {
+    const seat = !gone && kind === 'cash' && model?.seats[model.you];
+    const state = !seat ? 'out' : seat.leaving ? 'leaving' : 'seated';
+    if (actExit.dataset.state !== state) {
+      clearTimeout(leaveConfirm);
+      leaveConfirm = null;
+      actExit.dataset.state = state;
+      leavingButton = state === 'seated' ? button({
+        icon: 'leave', variant: 'secondary', collapse: false, class: 'act-leave', onclick: confirmLeave,
+      }) : null;
+      render(actExit, leavingButton, state === 'leaving'
+        ? h('span', { class: 'act-leaving', role: 'status', title: t('table.leavesAfter') },
+            h('span', { 'aria-hidden': 'true' }, t('table.tag.leaving')),
+            h('span', { class: 'sr-only' }, t('table.leavesAfter')))
+        : null);
+    }
+    if (leavingButton) {
+      leavingButton.disabled = leavePending;
+      leavingButton.classList.toggle('armed', leaveConfirm !== null);
+      const label = t(leaveConfirm !== null ? 'table.tapToLeave' : model.handLive ? 'table.leaveAfterHand' : 'table.leave');
+      if (leavingButton.textContent !== label) setButton(leavingButton, { label });
+    }
   }
 
+  function confirmLeave() {
+    if (leaveConfirm !== null) {
+      clearTimeout(leaveConfirm);
+      leaveConfirm = null;
+      leave();
+    } else {
+      leaveConfirm = setTimeout(() => {
+        leaveConfirm = null;
+        paintLeave();
+      }, 3000);
+      paintLeave();
+    }
+  }
 
   async function leave() {
+    if (leavePending || gone || model?.you == null || model.seats[model.you]?.leaving) return;
+    leavePending = true;
+    paintLeave();
     try {
-      const view = await api.post(`/v1/tables/${model.id}/leave`);
-      preAction = null;
+      // Use the safe mode even if the last view was idle: a deal can cross
+      // the request on the wire. The server still cashes out at once if idle.
+      const view = await api.post(`/v1/tables/${model.id}/leave-after-hand`);
       feed.offer(view);
       if (view.table.you !== null) refreshAccount();
       toast(view.table.you === null ? t('table.left') : t('table.leavesAfterShort'), { kind: 'success' });
     } catch (error) {
       fail(error);
+    } finally {
+      leavePending = false;
+      paintLeave();
     }
   }
 
@@ -1215,23 +1268,22 @@ export function mountTable(root, route) {
 
   function tick() {
     const now = api.serverNow();
-    for (const el of stage.querySelectorAll('.timer')) {
-      const deadline = Number(el.dataset.deadline);
-      const start = Number(el.dataset.start);
-      const left = Math.max(0, deadline - now);
-      const frac = Math.max(0, Math.min(1, left / Math.max(1, deadline - start)));
-      vars(el, { left: frac.toFixed(4) });
-      el.classList.toggle('low', left < 8000);
+    for (const el of stage.querySelectorAll('.seat-timer')) {
+      const { left, fraction, low } = turnTime({
+        deadline: Number(el.dataset.deadline),
+        turnStartedAt: el.dataset.start === '' ? null : Number(el.dataset.start),
+      }, now);
+      vars(el, { left: fraction.toFixed(4) });
+      el.classList.toggle('low', low);
       const clock = el.closest('.seat')?.querySelector('.seat-clock');
       const time = clock && countdown(left);
       if (clock && clock.textContent !== time) clock.textContent = time;
     }
     const bar2 = actions.querySelector('.turn-bar');
     if (bar2 && model?.deadline) {
-      const left = Math.max(0, model.deadline - now);
-      const total = Math.max(1, model.deadline - (model.turnStartedAt ?? model.deadline - 30000));
-      vars(bar2, { left: Math.min(1, left / total).toFixed(4) });
-      bar2.classList.toggle('low', left < 8000);
+      const { left, fraction, low } = turnTime(model, now);
+      vars(bar2, { left: fraction.toFixed(4) });
+      bar2.classList.toggle('low', low);
       const timer = actions.querySelector('.turn-time');
       const time = countdown(left);
       if (timer.textContent !== time) timer.textContent = time;
@@ -1277,7 +1329,7 @@ export function mountTable(root, route) {
     noteRoster(model);
     syncShowdown(prev);
     if (chosenSeat !== null && model.seats[chosenSeat]) chosenSeat = null;
-    if (model.you === null && dockMode) dockMode = null;
+    if (model.you === null || model.seats[model.you]?.leaving) dockMode = null;
     if (voice?.active && !voiceAllowed(model)) voice.leave();
     if (voiceCarry?.tournament === tournamentId && voiceAllowed(model)) {
       const { mic, cam } = voiceCarry;
@@ -1418,6 +1470,7 @@ export function mountTable(root, route) {
 
   return {
     destroy() {
+      clearTimeout(leaveConfirm);
       for (const release of releases) release();
       showdown?.stop();
       for (const entry of others.values()) entry.release();

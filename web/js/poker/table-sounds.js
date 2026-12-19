@@ -8,6 +8,7 @@ const ACTION_CUE = new Map([
   ['small_blind', 'blind'], ['big_blind', 'blind'], ['ante', 'blind'],
   ['fold', 'fold'], ['check', 'check'], ['call', 'call'], ['bet', 'bet'], ['raise', 'raise'], ['all_in', 'all-in'],
 ]);
+export const actionSoundCue = (kind) => ACTION_CUE.get(kind);
 // The fallback poll runs every 2.5–3 s. Include a live poll's actions, but
 // don't play a long stale history after a reconnect or a background tab.
 export const isRecentTableEvent = (at, now) => !at || now - at <= 5000;
@@ -61,7 +62,7 @@ export function tableSoundCues(before, next, now) {
   });
   for (const [i, action] of actions.entries()) {
     const street = STREET_CARDS.get(action.street) ?? cards;
-    let cue = ACTION_CUE.get(action.kind);
+    let cue = actionSoundCue(action.kind);
     if (action.street === 'preflop' && (cue === 'raise' || cue === 'all-in') && action.to > price) {
       const increment = action.to - price;
       if (increment >= fullRaise) {

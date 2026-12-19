@@ -28,6 +28,8 @@ globalThis.document = Object.assign(new EventTarget(), {
 });
 
 const { mountLobby } = await import('../js/screens/lobby.js');
+const { spectatorBrowser } = await import('../js/screens/spectators.js');
+const { setToken } = await import('../js/core/api.js');
 const { parse } = await import('../js/core/router.js');
 const { setPlayMoney } = await import('../js/core/mode.js');
 const { lobbyFeed, loadAssets } = await import('../js/core/store.js');
@@ -88,4 +90,112 @@ test('a virtual row is marked last only at the end of the underlying list', () =
   assert.equal(list.window.querySelector('[data-last-row]').textContent, '29');
   list.setItems(['Only']);
   assert.equal(list.window.querySelector('[data-last-row]').textContent, 'Only');
+});
+
+test('tournament lobby starts on Registering and keeps an explicitly selected filter', async (t) => {
+  const item = (id, phase) => ({ id, phase, asset: 'play', name: phase, entrants: 2, alive: 2, max_entrants: 10,
+    min_entrants: 2, entry_fee: 100, prize_pool: 200 });
+  const tournaments = ['registering', 'running', 'finished'].map((phase, i) =>
+    item(`00000000-0000-4000-8000-00000000000${i}`, phase));
+  t.mock.method(globalThis, 'fetch', async url => Response.json(new URL(url).pathname === '/v1/tournaments' ? tournaments : []));
+  location.pathname = '/tournaments';
+  setPlayMoney(true);
+  const root = new Element('div');
+  const mount = () => mountLobby(root, parse());
+  let mounted = mount();
+  t.after(() => {
+    mounted.destroy();
+    setPlayMoney(false);
+    location.pathname = '/';
+  });
+  lobbyFeed().offer({ games: [], tournaments });
+  const tickets = () => root.querySelectorAll('.ticket').map(node => node.getAttribute('href'));
+  assert.deepEqual(tickets(), [`/tournament/${tournaments[0].id}`]);
+  assert.ok(root.querySelectorAll('[name="catalog-format"]')[1].checked);
+  assert.equal(root.querySelector('.poster-watch').textContent, 'Watch tournament tables');
+  root.querySelectorAll('[name="catalog-format"]')[2].dispatchEvent(new Event('change'));
+  assert.deepEqual(tickets(), [`/tournament/${tournaments[1].id}`]);
+  mounted.destroy();
+  mounted = mount();
+  await new Promise(setImmediate);
+  assert.ok(root.querySelectorAll('[name="catalog-format"]')[2].checked);
+  assert.deepEqual(tickets(), [`/tournament/${tournaments[1].id}`]);
+});
+
+test('spectator discovery sends anonymous scoped queries and follows the server cursor', async (t) => {
+  const table = (id, name) => ({ id, name, asset: 'play', occupied: 2, seats: 6, small_blind: 1, big_blind: 2,
+    hand_live: true });
+  const first = '00000000-0000-4000-8000-000000000001';
+  const second = '00000000-0000-4000-8000-000000000002';
+  const requests = [];
+  setToken('player-key');
+  t.after(() => setToken(null));
+  t.mock.method(globalThis, 'fetch', async (url, { headers }) => {
+    requests.push([new URL(url), headers]);
+    if (new URL(url).searchParams.has('after')) return Response.json({ items: [table(second, 'Second')], next: null });
+    return Response.json({ items: [table(first, 'First')], next: first });
+  });
+  const browser = spectatorBrowser('cash', { scope: 'play-1-2' });
+  t.after(() => browser.destroy());
+  await new Promise(setImmediate);
+  const links = () => browser.el.querySelectorAll('.spectator-row').map(link => link.getAttribute('href'));
+  assert.deepEqual(links(), [`/table/${first}`]);
+  const more = browser.el.querySelectorAll('button').at(-1);
+  assert.equal(more.hidden, false);
+  more.click();
+  await new Promise(setImmediate);
+  assert.deepEqual(links(), [`/table/${first}`, `/table/${second}`]);
+  assert.equal(more.hidden, true);
+  assert.equal(requests.length, 2);
+  for (const [url, headers] of requests) {
+    assert.equal(url.pathname, '/v1/tables/discover');
+    assert.equal(url.searchParams.get('scope'), 'play-1-2');
+    assert.equal(url.searchParams.get('money'), null);
+    assert.equal(headers.authorization, undefined);
+  }
+  assert.equal(requests[1][0].searchParams.get('after'), first);
+});
+
+test('tournament discovery replaces stale results when a search changes', { timeout: 2000 }, async (t) => {
+  const tournament = '00000000-0000-4000-8000-000000000003';
+  let initial, initialSignal, searched;
+  const started = new Promise(resolve => { searched = resolve; });
+  const page = (id, name) => Response.json({
+    items: [{ tournament, id, name, asset: 'play', players: 4, hand_number: 8, hand_live: true }], next: null,
+  });
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
+    const { pathname, searchParams } = new URL(url);
+    assert.equal(pathname, '/v1/tournaments/discover');
+    assert.equal(searchParams.get('money'), 'play');
+    if (!searchParams.has('q')) {
+      initialSignal = signal;
+      return new Promise(resolve => { initial = resolve; });
+    }
+    assert.equal(searchParams.get('q'), 'friday cup');
+    assert.equal(searchParams.has('after'), false);
+    searched();
+    return Promise.resolve(page(3, 'Friday Cup'));
+  });
+  const browser = spectatorBrowser('tournaments', { money: 'play' });
+  t.after(() => browser.destroy());
+  const search = browser.el.querySelector('input');
+  search.value = 'Friday Cup';
+  search.dispatchEvent(new Event('input'));
+  assert.equal(initialSignal.aborted, true);
+  await started;
+  initial(page(1, 'Stale'));
+  await new Promise(setImmediate);
+  const [link, ...rest] = browser.el.querySelectorAll('.spectator-row');
+  assert.equal(rest.length, 0);
+  assert.equal(link.getAttribute('href'), `/tournament/${tournament}/table/3`);
+  assert.match(link.textContent, /Friday Cup · Table 4/);
+});
+
+test('an older server shows an explicit discovery error instead of an empty list', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'invalid_path' }, { status: 400 }));
+  const browser = spectatorBrowser('cash');
+  t.after(() => browser.destroy());
+  await new Promise(setImmediate);
+  assert.equal(browser.el.querySelector('[role="status"]').textContent, 'This server does not support table discovery.');
+  assert.equal(browser.el.querySelector('.empty'), undefined);
 });

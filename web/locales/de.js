@@ -552,6 +552,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} freie Plätze · {tables}',
   'lobby.fact.allFull': '{tables}, alle voll: Ein neuer Tisch öffnet sich für dich',
   'lobby.watch': 'An einem Tisch zusehen',
+  'lobby.watchCash': 'Watch cash tables', // TODO
+  'lobby.watchTournaments': 'Watch tournament tables', // TODO
+  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
+  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
+  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
+  'lobby.handLive': 'Hand in play', // TODO
+  'lobby.betweenHands': 'Waiting for a hand', // TODO
+  'lobby.noWatchTables': 'No tables to watch', // TODO
+  'lobby.moreTables': 'Show more tables', // TODO
+  'lobby.refreshTables': 'Refresh tables', // TODO
+  'lobby.watchFailed': 'Could not load tables.', // TODO
+  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
   'lobby.joinTitle': 'Zum Spielen anmelden',
   'lobby.joinInfo': 'Wähle einen Spielernamen, um Platz zu nehmen. Keine E-Mail, kein Passwort: Dein Gerät speichert einen privaten Schlüssel.',
   'lobby.loadingBalance': 'Dein Guthaben wird geladen',
@@ -900,6 +912,7 @@ export default {
   'table.actInAdvance': 'Aktion vorab wählen',
   'table.tapToLeave': 'Zum Verlassen erneut tippen',
   'table.leave': 'Verlassen',
+  'table.leaveAfterHand': 'Leave after hand', // TODO
   'table.left': 'Du hast den Tisch verlassen. Deine Chips wurden deinem Guthaben wieder gutgeschrieben.',
   'table.leavesAfterShort': 'Du gehst nach dieser Hand.',
   'table.yourTurnSentence': 'Du bist am Zug.',

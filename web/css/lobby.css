@@ -24,6 +24,22 @@
 .totals .metric:first-child { padding-inline-start: 0; border: 0; }
 .totals b { font: 900 19px/1.25 var(--headline); order: -1; }
 .totals small { font-size: 13px; font-weight: 650; }
+.poster-watch { margin-block-start: 12px; white-space: normal; text-align: start; }
+.spectator-browser, .spectator-results { display: grid; gap: 8px; min-width: 0; }
+.spectator-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.spectator-results { padding: 0; margin: 0; list-style: none; }
+.spectator-results:empty, .spectator-message:empty { display: none; }
+.spectator-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 4px 10px; padding: 8px 10px; border: var(--border-surface); border-radius: var(--r-surface);
+  background: var(--surface);
+}
+.spectator-row:hover { background: var(--surface-2); }
+.spectator-row > svg:last-child { grid-column: 3; grid-row: 1 / span 2; color: var(--accent-text); }
+.spectator-copy { overflow-wrap: anywhere; }
+.spectator-copy small, .spectator-state, .spectator-status { color: var(--muted); font-size: 13px; }
+.spectator-copy small { display: block; }
+.spectator-state { grid-column: 2; }
 /* Skeleton bars sit on the text's own line box, so a loading row is as tall as a loaded one. */
 .totals .sk { display: inline-block; vertical-align: middle; }
 .totals .sk-num { width: 28px; height: 17px; }

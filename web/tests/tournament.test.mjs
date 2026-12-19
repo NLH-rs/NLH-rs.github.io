@@ -12,7 +12,8 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   const changed = { handlers: new Set(), on(handler) { this.handlers.add(handler); return () => this.handlers.delete(handler); }, emit(value) { for (const handler of this.handlers) handler(value); } };
   export const tournamentFeed = () => feed, assetById = (id) => globalThis.testAssets?.[id] ?? null, refreshAccount = () => {};
   export const account = { changed: Object.assign({}, changed, { handlers: new Set() }), value: null, balance: (id) => globalThis.testBalances?.[id] ?? 0 }, sessionChanged = changed, session = {};
-  export const get = async () => globalThis.testDeposit;
+  export const get = async (path, options) => path.startsWith('/v1/tournaments/discover?')
+    ? globalThis.testDiscovery?.(path, options) ?? { items: [], next: null } : globalThis.testDeposit;
   export const serverNow = () => 0, setMeta = () => {}, go = () => {};
   export const registerViewParam = () => {}, routeChanged = changed, syncView = () => {}, viewParam = () => null;
   export const href = (...parts) => '/' + parts.join('/');
@@ -41,6 +42,8 @@ class Element extends EventTarget {
   dataset = {};
   style = { setProperty() {} };
   classList = {
+    add: name => this.classList.toggle(name, true),
+    remove: name => this.classList.toggle(name, false),
     toggle: (name, on) => {
       const names = new Set(this.getAttribute('class')?.split(' '));
       if (on) names.add(name);
@@ -172,6 +175,32 @@ test('players preserve their list through tab switches, unchanged pushes, and re
   feed.deliver(state());
   assert.equal(root.querySelector('.players-list'), list);
   assert.equal(players.getAttribute('aria-selected'), 'true');
+});
+
+test('the tournament Tables tab finds a seated player from the scoped discovery API', { timeout: 2000 }, async context => {
+  const root = mount(context);
+  let searched;
+  const started = new Promise(resolve => { searched = resolve; });
+  const requests = [];
+  globalThis.testDiscovery = (path, options) => {
+    const params = new URL(path, 'https://room.example').searchParams;
+    requests.push([params.get('scope'), params.get('q'), options.auth]);
+    if (!params.has('q')) return { items: [], next: null };
+    searched();
+    return { items: [{ tournament: 'cup', id: 5, name: 'Club cup', players: 3, hand_number: 1, matched_players: ['Ada'] }], next: null };
+  };
+  context.after(() => { delete globalThis.testDiscovery; });
+  feed.deliver(state({ phase: 'running', prize_pool: 303 }));
+  root.querySelector('#tourney-tab-tables').click();
+  const search = root.querySelector('#tourney-panel-tables').querySelector('input');
+  search.value = 'Ada';
+  search.dispatchEvent(new Event('input'));
+  await started;
+  await new Promise(setImmediate);
+  const link = root.querySelector('.spectator-row');
+  assert.equal(link.getAttribute('href'), '/tournament/cup/table/5');
+  assert.match(link.textContent, /Ada/);
+  assert.deepEqual(requests, [['cup', null, false], ['cup', 'ada', false]]);
 });
 
 test('the payout ledger uses settled ties and the cancellation message, not projected shares', context => {

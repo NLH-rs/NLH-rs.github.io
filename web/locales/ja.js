@@ -539,6 +539,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{tables}に空席{count}席',
   'lobby.fact.allFull': '{tables}すべて満席：新しいテーブルが開きます',
   'lobby.watch': 'テーブルを観戦',
+  'lobby.watchCash': 'Watch cash tables', // TODO
+  'lobby.watchTournaments': 'Watch tournament tables', // TODO
+  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
+  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
+  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
+  'lobby.handLive': 'Hand in play', // TODO
+  'lobby.betweenHands': 'Waiting for a hand', // TODO
+  'lobby.noWatchTables': 'No tables to watch', // TODO
+  'lobby.moreTables': 'Show more tables', // TODO
+  'lobby.refreshTables': 'Refresh tables', // TODO
+  'lobby.watchFailed': 'Could not load tables.', // TODO
+  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
   'lobby.joinTitle': '登録・ログインしてプレイ',
   'lobby.joinInfo': 'テーブルで使う名前を決めて着席しましょう。メールアドレスもパスワードも不要です。秘密鍵は端末に保存されます。',
   'lobby.loadingBalance': '残高を読み込み中',
@@ -885,6 +897,7 @@ export default {
   'table.actInAdvance': 'アクションを事前に選択',
   'table.tapToLeave': 'もう一度タップして退席',
   'table.leave': '退席',
+  'table.leaveAfterHand': 'Leave after hand', // TODO
   'table.left': '退席しました。チップは残高に戻りました。',
   'table.leavesAfterShort': 'このハンドが終わると退席します。',
   'table.yourTurnSentence': 'あなたの番です。',

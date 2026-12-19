@@ -552,6 +552,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} bakanteng seats sa {tables}',
   'lobby.fact.allFull': '{tables}, puno lahat: may bagong magbubukas para sa iyo',
   'lobby.watch': 'Manood ng table',
+  'lobby.watchCash': 'Watch cash tables', // TODO
+  'lobby.watchTournaments': 'Watch tournament tables', // TODO
+  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
+  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
+  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
+  'lobby.handLive': 'Hand in play', // TODO
+  'lobby.betweenHands': 'Waiting for a hand', // TODO
+  'lobby.noWatchTables': 'No tables to watch', // TODO
+  'lobby.moreTables': 'Show more tables', // TODO
+  'lobby.refreshTables': 'Refresh tables', // TODO
+  'lobby.watchFailed': 'Could not load tables.', // TODO
+  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
   'lobby.joinTitle': 'Mag-join para maglaro',
   'lobby.joinInfo': 'Pumili ng table name para umupo. Walang email, walang password: may private key ang device mo.',
   'lobby.loadingBalance': 'Naglo-load ng balance mo',
@@ -900,6 +912,7 @@ export default {
   'table.actInAdvance': 'Mag-act nang maaga',
   'table.tapToLeave': 'Pindutin ulit para umalis',
   'table.leave': 'Leave',
+  'table.leaveAfterHand': 'Leave after hand', // TODO
   'table.left': 'Umalis ka sa table. Bumalik sa balance mo ang chips mo.',
   'table.leavesAfterShort': 'Aalis ka pagkatapos ng hand na ito.',
   'table.yourTurnSentence': 'Your turn.',

@@ -1,19 +1,20 @@
 // Turns a recorded hand (GET /v1/hands/{id}) into frames a replay can step
-// through: the deal, every blind and action, each street's cards, and the
-// result. Pure data in, pure data out: no DOM, no money formatting (the screen
-// words the frames), so it can be tested on its own.
+// through: the deal, every blind and action, the all-in reveal, each street's
+// cards, and the result. Pure data in, pure data out.
 
 const STREETS = ['preflop', 'flop', 'turn', 'river'];
 
 /**
  * A frame is the whole table after one event:
- *   kind      'deal' | 'action' | 'street' | 'result'
+ *   kind      'deal' | 'action' | 'runout' | 'street' | 'result'
  *   street    the street in play
  *   action    the recorded action (kind 'action')
  *   board     community cards shown so far
  *   pot       chips in the pot (the bets in front of seats included)
  *   seats     by seat index: { stack, bet, folded, allIn, last }
  *   actor     seat that just acted, or null
+ *   runout    the remaining board runs automatically; tabled cards are visible
+ *   beforeRunout  keep opponents' tabled hands hidden until the runout reveal
  *   result    (kind 'result') { payouts: {seat: chips}, returns: {seat: chips}, showdown }
  */
 export function buildReplay(hand) {
@@ -23,11 +24,12 @@ export function buildReplay(hand) {
   let board = [];
   let pot = 0;
   let street = 'preflop';
+  let runout = false;
 
   const snapshot = (kind, extra = {}) => {
     const seats = {};
     for (const [seat, st] of state) seats[seat] = { ...st };
-    frames.push({ index: frames.length, kind, street, board: [...board], pot, seats, actor: null, ...extra });
+    frames.push({ index: frames.length, kind, street, board: [...board], pot, seats, actor: null, runout, ...extra });
   };
 
   snapshot('deal');
@@ -55,9 +57,22 @@ export function buildReplay(hand) {
     st.bet = action.to;
     st.last = action.type;
     if (action.type === 'fold') st.folded = true;
-    if (st.stack === 0 && action.type !== 'fold') st.allIn = true;
+    if ((st.stack === 0 || action.type === 'all_in') && !st.folded) st.allIn = true;
     pot = action.pot;
     snapshot('action', { action, actor: action.seat });
+  }
+
+  // An all-in doesn't itself close betting: opponents may still have a call
+  // or fold to make, or enough chips to play a side pot on a later street.
+  // Only the end of the action log can start an automatic board runout.
+  const showdown = dealt.some((s) => s.shown);
+  const live = [...state.values()].filter((s) => !s.folded);
+  const nextStreet = STREETS[STREETS.indexOf(street) + 1];
+  if (hand.actions.length && showdown && hand.streets?.[nextStreet]?.length &&
+      live.length > 1 && live.filter((s) => !s.allIn).length < 2) {
+    for (const frame of frames) frame.beforeRunout = true;
+    runout = true;
+    snapshot('runout');
   }
   for (const s of ['flop', 'turn', 'river']) if (hand.streets?.[s]) advanceTo(s);
 
@@ -78,7 +93,6 @@ export function buildReplay(hand) {
     st.bet = 0;
     st.stack += (payouts[seat] ?? 0) + (returns[seat] ?? 0);
   }
-  const showdown = hand.seats.some((s) => s.shown);
   if (showdown) street = 'showdown';
   pot = 0;
   snapshot('result', { result: { payouts, returns, showdown } });
@@ -89,18 +103,26 @@ export function buildReplay(hand) {
  * The hole cards to draw for `seat` in `frame`: two cards, two backs (null),
  * or null for nothing. The server returns cards only when the viewer may see
  * them (their own, those tabled at showdown, everyone's once `reveal` is
- * 'all'). The replay keeps tabled cards for the showdown frame, as they were
- * at the table, and shows everything else from the deal.
+ * 'all'). Tabled cards turn over once betting ends before an automatic runout,
+ * or at the result when the last action was on the river.
  */
 export function holeCards(hand, seat, frame, me) {
   const st = frame.seats[seat.seat];
   const own = me !== null && seat.player === me;
   let cards = [null, null];
   if (seat.cards) {
-    if (own || hand.reveal === 'all' || (seat.shown && frame.kind === 'result')) cards = seat.cards;
+    const publicCards = hand.reveal === 'all' && !(seat.shown && frame.beforeRunout);
+    if (own || publicCards || (!st.folded && seat.shown && (frame.runout || frame.kind === 'result'))) cards = seat.cards;
   }
   // A folded hand is mucked: only the viewer's own, or a fully revealed one, stays on view.
   if (st.folded && cards[0] === null) return null;
   if (st.folded && !own && hand.reveal !== 'all') return null;
   return cards;
+}
+
+/** How many hands turn face up between these two frames, for this viewer. */
+export function replayFlips(hand, before, frame, viewer) {
+  return hand.seats.filter((seat) =>
+    holeCards(hand, seat, before, viewer)?.[0] == null &&
+    holeCards(hand, seat, frame, viewer)?.[0] != null).length;
 }

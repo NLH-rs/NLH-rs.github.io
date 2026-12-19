@@ -80,3 +80,22 @@ test('cameras replace only the reserved art surface and remain independent contr
   assert.equal(hero.querySelector('.seat-video'), undefined);
   assert.ok(hero.querySelector('.seat-cam').contains(video));
 });
+
+test('live seats expose a complete identity on the focusable plate and an inert timer perimeter', () => {
+  const seat = playerSeat({
+    ...options, live: true, acting: true, agent: true, cards: [null, null],
+    timer: { deadline: 21_000, start: 1_000 }, clock: '0:10',
+  });
+  assert.ok(seat.classList.contains('seat-live'));
+  const plate = seat.querySelector('.seat-plate');
+  assert.match(plate.getAttribute('aria-label'), /Long display name/);
+  assert.match(plate.getAttribute('aria-description'), /1965 chips.*AI agent/);
+  const timer = seat.querySelector('.seat-timer');
+  assert.equal(timer.getAttribute('aria-hidden'), 'true');
+  assert.equal(timer.getAttribute('focusable'), 'false');
+  assert.equal(timer.querySelector('.seat-timer-progress').getAttribute('pathLength'), '1');
+  assert.equal(timer.dataset.deadline, 21_000);
+  assert.equal(seat.querySelector('.seat-clock').getAttribute('role'), 'timer');
+  assert.match(seat.querySelector('.seat-clock').getAttribute('aria-label'), /Long display name/);
+  assert.equal(seat.querySelectorAll('.hole').length, 2);
+});

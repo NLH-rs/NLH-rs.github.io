@@ -15,6 +15,7 @@ import { chips, emptyState, phasePill, searchField, sk, tokenMark, totalsSkeleto
 import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { gameDetail, gameDetailSkeleton, mineStrip } from './seat-flow.js';
+import { openSpectators, watchLabel } from './spectators.js';
 
 const sections = {
   cash: ['lobby.format.any', 'lobby.format.hu', 'lobby.format.short', 'lobby.format.full'],
@@ -22,7 +23,7 @@ const sections = {
 };
 const choices = {
   cash: { query: '', type: 0, sort: 'players' },
-  tournaments: { query: '', type: 0, sort: 'players' },
+  tournaments: { query: '', type: 1, sort: 'players' },
 };
 let compact = false;
 
@@ -211,13 +212,18 @@ export function mountLobby(root, route) {
   const section = route.section;
   const cash = section === 'cash';
   const filter = choices[section];
-  let selected = route.game, data, network = 'all';
+  let selected = route.game, data, network = 'all', spectators;
   const mine = h('div', { class: 'mine-slot' });
   const stats = h('div', { class: 'totals' });
   const modeTag = h('span', { class: 'mode-tag', hidden: true });
+  const watch = button({ label: watchLabel(section), icon: 'eye', collapse: false, class: 'poster-watch',
+    'aria-haspopup': 'dialog', onclick: () => {
+      spectators ??= openSpectators(section, { money: playMoney() ? 'play' : 'real',
+        opener: watch, onClose: () => { spectators = null; } });
+    } });
   const poster = h('header', { class: `poster poster-${section}` },
     h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag),
-      h('h1', null, t(cash ? 'title.cashGames' : 'title.tournaments')), stats));
+      h('h1', null, t(cash ? 'title.cashGames' : 'title.tournaments')), stats, watch));
   const grid = h('div', { class: 'tickets' });
   const reconcile = ticketList(grid, item => ticket(item, cash));
   const tools = h('div', { class: 'catalog-tools' });
@@ -379,6 +385,7 @@ export function mountLobby(root, route) {
       // The shell resets #screen on navigation. Opening or closing a seat
       // sheet should leave the underlying catalog at the selected ticket.
       if (next.game !== selected) {
+        spectators?.close();
         const screen = root.closest('#screen');
         const top = screen.scrollTop;
         queueMicrotask(() => { if (root.isConnected) screen.scrollTop = top; });
@@ -387,6 +394,6 @@ export function mountLobby(root, route) {
       sheet.update(selected, data?.games);
       return true;
     },
-    destroy() { clearInterval(refresh); offFeed(); offAccount(); offAssets(); offMode(); sheet.destroy(); },
+    destroy() { clearInterval(refresh); offFeed(); offAccount(); offAssets(); offMode(); spectators?.close(); sheet.destroy(); },
   };
 }

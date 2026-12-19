@@ -14,6 +14,7 @@ import { inviteButton } from '../ui/invite.js';
 import { depositPanel, depositPanelSkeleton } from '../ui/deposit-panel.js';
 import { joinPanel, joinSkeleton } from '../ui/join.js';
 import { infoTip, tip } from '../ui/tooltip.js';
+import { openSpectators } from './spectators.js';
 
 const formatLabel = (seats) => (seats === 2 ? t('lobby.headsUp') : t('lobby.seatsMax', { seats }));
 
@@ -130,11 +131,15 @@ export function gameDetail(g) {
     actions: inviteButton(href('cash', g.id)),
   };
 
-  // Anyone may watch, signed in or not.
+  let spectators;
+  // Anyone may pick a table from this exact game, signed in or not.
   function watchButton({ block = false } = {}) {
     // Beside a main action it is just its icon (the pane is narrow); alone it has its words.
     const watch = button({ label: t('lobby.watch'), icon: 'eye', size: 'lg', block, iconOnly: !block, class: 'detail-watch' });
-    watch.addEventListener('click', () => go(href('table', g.watch_table)));
+    watch.setAttribute('aria-haspopup', 'dialog');
+    watch.addEventListener('click', () => {
+      spectators ??= openSpectators('cash', { scope: g.id, opener: watch, onClose: () => { spectators = null; } });
+    });
     return watch;
   }
 
@@ -151,7 +156,7 @@ export function gameDetail(g) {
     if (!account.value) {
       control = null;
       setBody('loading', () => gameBodySkeleton());
-      render(action, sk('btn', 'lg detail-sk-main'), sk('btn', 'lg detail-sk-side'));
+      render(action, sk('btn', 'lg detail-sk-main'), watchButton());
       return;
     }
     // One seat per game: a player already at one of its tables is sent there.
@@ -222,6 +227,7 @@ export function gameDetail(g) {
       if (limitsChanged) paintAction();
     },
     destroy() {
+      spectators?.close();
       deposit?.destroy();
       offAccount();
       offSession();

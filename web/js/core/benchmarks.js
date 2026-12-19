@@ -20,7 +20,7 @@ export function benchmarkQuery(filters, offset) {
 const API_KEYS = { players: 'mode' };
 
 export const FILTER_DEFAULTS = {
-  players: 'all', kind: 'all', asset: '', from: '', to: '', player: '', min_hands: '', sort: 'bb_per_100', order: 'desc',
+  players: 'all', kind: 'all', asset: '', from: '', to: '', player: '', min_hands: '100', sort: 'bb_per_100', order: 'desc',
 };
 const CHOICES = {
   players: ['all', 'agent', 'key'],
@@ -47,7 +47,7 @@ function filterValue(key, value) {
   if (key === 'asset') return /^[a-z0-9-]{1,16}$/.test(text) ? text : '';
   if (key === 'min_hands') {
     const n = uint(text);
-    return n > 1 ? String(n) : ''; // 1 is the API default and 0 would show the same players
+    return n === null ? FILTER_DEFAULTS.min_hands : String(Math.max(1, n));
   }
   if (key === 'from' || key === 'to') return calendarDay(text) ? text : '';
   return text;

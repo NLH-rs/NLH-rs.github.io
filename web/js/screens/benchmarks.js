@@ -1,5 +1,5 @@
 import { fetchBenchmarks } from '../core/api.js';
-import { benchmarkPath, benchmarkQuery, PAGE_SIZE, readFilters, readOffset, searchPending } from '../core/benchmarks.js';
+import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../core/benchmarks.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber } from '../core/format.js';
 import { t } from '../core/i18n.js';
@@ -197,7 +197,7 @@ export function mountBenchmarks(host, { params }) {
     h('div', { class: 'catalog-tools rank-dates' },
       field('from', t('benchmark.from'), { type: 'date', min: '1970-01-01' }),
       field('to', t('benchmark.to'), { type: 'date', min: '1970-01-01' }),
-      field('min_hands', t('benchmark.min'), { type: 'number', min: 1, max: 0xffffffff, inputmode: 'numeric', placeholder: '1' }),
+      field('min_hands', t('benchmark.min'), { type: 'number', min: 1, max: 0xffffffff, inputmode: 'numeric', placeholder: FILTER_DEFAULTS.min_hands }),
       button({ label: t('benchmark.reset'), icon: 'refresh', iconOnly: true, variant: 'ghost', class: 'view-switch', onclick: () => open('/benchmarks') })));
   function typed() {
     const data = new FormData(form);
