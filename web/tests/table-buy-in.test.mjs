@@ -48,6 +48,7 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   export const tournamentFeed = () => {}, tournamentTableFeed = () => {};
   export const post = (...args) => globalThis.tablePost(...args);
   export const get = async () => ({ notes: [] });
+  export const serverNow = () => Date.now();
   export const setMeta = () => {}, openDeposit = () => {};
   export const createStage = () => ({ el: document.createElement('div'), paint() {}, destroy() {} });
   export const betChips = () => {}, chipStack = () => {}, dealerButton = () => {};
@@ -65,9 +66,11 @@ const { mountTable } = await import('../js/screens/table.js');
 const { account } = await import(stubs);
 hooks.deregister();
 
+let revision = 0;
 function view({ seated = false, min = 100, max = 400 } = {}) {
   return {
     id: 'test', name: 'Play table', asset: 'play', game: 'game', names: { player: 'Player' },
+    revision: ++revision,
     buy_in: seated ? null : { min, max },
     table: {
       config: { seats: 2, small_blind: 1, big_blind: 2, min_buy_in: 100, max_buy_in: 400 },

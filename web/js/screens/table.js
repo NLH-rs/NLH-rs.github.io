@@ -25,10 +25,11 @@ import { card, cardSlot } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { handLabel } from '../poker/handrank.js';
 import { boardMark, buildResult, describePhase, handFull, holeMark, lastPhase, plateResult, runSequence, schedule, stateAt } from '../poker/showdown.js';
+import { isRecentTableEvent, showdownSound, tableSoundCues } from '../poker/table-sounds.js';
 import { roomName } from '../ui/brand.js';
 import { button, iconButton, setButton } from '../ui/button.js';
 import { amountControl, busy, confirmButton, emptyState, fail, sk, toast } from '../ui/components.js';
-import { hurry, yourTurn } from '../ui/feedback.js';
+import { hurry, tableSound, yourTurn } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
 import { openDeposit } from './cashier.js';
@@ -611,11 +612,15 @@ export function mountTable(root, route) {
     resultNote.textContent = '';
     if (!key || !model.result?.steps.length) return;
     const watched = before?.hand && !before.hand.finished && before.handNumber === model.handNumber;
-    const elapsed = watched || !model.handEndedAt ? 0 : Math.min(60000, Math.max(0, api.serverNow() - model.handEndedAt));
+    const now = api.serverNow();
+    const elapsed = watched || !model.handEndedAt ? 0 : Math.min(60000, Math.max(0, now - model.handEndedAt));
+    const audible = watched && !document.hidden && isRecentTableEvent(model.handEndedAt, now);
     const run = { key, phase: 0, ready: false, stop: () => {} };
     showdown = run;
     run.stop = runSequence(schedule(model.result), elapsed, (phase) => {
       run.phase = phase;
+      const cue = audible && !document.hidden && showdownSound(model.result, phase);
+      if (cue) tableSound(cue);
       if (!run.ready) return;
       paintStage();
       announceShowdown(phase);
@@ -1192,6 +1197,7 @@ export function mountTable(root, route) {
     }
     gone = false;
     const next = normalize(kind, view, tournament);
+    if (!document.hidden) for (const cue of tableSoundCues(model, next, api.serverNow())) tableSound(cue);
     lastActions = inferActions(model, next, lastActions);
     prev = model;
     model = next;

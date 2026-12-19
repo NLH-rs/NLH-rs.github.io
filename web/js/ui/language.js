@@ -9,6 +9,22 @@ import { h } from '../core/dom.js';
 import { LOCALES, locale, setLocale, t } from '../core/i18n.js';
 import { toast } from './components.js';
 
+// Representative countries for the artwork, not part of the locale's identity.
+// Use the locale's region when specified, otherwise a country associated with the language.
+const flagCountry = {
+  de: 'de', fr: 'fr', it: 'it', ja: 'jp', ko: 'kr', nl: 'nl', tr: 'tr', en: 'gb',
+  vi: 'vn', 'pt-BR': 'br', id: 'id', 'zh-CN': 'cn', fa: 'ir', hi: 'in', ur: 'pk',
+  uk: 'ua', ru: 'ru', es: 'es', tl: 'ph', bn: 'bd',
+};
+
+function languageFlag(code) {
+  const country = flagCountry[code];
+  return country ? h('img', {
+    class: 'lang-flag', src: new URL(`../../art/flags/${country}.svg`, import.meta.url).href,
+    alt: '', 'aria-hidden': 'true', width: 20, height: 15,
+  }) : null;
+}
+
 export function languagePicker() {
   const current = locale();
   const root = h('div', { class: 'lang-grid', role: 'radiogroup', 'aria-label': t('pref.language') });
@@ -27,6 +43,7 @@ export function languagePicker() {
         dataset: { focusKey: `lang-${def.code}` },
         onclick: () => choose(def.code),
       },
+      languageFlag(def.code),
       h('span', { class: 'chip-label' }, def.name),
     ),
   );

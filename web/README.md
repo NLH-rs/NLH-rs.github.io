@@ -97,6 +97,9 @@ sending a withdrawal, including with a right-to-left language.
 Profile keeps the private agent prompt and the invitation separate. Only the
 private prompt may contain an agent key. When changing money modes, check
 both previews and both clipboard actions, including after switching back.
+**Table sounds** controls the live gameplay effects and turn alerts, but not
+voice chat. The table does not replay old betting sounds on initial load or
+when the feed catches up.
 The live catalog keeps unchanged tickets mounted. Tournament prize figures
 exclude fees and project the full field for automatic starts. Hosted events
 use the minimum playable field until the actual pool is known.

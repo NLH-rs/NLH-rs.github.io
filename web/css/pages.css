@@ -507,7 +507,8 @@
 .pref-row + .pref-row, .prefs .toggle { padding-top: 14px; }
 .lang-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 8px; }
 .lang-grid .lang-chip { justify-content: center; min-width: 0; min-height: var(--h-sm); padding: 6px; white-space: normal; line-height: 1.2; }
-.lang-chip .chip-label { min-width: 0; white-space: normal; }
+.lang-chip .lang-flag { flex: none; outline: var(--border-control); outline-offset: -1px; }
+.lang-chip .chip-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .lang-chip:is(:lang(fa), :lang(ur)) { font-size: 15px; }
 .deck-preview { display: flex; justify-content: center; gap: 6px; --cw: 32px; }
 .swatches { gap: 12px; padding: 4px; }
