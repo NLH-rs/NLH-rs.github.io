@@ -381,7 +381,7 @@
   stroke-dashoffset: calc(var(--left, 1) - 1);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .seat.acting .seat-timer-progress { transition: stroke-dashoffset 65ms linear; }
+  .seat.acting .seat-timer-progress { transition: stroke-dashoffset 200ms linear; }
 }
 .seat-timer.low { --timer-color: var(--danger); }
 @media (prefers-reduced-motion: reduce) {

@@ -1,17 +1,9 @@
 // Run from the repository root: CHROME=/path/to/chrome node web/tests/table-actions.browser.mjs
 // Uses the live source CSS and table screen, with a local fixture for the room API.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { extname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { withBrowser } from './browser-fixture.mjs';
 
-const dir = new URL('../', import.meta.url);
-const html = (await readFile(new URL('index.html', dir), 'utf8'))
-  .replaceAll('/%BASE%', '/source').replace('%MODULEPRELOAD%', '');
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const tables = new Map();
 
 function view(id, { actor, revision, leaving, seated, live }) {
@@ -36,54 +28,38 @@ function view(id, { actor, revision, leaving, seated, live }) {
   };
 }
 
-const server = createServer(async (req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  if (path.startsWith('/v1/')) {
-    let data = [];
-    const match = /^\/v1\/tables\/([^/]+)(\/leave-after-hand)?$/.exec(path);
-    if (match) {
-      const [, id, leave] = match;
-      const state = tables.get(id);
-      if (leave) {
-        assert.equal(req.method, 'POST');
-        state.revision++;
-        state.actor = 1;
-        state.leaving = state.live;
-        state.seated = state.live;
-      }
-      data = view(id, state);
-    } else if (path.startsWith('/v1/hands/')) {
-      data = {
-        table: path.split('/').at(-1), hand_number: 123, ended_at: Date.now(), asset: 'play',
-        small_blind: 5, big_blind: 10, button: 0, pot: 15, streets: {}, reveal: 'partial',
-        seats: ['Hero', 'An unusually long name for testing replay captions'].map((name, seat) =>
-          ({ seat, player: `p${seat}`, name, stack: 5000, cards: null })),
-        actions: [
-          { street: 'preflop', seat: 0, type: 'small_blind', amount: 5, to: 5, pot: 5 },
-          { street: 'preflop', seat: 1, type: 'big_blind', amount: 10, to: 10, pot: 15 },
-          { street: 'preflop', seat: 0, type: 'fold', amount: 0, pot: 15 },
-        ],
-        pots: [{ amount: 15, winners: [{ seat: 1, amount: 15 }] }],
-      };
-    } else if (path === '/v1/room') data = { name: 'Fixture', money_mode: 'play' };
-    else if (path === '/v1/assets') data = [{ id: 'play', kind: 'play', symbol: 'PLAY' }];
-    res.setHeader('Content-Type', 'application/json');
-    return res.end(JSON.stringify(data));
+function api(path, req) {
+  const match = /^\/v1\/tables\/([^/]+)(\/leave-after-hand)?$/.exec(path);
+  if (match) {
+    const [, id, leave] = match;
+    const state = tables.get(id);
+    if (leave) {
+      assert.equal(req.method, 'POST');
+      state.revision++;
+      state.actor = 1;
+      state.leaving = state.live;
+      state.seated = state.live;
+    }
+    return view(id, state);
   }
-  if (path.startsWith('/table/') || path.startsWith('/hand/')) {
-    res.setHeader('Content-Type', 'text/html');
-    return res.end(html);
+  if (path.startsWith('/v1/hands/')) {
+    return {
+      table: path.split('/').at(-1), hand_number: 123, ended_at: Date.now(), asset: 'play',
+      small_blind: 5, big_blind: 10, button: 0, pot: 15, streets: {}, reveal: 'partial',
+      seats: ['Hero', 'An unusually long name for testing replay captions'].map((name, seat) =>
+        ({ seat, player: `p${seat}`, name, stack: 5000, cards: null })),
+      actions: [
+        { street: 'preflop', seat: 0, type: 'small_blind', amount: 5, to: 5, pot: 5 },
+        { street: 'preflop', seat: 1, type: 'big_blind', amount: 10, to: 10, pot: 15 },
+        { street: 'preflop', seat: 0, type: 'fold', amount: 0, pot: 15 },
+      ],
+      pots: [{ amount: 15, winners: [{ seat: 1, amount: 15 }] }],
+    };
   }
-  if (!path.startsWith('/source/')) return res.writeHead(404).end();
-  const file = path.slice('/source/'.length);
-  try {
-    res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
-    const data = await readFile(new URL(file, dir));
-    res.end(file === 'theme-init.js'
-      ? data.toString().replaceAll('%ASSETS%', '/source').replaceAll('%MODE%', 'hosted')
-      : data);
-  } catch { res.writeHead(404).end(); }
-});
+  if (path === '/v1/room') return { name: 'Fixture', money_mode: 'play' };
+  if (path === '/v1/assets') return [{ id: 'play', kind: 'play', symbol: 'PLAY' }];
+  return [];
+}
 
 const sizes = [
   [500, 200], [1500, 200], [200, 1500], [500, 200, 'fa'], [200, 1500, 'it'],
@@ -92,54 +68,13 @@ const sizes = [
   [320, 568], [320, 480], [320, 480, 'it'], [390, 844], [390, 844, 'fa'], [568, 320], [640, 240], [720, 160],
   [720, 184], [844, 390], [844, 400], [768, 1024], [1000, 640], [1440, 900],
 ];
-await mkdir('.agent-logs', { recursive: true });
-const profile = await mkdtemp(resolve('.agent-logs/table-actions-'));
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ['--headless', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
-  { stdio: ['ignore', 'ignore', 'pipe'] });
-const chromeExit = once(chrome, 'exit');
-let socket;
-try {
-  let address = '';
-  for await (const output of chrome.stderr) {
-    address += output;
-    if (address.includes('DevTools listening on ws://')) break;
-  }
-  const base = address.match(/ws:\/\/[^/]+/)?.[0].replace('ws:', 'http:');
-  assert.ok(base, address);
-  const targets = await (await fetch(`${base}/json/list`)).json();
-  socket = new WebSocket(targets.find(({ type }) => type === 'page').webSocketDebuggerUrl);
-  await once(socket, 'open');
-  const pending = new Map();
-  let sequence = 0;
-  socket.addEventListener('message', ({ data }) => {
-    const msg = JSON.parse(data);
-    const done = pending.get(msg.id);
-    if (done) { pending.delete(msg.id); done(msg); }
-  });
-  const call = async (method, params = {}) => {
-    const id = ++sequence;
-    const msg = await new Promise(done => {
-      pending.set(id, done);
-      socket.send(JSON.stringify({ id, method, params }));
-    });
-    if (msg.error) throw new Error(JSON.stringify(msg.error));
-    return msg.result;
-  };
-  const run = async expression => {
-    const result = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception.description);
-    return result.result?.value;
-  };
-  const wait = async selector => {
-    for (let i = 0; i < 80; i++) {
-      if (await run(`!!document.querySelector(${JSON.stringify(selector)})`)) return;
-      await delay(50);
-    }
-    throw new Error(`Missing ${selector}: ${await run('document.body?.innerText')}`);
-  };
+// Each viewport loads three tables and a replay. Bound the browser's session
+// history and media resources instead of accumulating 120 pages in one tab.
+for (let start = 0; start < sizes.length; start += 6) {
+  await withBrowser({ api }, browser => checkSizes(browser, sizes.slice(start, start + 6)));
+}
+
+async function checkSizes({ origin, call, run, wait }, viewports) {
   const geometry = `(() => {
     const box = el => {
       const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
@@ -225,7 +160,7 @@ try {
     })()`);
     assert.deepEqual(failures, [], viewport);
   };
-  for (const [width, height, language = 'en'] of sizes) {
+  for (const [width, height, language = 'en'] of viewports) {
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     const viewport = `${width}x${height} (${language})`;
     const check = async phase => {
@@ -256,7 +191,7 @@ try {
     const open = async (live, leaving = false) => {
       const id = `00000000-0000-4000-8000-${String(width * 10000 + height * 10 + Number(live) + Number(leaving)).padStart(12, '0')}`;
       tables.set(id, { actor: 0, revision: 1, leaving, seated: true, live });
-      const url = `http://127.0.0.1:${server.address().port}/table/${id}?lang=${language}`;
+      const url = `${origin}/table/${id}?lang=${language}`;
       await call('Page.navigate', { url });
       for (let i = 0; i < 80 && await run('location.href') !== url; i++) await delay(50);
       await wait(live ? `.actions.turn ${leaving ? '.act-leaving' : '.act-leave'}` : '.actions:not(.turn) .act-leave');
@@ -401,11 +336,4 @@ try {
     assert.deepEqual(await replayCheck(), initial);
     console.log(`PASS ${viewport}: fixed live and replay controls, responsive seats`);
   }
-} finally {
-  socket?.close();
-  chrome.kill();
-  await chromeExit;
-  server.closeAllConnections();
-  server.close();
-  await rm(profile, { recursive: true, force: true });
 }

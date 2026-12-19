@@ -33,6 +33,34 @@ const destination = `0x${'a'.repeat(40)}`;
 const route = (tab, params) => ({ name: 'cashier', tab, params: new URLSearchParams(params), view: new URLSearchParams() });
 const tick = () => new Promise(setImmediate);
 
+test('tab navigation respects current selection, RTL, focus, and browser shortcuts', async ctx => {
+  const { segmented } = await import('../js/ui/components.js');
+  const change = ctx.mock.fn();
+  const nav = segmented({ items: ['a', 'b', 'c'].map(key => ({ key, label: key })), value: 'a', onChange: change });
+  const [a, b, c] = nav.children;
+  a.focus();
+  a.click();
+  assert.equal(change.mock.callCount(), 0);
+  const press = (key, altKey = false) => {
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { key, altKey });
+    nav.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  ctx.after(() => { document.documentElement.dir = 'ltr'; document.activeElement = null; });
+  assert.equal(press('ArrowRight'), true);
+  assert.equal(document.activeElement, b);
+  assert.equal(press('End'), true);
+  assert.equal(document.activeElement, c);
+  document.documentElement.dir = 'rtl';
+  assert.equal(press('ArrowRight'), true);
+  assert.equal(document.activeElement, b);
+  assert.equal(press('ArrowLeft', true), false);
+  assert.equal(press('ArrowDown'), false);
+  assert.equal(press('Home'), true);
+  assert.equal(document.activeElement, a);
+  assert.deepEqual(change.mock.calls.map(call => call.arguments[0]), ['b', 'c', 'b']);
+});
+
 test('Balances switches the lobby mode, summary and rows in place', async (ctx) => {
   let assets = [real, other, play];
   ctx.mock.method(globalThis, 'fetch', async () => Response.json(assets));

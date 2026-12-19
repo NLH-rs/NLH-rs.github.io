@@ -5,8 +5,9 @@ native apps. It contains the runtime, API configuration, styles and artwork.
 
 Run `node web/build.mjs --check` from the repository with Node 24 or newer.
 Then run `node --test web/tests/*.test.mjs`. No npm installation is needed.
-For the poker table's browser layout check, run
-`CHROME=/path/to/chrome node web/tests/table-actions.browser.mjs`.
+For browser layout checks, run `CHROME=/path/to/chrome node web/tests/table-actions.browser.mjs`
+and `CHROME=/path/to/chrome node web/tests/shell.browser.mjs`. The latter checks the
+open-room lobby and navigation in every language.
 
 Publish **`web/dist/`**. By default the build uses hash routes, so static
 hosting (including a GitHub Pages subdirectory) needs no SPA rewrites.
@@ -27,8 +28,8 @@ origin; never set it for a different room.
 Publish the versioned `club-<version>/` folder and favicon before replacing
 `index.html`. Keep previous assets until old tabs no longer need them.
 For a client release, keep `web/VERSION` and the native Cargo package version
-in sync and tag `v<version>` in this repository. This does not publish the
-server crate or image.
+in sync, update [the client changelog](CHANGELOG.md), and tag `v<version>` in
+this repository. This does not publish the server crate or image.
 Never reuse a published asset path.
 
 Standalone and path deployments select a room from the outer `?server=`

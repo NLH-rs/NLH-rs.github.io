@@ -28,6 +28,18 @@ export function filterCatalog(items, { category, selectedCategory, query, search
   };
 }
 
+/** Compute each price once, not on every comparison. Keep the feed's order
+ * for exact ties, including when all quotes are still loading. */
+export function rankCatalog(items, order, players, price) {
+  const ranked = items.map(item => ({
+    item,
+    players: order === 'players' ? players(item) : 0,
+    price: price(item),
+  }));
+  ranked.sort((a, b) => b.players - a.players || a.price - b.price);
+  return ranked.map(row => row.item);
+}
+
 // Keep the same anchors (including keyboard focus) when other games change.
 // Signatures are local to the view, not serialized into DOM attributes.
 export function ticketList(grid, create) {

@@ -13,6 +13,7 @@ import { account, assetById, refreshAccount, tournamentFeed } from '../core/stor
 import { tournamentSoundCues } from '../poker/table-sounds.js';
 import { handList } from '../ui/hands.js';
 import { setMeta } from '../core/meta.js';
+import { groupIndex } from '../ui/navigation.js';
 import { button } from '../ui/button.js';
 import { avatar, busy, confirmButton, emptyState, everySecond, phasePill, sk, skeleton, tokenMark, VirtualList } from '../ui/components.js';
 import { tableSound, warmTableSounds } from '../ui/feedback.js';
@@ -89,7 +90,9 @@ function payoutPlan(data) {
   const pool = registering ? BigInt(c.entry_fee) * BigInt(count) : BigInt(tn.prize_pool);
   const shares = c.payouts_bps.slice(0, count);
   const total = shares.reduce((sum, n) => sum + n, 0);
-  const placed = new Map(tn.standings.map((s) => [s.place, s.player]));
+  // Standings are best-first. A large field can have thousands of busts
+  // below the last paying place; none can change this projection.
+  const placed = new Map(tn.standings.slice(0, shares.length).map((s) => [s.place, s.player]));
   const rows = shares.map((bps, i) => ({
     place: i + 1,
     player: placed.get(i + 1),
@@ -104,6 +107,19 @@ function payoutPlan(data) {
   };
 }
 
+function sameField(previous, tn, names) {
+  if (!previous || previous.viewer !== session.id || previous.entrants.length !== tn.entrants.length
+    || previous.standings.length !== tn.standings.length) return false;
+  return tn.entrants.every((e, i) => {
+    const old = previous.entrants[i];
+    return e.player === old.player && e.place === old.place && e.stack === old.stack && e.table === old.table
+      && names[e.player] === previous.names[e.player];
+  }) && tn.standings.every((s, i) => {
+    const old = previous.standings[i];
+    return s.player === old.player && s.place === old.place && s.prize === old.prize;
+  });
+}
+
 export function mountTournament(root, route) {
   const id = route.id;
   const feed = tournamentFeed(id);
@@ -114,7 +130,7 @@ export function mountTournament(root, route) {
   let inviteNumber = null;
   let hands = null;
   let playersList = null;
-  let playerRowsKey;
+  let playerField;
   let tableBrowser;
   let deposit = null;
   let shortText = null;
@@ -139,13 +155,11 @@ export function mountTournament(root, route) {
     return { key, control, badge, panel };
   });
   tabList.addEventListener('keydown', event => {
-    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
     const available = views.filter(({ control }) => !control.hidden);
     const index = available.findIndex(({ key }) => key === tab);
-    const forward = (event.key === 'ArrowRight') !== (getComputedStyle(tabList).direction === 'rtl');
-    const next = event.key === 'Home' ? available[0] : event.key === 'End' ? available.at(-1)
-      : available[(index + (forward ? 1 : -1) + available.length) % available.length];
-    event.preventDefault();
+    const target = groupIndex(event, index, available.length, { rtl: getComputedStyle(tabList).direction === 'rtl' });
+    if (target === null) return;
+    const next = available[target];
     selectTab(next.key);
     next.control.focus();
   });
@@ -382,28 +396,26 @@ export function mountTournament(root, route) {
         });
       }
     } else if (tab === 'payouts') {
-      const rows = payouts.rows.map(({ place, prize, player, share }) => ({
-        place, amount: money(prize, asset, { mode: 'coin' }), player,
-        name: player ? data.names[player] ?? t('common.player') : null, share,
-      }));
+      const rows = payouts.rows;
       const pool = money(payouts.pool, asset, { mode: 'coin' });
-      keyed(panel, JSON.stringify([tn.phase, pool, payouts.note, rows]), () => h('section', { class: 'tourney-sheet tourney-payouts' },
+      const key = rows.map(({ place, prize, player, share }) => [place, String(prize), player, data.names[player], share]);
+      keyed(panel, JSON.stringify([tn.phase, pool, payouts.note, key]), () => h('section', { class: 'tourney-sheet tourney-payouts' },
         sheetHead('trophy', t('tournament.payouts'), h('span', { class: 'tourney-sheet-count' }, t('tournament.placesPaid', { count: rows.length }))),
         rows.length ? [
           h('div', { class: 'payout-summary' },
             h('div', null, h('h3', null, t('tournament.prizePool')), h('p', null, payouts.note)),
             h('strong', null, ltr(pool))),
           h('ol', { class: 'payouts', role: 'list', 'aria-label': t('tournament.payouts') },
-            rows.map(({ place, amount, player, name, share }) => h('li', { class: `payout place-${place}` },
+            rows.map(({ place, prize, player, share }) => h('li', { class: `payout place-${place}` },
               h('span', { class: 'tourney-rank' }, ltr(`#${fmtInt(place)}`)),
               h('div', { class: 'po-details' },
-                player ? h('a', { href: href('player', player) }, h('bdi', null, name)) : null,
+                player ? h('a', { href: href('player', player) }, h('bdi', null, data.names[player] ?? t('common.player'))) : null,
                 share != null ? h('span', { class: 'po-share' }, h('span', null, fmtPercent(share)),
                   h('span', { class: 'po-meter', 'aria-hidden': 'true', vars: { size: `${share * 100}%` } })) : null),
-              h('strong', null, ltr(amount))))),
+              h('strong', null, ltr(money(prize, asset, { mode: 'coin' })))))),
         ] : emptyState({ iconName: 'trophy', title: t('tournament.noPayouts'), text: tn.phase === 'cancelled' ? payouts.note : t('tournament.zeroPool') })));
     } else if (tab === 'players') {
-      paintPlayers(panel, tn, asset);
+      paintPlayers(panel, tn);
     } else if (tab === 'hands') {
       // Kept across updates: a push must not reload the list the visitor is reading.
       hands ??= handList({ tournament: id, empty: t('tournament.noHands') });
@@ -414,19 +426,28 @@ export function mountTournament(root, route) {
     }
   }
 
-  function paintPlayers(panel, tn, asset) {
+  // Only localize and build DOM for rows inside the virtual window.
+  function playerRow(row, index) {
+    const name = playerField.names[row.player] ?? t('common.player');
+    const status = row.place
+      ? (row.prize ? t('tournament.won', { amount: money(row.prize, playerField.asset, { mode: 'coin' }) }) : t('tournament.eliminated'))
+      : row.table != null ? t('tournament.tableNumber', { table: row.table + 1 }) : t('tournament.registered');
+    return h('div', { class: `player-row${row.player === playerField.viewer ? ' me' : ''}${row.place ? ' out' : ''}` },
+      h('span', { class: 'tourney-rank' }, ltr(row.place ? `#${fmtInt(row.place)}` : fmtInt(index + 1))),
+      avatar(name, row.player),
+      h('a', { class: 'pr-name', href: href('player', row.player), dataset: { player: row.player } },
+        h('strong', null, h('bdi', null, name)), h('small', null, status)),
+      row.place ? null : h('span', { class: 'pr-stack' }, h('span', { class: 'sr-only' }, t('tournament.stack'), ' '), ltr(fmtInt(row.stack))));
+  }
+
+  function paintPlayers(panel, tn) {
     if (!playersList) {
       playersList = new VirtualList({
         rowHeight: 56,
         className: 'players-list',
         label: t('tournament.players'),
         page: true,
-        renderRow: row => h('div', { class: `player-row${row.mine ? ' me' : ''}${row.place ? ' out' : ''}` },
-          h('span', { class: 'tourney-rank' }, ltr(row.place ? `#${fmtInt(row.place)}` : fmtInt(row.rank))),
-          avatar(row.name, row.player),
-          h('a', { class: 'pr-name', href: href('player', row.player), dataset: { player: row.player } },
-            h('strong', null, h('bdi', null, row.name)), h('small', null, row.status)),
-          row.stack != null ? h('span', { class: 'pr-stack' }, h('span', { class: 'sr-only' }, t('tournament.stack'), ' '), ltr(row.stack)) : null),
+        renderRow: playerRow,
       });
       render(panel, h('section', { class: 'tourney-sheet tourney-players' },
         sheetHead('users', t('tournament.players'), h('span', { class: 'tourney-sheet-count' }, h('bdi', { dir: 'ltr', 'data-field-count': '' }))),
@@ -436,20 +457,13 @@ export function mountTournament(root, route) {
     const count = panel.querySelector('[data-field-count]');
     const field = `${fmtInt(tn.entrants.length)} / ${fmtInt(tn.config.max_entrants)}`;
     if (count.textContent !== field) count.textContent = field;
+    if (sameField(playerField, tn, data.names)) return;
+    playerField = { entrants: tn.entrants, standings: tn.standings, names: data.names, viewer: session.id, asset: assetById(data.asset) };
     const alive = tn.entrants.filter(e => e.place === null).sort((a, b) => b.stack - a.stack);
-    const rows = [...alive.map((e, i) => ({ ...e, rank: i + 1 })), ...tn.standings].map(row => ({
-      player: row.player, name: data.names[row.player] ?? t('common.player'),
-      mine: row.player === session.id, place: row.place, rank: row.rank,
-      status: row.place ? (row.prize ? t('tournament.won', { amount: money(row.prize, asset, { mode: 'coin' }) }) : t('tournament.eliminated'))
-        : row.table != null ? t('tournament.tableNumber', { table: row.table + 1 }) : t('tournament.registered'),
-      stack: row.place ? null : fmtInt(row.stack),
-    }));
+    const rows = alive.concat(tn.standings);
     playersList.el.hidden = !rows.length;
     panel.querySelector('.player-columns').hidden = !rows.length;
     panel.querySelector('.empty').hidden = !!rows.length;
-    const key = JSON.stringify(rows);
-    if (playerRowsKey === key) return;
-    playerRowsKey = key;
     const focused = root.ownerDocument.activeElement;
     const player = playersList.el.contains(focused) ? focused.dataset.player : null;
     playersList.setItems(rows);

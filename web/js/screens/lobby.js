@@ -1,4 +1,4 @@
-import { filterCatalog, prizePool, ticketList } from '../core/catalog.js';
+import { filterCatalog, prizePool, rankCatalog, ticketList } from '../core/catalog.js';
 import { fetchGame } from '../core/api.js';
 import { h, keyed, ltr, render } from '../core/dom.js';
 import { assetLabel, fmtInt, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain, usdAmounts } from '../core/format.js';
@@ -97,7 +97,8 @@ function ticket(item, cash) {
   const players = counts.map(n => fmtInt(n)).join(' / ');
   const availability = cash ? `${t('lobby.openSeats')}: ${fmtInt(item.free_seats)}` : '';
   const countsHint = cash ? `${t('lobby.tablesLabel')}: ${fmtInt(item.tables)} · ${availability}` : null;
-  const occupancy = h('span', { class: 'occupancy', 'data-tip': countsHint }, icon('users'),
+  const occupied = counts[1] ? Math.min(1, counts[0] / counts[1]) : 0;
+  const occupancy = h('span', { class: 'occupancy', 'data-tip': countsHint, vars: { occupied: `${100 * occupied}%` } }, icon('users'),
     h('span', { class: 'sr-only' }, t('tournament.players')), ltr(players),
     countsHint ? h('span', { class: 'sr-only' }, countsHint) : null);
   return h('a', { class: 'ticket', href: target, 'aria-haspopup': cash ? 'dialog' : null },
@@ -245,7 +246,7 @@ export function mountLobby(root, route) {
       class: 'view-switch', onclick() {
         compact = !compact;
         paintTools();
-        paint();
+        grid.classList.toggle('compact', compact);
         tools.querySelector('.view-switch').focus();
       },
     });
@@ -263,7 +264,7 @@ export function mountLobby(root, route) {
     grid.setAttribute('aria-busy', String(!data));
     if (!data) {
       render(stats, totalsSkeleton(cash ? 3 : 2));
-      render(networks, h('div', { class: 'sk-row' }, Array.from({ length: playMoney() ? 1 : 5 }, () => sk('pill'))));
+      render(networks, playMoney() ? null : h('div', { class: 'sk-row' }, Array.from({ length: 5 }, () => sk('pill'))));
       render(grid, Array.from({ length: 8 }, tileSkeleton));
       return;
     }
@@ -286,18 +287,13 @@ export function mountLobby(root, route) {
       network = 'all';
       catalog = filterCatalog(items, { ...facetOptions, selectedNetwork: network });
     }
-    const { items: visible, counts, total } = catalog;
+    const { counts, total } = catalog;
     const nets = [...counts.keys()].sort();
     const active = networks.querySelector('[aria-checked="true"]');
     const restore = networks.contains(document.activeElement);
     const left = active?.parentElement.scrollLeft;
-    // Play money has one network: the strip then shows its asset, selected, so the row stays in place.
-    const play = playMoney() ? allAssets().find(a => a.kind === 'play') : null;
-    if (keyed(networks, JSON.stringify([network, play?.id, ...counts]), () => play ? chips({
-      value: play.id, label: t('common.network'), className: 'chips-icons-narrow',
-      items: [{ key: play.id, chain: null, label: assetLabel(play), count: total }],
-      onChange() {},
-    }) : nets.length < 2 ? null : chips({
+    // A single network offers no choice. Its asset is already on each ticket.
+    if (keyed(networks, JSON.stringify([network, ...counts]), () => nets.length < 2 ? null : chips({
       value: network, label: t('common.network'), className: 'chips-icons-narrow',
       items: [{ key: 'all', chain: 'all', label: t('network.all'), count: total },
         ...nets.map(key => ({ key, chain: chainOfNetwork(allAssets(), key), label: networkName(key), count: counts.get(key) }))],
@@ -309,12 +305,12 @@ export function mountLobby(root, route) {
     }
     const quoted = items.every(item => assetById(item.asset)?.usd_price > 0);
     const price = item => {
-      const value = cash ? item.min_buy_in : item.entry_fee + (item.fee ?? 0);
+      const value = cash ? item.min_buy_in : BigInt(item.entry_fee) + BigInt(item.fee ?? 0);
       const asset = assetById(item.asset);
       return Number(tokenAmountPlain(value, asset) ?? value) * (quoted ? asset.usd_price : 1);
     };
     const players = item => cash ? item.players : item.entrants;
-    visible.sort((a, b) => (filter.sort === 'players' ? players(b) - players(a) : 0) || price(a) - price(b));
+    const visible = rankCatalog(catalog.items, filter.sort, players, price);
     const sum = fn => fmtInt(visible.reduce((total, item) => total + fn(item), 0));
     // One cash card is a group of tables with identical conditions.
     const totals = [fmtInt(visible.length), sum(players), cash ? sum(item => item.free_seats) : null];

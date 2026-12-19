@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { filterCatalog, prizePool, projectedField, runningGames, ticketList } from '../js/core/catalog.js';
+import { filterCatalog, prizePool, projectedField, rankCatalog, runningGames, ticketList } from '../js/core/catalog.js';
+
+test('catalog ranking prices each item once, preserves ties and leaves the feed untouched', t => {
+  const games = Object.freeze([{ n: 2, price: 5 }, { n: 3, price: 5 }, { n: 2, price: 4 }, { n: 2, price: 4 }]);
+  const price = t.mock.fn(game => game.price);
+  assert.deepEqual(rankCatalog(games, 'players', g => g.n, price), [games[1], games[2], games[3], games[0]]);
+  assert.equal(price.mock.callCount(), games.length);
+  assert.deepEqual(rankCatalog(games, 'price', g => g.n, price), [games[2], games[3], games[0], games[1]]);
+});
 
 const registering = {
   lobby: 'sit-and-go', phase: 'registering', min_entrants: 2, max_entrants: 6,

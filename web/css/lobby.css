@@ -8,6 +8,7 @@
 .poster-tournaments { background-image: url(../art/tournaments.svg); }
 [dir="rtl"] .poster { background-position-x: 5%; }
 .poster-type { padding: 22px clamp(18px,3vw,46px); width: 62%; }
+.poster-type, .totals .metric { overflow-wrap: anywhere; min-width: 0; }
 .poster-type p {
   display: flex; align-items: center; gap: 9px; font: 800 13px/1.4 var(--mono);
   text-transform: uppercase; letter-spacing: var(--track); overflow-wrap: anywhere;
@@ -134,6 +135,14 @@
 .ticket .metric b { text-align: end; font: 780 16px/1.3 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .occupancy { display: inline-flex; align-items: center; gap: 5px; font: 650 13px/1.4 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .occupancy svg.icon { width: 17px; height: 17px; }
+.occupancy {
+  position: relative; padding-block-end: 5px;
+}
+.occupancy::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: var(--r-pill);
+  background: linear-gradient(to right, var(--fill) var(--occupied), var(--line-strong) var(--occupied));
+}
+[dir="rtl"] .occupancy::after { scale: -1 1; }
 @media (hover: hover) {
   a.ticket:hover { transform: translate(-2px,-2px); box-shadow: var(--elev-3); }
 }
@@ -215,4 +224,27 @@
   .sort-picker svg.icon:last-child { width: 10px; }
   .ticket-head { gap: 7px; }
   .compact .ticket-status { display: grid; gap: 2px; }
+}
+@media (max-width: 320px) {
+  .catalog-tools { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) var(--h-sm); gap: 4px; }
+  .catalog-tools .view-switch { min-width: 0; }
+  .poster-type p::before { display: none; }
+  .ticket { padding: 10px; }
+}
+@media (max-height: 480px) {
+  .catalog { padding-block-start: 10px; }
+  .poster { margin-block-end: 10px; background-size: auto 100%; }
+  .poster-type { width: 74%; padding: 10px 14px; }
+  .poster-type p { font-size: 10px; }
+  .poster h1 { margin-block: 3px 6px; max-width: 100%; font-size: 22px; }
+  .totals { max-width: 100%; }
+  .totals .metric { display: flex; gap: 4px; padding-inline: 6px; }
+  .totals b { font-size: 15px; }
+  .catalog-tools { margin-block-end: 10px; }
+}
+@media (max-height: 480px) and (max-width: 650px) {
+  .poster { background-size: 36% auto; }
+  .poster-type { width: 70%; padding-inline: 10px; }
+  .poster-type p::before { display: none; }
+  .poster-type p { flex-wrap: wrap; gap: 4px; }
 }

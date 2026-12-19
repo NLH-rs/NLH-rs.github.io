@@ -2,8 +2,8 @@
 // placeholders and plurals, and the locale-aware Intl formatters. See "Languages"
 // in web/README.md for how to add strings and languages.
 //
-//   t('lobby.title')                              -> "Cash games"
-//   t('lobby.seats', { count: 3 })                -> "3 open seats" (plural forms: `lobby.seats.one`, `.other`, ...)
+//   t('title.cashGames')                         -> "Cash games"
+//   t('nav.active', { count: 3 })                 -> localized navigation badge
 //   t('auth.returns', { host: 'example.com' })    -> "Returns you to example.com"
 //   tRich('x.line', { link: h('a', ...) })        -> ['See ', <a>, ' for details'] (placeholders that are DOM nodes)
 //
@@ -119,6 +119,10 @@ function apply(def) {
 export async function setLocale(code, { persist = true } = {}) {
   const found = match(code);
   if (!found) throw new RangeError(`Unsupported locale: ${code}`);
+  return select(found, { persist, updateAddress: true });
+}
+
+async function select(found, { persist, updateAddress }) {
   const ticket = (switching += 1);
   // A catalog that cannot load changes nothing; a later request supersedes this one.
   if (!(await load(found)) || ticket !== switching) return active;
@@ -131,8 +135,10 @@ export async function setLocale(code, { persist = true } = {}) {
     }
   }
   // The address follows the view: a pick (saved or not) is what a copied link should show.
-  explicit = def.code;
-  syncView();
+  if (updateAddress) {
+    explicit = def.code;
+    syncView();
+  }
   if (def.code === active) return active;
   apply(def);
   localeChanged.emit(active);
@@ -148,8 +154,10 @@ registerViewParam('lang', {
 });
 // A link to another language, followed inside the app (or Back/Forward to one).
 routeChanged.on((route) => {
-  const wanted = match(route.view.get('lang'));
-  if (wanted && wanted !== active) setLocale(wanted, { persist: false }).catch(() => {});
+  explicit = match(route.view.get('lang'));
+  // Even returning to the current language must retire an in-flight import.
+  // A bare history entry restores the saved/browser choice, not the last link.
+  select(negotiate(), { persist: false, updateAddress: false });
 });
 
 // ----- messages ---------------------------------------------------------------------

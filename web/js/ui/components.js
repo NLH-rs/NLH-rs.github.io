@@ -8,6 +8,7 @@ import { hasMessage, t } from '../core/i18n.js';
 import { button, iconButton, setButton } from './button.js';
 import { assetChainLogo, chainLogo } from './chains.js';
 import { icon } from './icons.js';
+import { navigateChoices } from './navigation.js';
 import { infoTip } from './tooltip.js';
 
 // ----- toasts --------------------------------------------------------------------
@@ -168,7 +169,7 @@ export function tokenMark(asset, className = '', { badge = true } = {}) {
  * (the label is then each chip's tooltip and accessible name).
  */
 export function chips({ items, value, onChange, label, className = '' }) {
-  return h(
+  const group = h(
     'div',
     { class: `chips ${className}`, role: 'radiogroup', 'aria-label': label },
     items.map((item) =>
@@ -190,6 +191,7 @@ export function chips({ items, value, onChange, label, className = '' }) {
       ),
     ),
   );
+  return navigateChoices(group, 'aria-checked', true);
 }
 
 /** Tabs: `items` [{ key, label, icon? }]. */
@@ -204,7 +206,7 @@ export function segmented({ items, value, onChange, label, className = '' }) {
           role: 'tab',
           'aria-selected': String(item.key === value),
           tabindex: item.key === value ? '0' : '-1',
-          onclick: (event) => event.currentTarget.getAttribute('aria-checked') !== 'true' && onChange(item.key),
+          onclick: (event) => event.currentTarget.getAttribute('aria-selected') !== 'true' && onChange(item.key),
         },
         item.icon ? icon(item.icon) : null,
         h('span', null, item.label),
@@ -212,13 +214,7 @@ export function segmented({ items, value, onChange, label, className = '' }) {
       ),
     );
   }
-  el.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    const index = items.findIndex((i) => i.key === value);
-    const next = items[(index + (event.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length];
-    onChange(next.key);
-  });
-  return el;
+  return navigateChoices(el, 'aria-selected');
 }
 
 export function searchField({ placeholder, value = '', onInput, label = placeholder, className = '' }) {
@@ -392,6 +388,8 @@ export class VirtualList {
     for (let i = first; i < last; i += 1) {
       const row = this.renderRow(this.#items[i], i);
       row.setAttribute('role', row.getAttribute('role') ?? 'listitem');
+      row.setAttribute('aria-posinset', String(i + 1));
+      row.setAttribute('aria-setsize', String(this.#items.length));
       if (i === this.#items.length - 1) row.setAttribute('data-last-row', '');
       else row.removeAttribute('data-last-row');
       row.style.setProperty('height', `${this.rowHeight}px`);

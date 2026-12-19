@@ -422,7 +422,7 @@ svg.table-icon { width: 30px; height: auto; flex: none; overflow: visible; }
 .toast.leaving { opacity: 0; translate: 0 -8px; transition: .25s; }
 @keyframes drop { from { opacity: 0; translate: 0 -10px; } }
 
-.netbar { position: fixed; z-index: 80; inset-inline: 0; margin-inline: auto; width: max-content; bottom: calc(var(--dock-h) + 22px + var(--safe-b)); padding: 6px 12px; border-radius: var(--r-pill); background: var(--surface-solid); border: var(--border-surface); color: var(--text-2); font-size: 12px; box-shadow: var(--elev-2); max-width: calc(100vw - 24px); text-align: center; }
+.netbar { position: fixed; pointer-events: none; z-index: 80; inset-inline: 0; margin-inline: auto; width: max-content; bottom: calc(var(--dock-h) + 22px + var(--safe-b)); padding: 6px 12px; border-radius: var(--r-pill); background: var(--surface-solid); border: var(--border-surface); color: var(--text-2); font-size: 12px; box-shadow: var(--elev-2); max-width: calc(100vw - 24px); text-align: center; }
 .netbar > svg.icon { width: 14px; height: 14px; margin-inline-end: 6px; vertical-align: -2px; color: var(--warn); }
 .app.immersive ~ .netbar { bottom: auto; top: calc(58px + var(--safe-t)); }
 

@@ -18,18 +18,12 @@
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LOCALES } from '../js/core/locales.js';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 const localesDir = join(web, 'locales');
 const TODO = '// TODO';
 const CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
-
-// locales.js is plain data, but this tool keeps no module state: read the list from its source.
-function languages() {
-  const source = readFileSync(join(web, 'js/core/locales.js'), 'utf8');
-  const block = source.slice(source.indexOf('export const LOCALES = ['), source.indexOf('];', source.indexOf('export const LOCALES = [')));
-  return [...block.matchAll(/code: '([^']+)', name: '([^']+)', dir: '(ltr|rtl)', intl: '([^']+)'/g)].map(([, code, name, dir, intl]) => ({ code, name, dir, intl }));
-}
 
 const flatten = (object, prefix = '', out = {}) => {
   for (const [key, value] of Object.entries(object)) {
@@ -42,7 +36,7 @@ const flatten = (object, prefix = '', out = {}) => {
 
 async function load(code) {
   const url = pathToFileURL(join(localesDir, `${code}.js`)).href;
-  return flatten((await import(`${url}?${Date.now()}`)).default);
+  return flatten((await import(url)).default);
 }
 
 const names = (text) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
@@ -79,7 +73,7 @@ function categoriesOf(def) {
 
 function updateSchema(defs) {
   for (const def of defs) schema[def.intl] = discover(def);
-  const rows = languages().filter((def) => schema[def.intl]).map(({ intl }) =>
+  const rows = LOCALES.filter((def) => schema[def.intl]).map(({ intl }) =>
     `  ${JSON.stringify(intl)}: ${JSON.stringify(schema[intl])}`);
   writeFileSync(schemaFile, `{\n${rows.join(',\n')}\n}\n`);
 }
@@ -127,7 +121,7 @@ function usage(en) {
 }
 
 async function check() {
-  const defs = languages();
+  const defs = LOCALES;
   const en = await load('en');
   let problems = 0;
   const report = (text) => (problems += 1, console.log(`  ${text}`));
@@ -145,7 +139,6 @@ async function check() {
   if (unused.length) console.log(`  (warning) not found in the code: ${unused.join(', ')}`);
 
   for (const def of defs) {
-    if (def.code === 'en') continue;
     const file = join(localesDir, `${def.code}.js`);
     if (!existsSync(file)) {
       console.log(`${def.code}: missing file (node tools/i18n.mjs add ${def.code})`);
@@ -153,13 +146,24 @@ async function check() {
       continue;
     }
     const text = readFileSync(file, 'utf8');
-    const pending = text.split('\n').filter(line => line.trimEnd().endsWith(TODO)).map(keyOfLine).filter(Boolean);
-    const messages = await load(def.code);
+    const seen = new Set();
+    const pending = [];
+    for (const line of text.split('\n')) {
+      const key = keyOfLine(line);
+      if (!key) continue;
+      if (seen.has(key)) report(`${def.code}: duplicate ${key}`);
+      seen.add(key);
+      if (line.trimEnd().endsWith(TODO)) pending.push(key);
+    }
+    const messages = def.code === 'en' ? en : await load(def.code);
     const expected = new Set(expectedKeys(en, def));
     console.log(`${def.code} ${def.name}: ${expected.size - pending.length}/${expected.size} translated`);
     for (const key of pending) report(`${def.code}: ${key} still marked TODO`);
     for (const key of expected) if (!(key in messages)) report(`${def.code}: missing ${key}`);
-    for (const key of Object.keys(messages)) if (!expected.has(key)) report(`${def.code}: unexpected ${key}`);
+    for (const [key, value] of Object.entries(messages)) {
+      if (!expected.has(key)) report(`${def.code}: unexpected ${key}`);
+      if (!value.trim()) report(`${def.code}: empty ${key}`);
+    }
     for (const key of expected) {
       if (!(key in messages)) continue;
       const [base] = split(key);
@@ -188,7 +192,7 @@ function header(def) {
 }
 
 async function sync(only = null) {
-  const defs = languages();
+  const defs = LOCALES;
   const source = readFileSync(join(localesDir, 'en.js'), 'utf8').split('\n');
   const start = source.findIndex((line) => line.startsWith('export default {')) + 1;
   const end = source.lastIndexOf('};');
@@ -233,9 +237,9 @@ async function sync(only = null) {
 const [command = 'check', arg] = process.argv.slice(2);
 if (command === 'check') await check();
 else if (command === 'sync') await sync();
-else if (command === 'plurals') updateSchema(languages());
+else if (command === 'plurals') updateSchema(LOCALES);
 else if (command === 'add' && arg) {
-  const def = languages().find((language) => language.code === arg);
+  const def = LOCALES.find((language) => language.code === arg);
   if (!def) throw new Error(`Add ${arg} to LOCALES first`);
   if (!schema[def.intl]) updateSchema([def]);
   await sync(arg);

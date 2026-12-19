@@ -12,20 +12,21 @@
 
 import * as api from '../core/api.js';
 import { h, render, vars } from '../core/dom.js';
-import { assetLabel, fmtInt, money } from '../core/format.js';
+import { assetLabel, fmtClock, fmtInt, money } from '../core/format.js';
 import { live } from '../core/live.js';
 import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { go, href, routeLocation } from '../core/router.js';
 import { hasMessage, listFormat, t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { notesChanged } from '../core/players.js';
-import { session, sessionChanged } from '../core/session.js';
+import { session } from '../core/session.js';
 import { account, assetById, refreshAccount, tableFeed, tournamentFeed, tournamentTableFeed } from '../core/store.js';
 import { preActionType, raisePresets, shoveOnly } from '../poker/betting.js';
 import { card, cardSlot } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { handLabel } from '../poker/handrank.js';
-import { boardMark, buildResult, describePhase, handFull, holeMark, lastPhase, runSequence, schedule, stateAt } from '../poker/showdown.js';
+import { boardMark, describePhase, handFull, holeMark, lastPhase, runSequence, schedule, stateAt } from '../poker/showdown.js';
+import { isHero, myTurn, occupant, playerOf, tableModel, turnKey, turnTime, wagers } from '../poker/table-model.js';
 import { isRecentTableEvent, showdownSound, tableSoundCues, tournamentSoundCues, turnClockSound } from '../poker/table-sounds.js';
 import { roomName } from '../ui/brand.js';
 import { button, iconButton, setButton } from '../ui/button.js';
@@ -45,26 +46,8 @@ import { betChips, chipStack, createStage, dealerButton, payoutChips } from '../
 
 // ----- model ---------------------------------------------------------------------------
 
-/**
- * The finished hand as the showdown shows it, from the server's `pots`
- * (and, for a table that predates them, from `payouts`). Null while it is live.
- */
-function resultOf(hand) {
-  if (!hand?.finished) return null;
-  const shown = new Map();
-  hand.players.forEach((p, seat) => {
-    if (p?.hand) shown.set(seat, { hand: p.hand, best: p.best ?? null });
-  });
-  let pots = hand.pots ?? [];
-  if (!pots.some((pot) => pot.winners?.length)) {
-    const winners = hand.payouts.map((amount, seat) => ({ seat, amount })).filter((w) => w.amount > 0);
-    pots = winners.length ? [{ amount: winners.reduce((sum, w) => sum + w.amount, 0), winners }] : [];
-  }
-  return buildResult({ showdown: hand.showdown && shown.size > 0, shown, pots });
-}
-
-/** One shape for cash and tournament table views. */
-function normalize(kind, view, tournament) {
+/** The tournament overview and table can arrive in either order. */
+function presentation(kind, view, tournament) {
   const tbl = view.table;
   const hand = tbl.hand ?? null;
   const config =
@@ -72,32 +55,15 @@ function normalize(kind, view, tournament) {
       ? tbl.config
       : { small_blind: hand?.small_blind ?? tournament?.tournament?.blind_level?.small_blind ?? 0, big_blind: hand?.big_blind ?? tournament?.tournament?.blind_level?.big_blind ?? 0, seats: tbl.seats.length };
   return {
-    kind,
-    id: view.id,
     name: kind === 'cash' ? view.name : t('table.tournamentTable', { name: tournament?.name ?? t('table.tournament'), number: tbl.id + 1 }),
     asset: assetById(kind === 'cash' ? view.asset : tournament?.asset),
-    revision: view.revision,
-    lastHand: view.last_hand ?? null,
-    deadline: view.turn_deadline ?? null,
-    names: view.names ?? {},
-    seats: tbl.seats,
-    you: tbl.you ?? null,
-    button: tbl.button ?? hand?.button ?? null,
-    hand,
-    result: resultOf(hand),
-    handLive: Boolean(tbl.hand_live),
-    handNumber: tbl.hand_number ?? 0,
-    turnStartedAt: tbl.turn_started_at ?? null,
-    handEndedAt: tbl.hand_ended_at ?? null,
     config,
-    buyIn: kind === 'cash' ? view.buy_in ?? null : null,
-    game: kind === 'cash' ? view.game : null,
   };
 }
 
 // The voice chat follows a player whom the tournament moves to another table:
 // what they had on is restored there (the browser keeps the permission).
-let voiceCarry = null; // { tournament, mic, cam }
+let voiceCarry = null; // { tournament, table, player, mic, cam }
 
 // The last table's shape. The placeholder felt of the next one opens with it,
 // so the seats stand where they will be once the table arrives.
@@ -112,91 +78,13 @@ function voiceOffered(m) {
 /** Whether the viewer may use the voice chat here: offered, and seated. */
 const voiceAllowed = (m) => voiceOffered(m) && m.you !== null;
 
-const playerOf = (m, seat) => m.hand?.players?.[seat] ?? null;
-const myTurn = (m) => m.you !== null && m.hand && !m.hand.finished && m.hand.actor === m.you;
-const turnKey = (m) => m && myTurn(m)
-  ? `${m.handNumber}:${m.hand.street}:${m.you}:${m.hand.actions?.length}:${m.turnStartedAt}` : null;
-function countdown(ms) {
-  const seconds = Math.ceil(Math.max(0, ms) / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+const countdown = (ms) => fmtClock(ms / 1000);
 const seatCountdown = (ms, compact) => compact && ms < 60_000
   ? String(Math.ceil(Math.max(0, ms) / 1000)) : countdown(ms);
-function turnTime({ deadline, turnStartedAt }, now) {
-  const left = Math.max(0, deadline - now);
-  const duration = Math.max(1, deadline - (turnStartedAt ?? deadline - 30_000));
-  return { left, fraction: Math.min(1, left / duration), low: left < 8_000 };
-}
 const nameOf = (m, seat) => {
   const s = occupant(m, seat);
-  return s ? m.names[s.player] ?? s.name ?? t('common.player') : '';
+  return s ? m.names[s.player] ?? s.name ?? t(s.gone ? 'table.leftPlayer' : 'common.player') : '';
 };
-
-// The server drops a player who lost their last chips from `seats` as the hand
-// ends, but the finished hand still shows their cards. The seat is drawn from
-// what was seen of it earlier in the hand (who sat there), for as long as that hand is on show.
-const roster = new Map(); // seat -> { player, name }
-let rosterKey = null;
-function noteRoster(m) {
-  if (rosterKey !== `${m.id}:${m.handNumber}`) roster.clear();
-  rosterKey = `${m.id}:${m.handNumber}`;
-  m.seats.forEach((s, seat) => {
-    if (s) roster.set(seat, { player: s.player, name: m.names[s.player], agent: s.agent });
-  });
-}
-
-/** The player in `seat`: its entry, or for a player gone as the hand ended, a stand-in. */
-function occupant(m, seat) {
-  const s = m.seats[seat];
-  if (s) return s;
-  if (!m.hand?.finished || !playerOf(m, seat)?.occupied) return null;
-  const was = roster.get(seat);
-  return { player: was?.player ?? `gone:${seat}`, name: was?.name, agent: was?.agent, stack: 0, in_hand: false, gone: true };
-}
-
-/** Chips in front of each seat this street, and the pot already collected. */
-function wagers(m) {
-  const hand = m.hand;
-  if (!hand || hand.finished) return { bets: [], collected: 0 };
-  const bets = hand.players.map((p) => (p?.occupied ? p.street_bet : 0));
-  return { bets, collected: hand.pot - bets.reduce((a, b) => a + b, 0) };
-}
-
-const LIVE_ACTION_TAG = new Map([
-  ['small_blind', 'sb'], ['big_blind', 'bb'], ['ante', 'ante'], ['fold', 'fold'],
-  ['check', 'check'], ['call', 'call'], ['bet', 'bet'], ['raise', 'raise'], ['all_in', 'allin'],
-]);
-
-/** Show the backend's last action per seat; older rooms have no action log. */
-function inferActions(prev, next, carried) {
-  const out = new Map();
-  if (!next.hand || next.hand.finished) return out;
-  const sameStreet = prev?.hand && prev.handNumber === next.handNumber && prev.hand.street === next.hand.street;
-  if (next.hand.actions?.length) {
-    const last = next.hand.actions.at(-1);
-    if (prev?.hand && prev.handNumber === next.handNumber && !sameStreet && last.street !== next.hand.street) {
-      const tag = LIVE_ACTION_TAG.get(last.kind);
-      if (tag) out.set(last.seat, tag);
-    }
-    for (const entry of next.hand.actions) {
-      const tag = LIVE_ACTION_TAG.get(entry.kind);
-      if (entry.street === next.hand.street && tag) out.set(entry.seat, tag);
-    }
-    return out;
-  }
-  if (sameStreet) for (const [k, v] of carried) out.set(k, v);
-  if (!prev?.hand || prev.handNumber !== next.handNumber) return out;
-  next.hand.players.forEach((p, seat) => {
-    const before = prev.hand.players[seat];
-    if (!p?.occupied || !before?.occupied) return;
-    if (p.folded && !before.folded) out.set(seat, 'fold');
-    else if (p.all_in && !before.all_in) out.set(seat, 'allin');
-    else if (sameStreet && p.street_bet > before.street_bet) {
-      out.set(seat, before.street_bet === 0 && prev.hand.current_bet === 0 ? 'bet' : p.street_bet > prev.hand.current_bet ? 'raise' : 'call');
-    } else if (sameStreet && prev.hand.actor === seat && next.hand.actor !== seat && p.street_bet === before.street_bet) out.set(seat, 'check');
-  });
-  return out;
-}
 
 // ----- screen ----------------------------------------------------------------------------
 
@@ -204,13 +92,13 @@ export function mountTable(root, route) {
   const kind = route.name === 'table' ? 'cash' : 'tournament';
   const tournamentId = kind === 'tournament' ? route.id : null;
   const tableNo = kind === 'tournament' ? route.table : null;
+  let carry = voiceCarry?.tournament === tournamentId && voiceCarry.table === tableNo && voiceCarry.player === session.id ? voiceCarry : null;
+  voiceCarry = null;
   const feed = kind === 'cash' ? tableFeed(route.id) : tournamentTableFeed(route.id, route.table);
   const back = kind === 'cash' ? '/' : href('tournament', tournamentId);
 
   let model = null;
-  let prev = null;
   let tournament = null;
-  let lastActions = new Map();
   let chosenSeat = null;
   let preAction = null;
   let dockMode = null; // null | 'topup'
@@ -321,6 +209,17 @@ export function mountTable(root, route) {
       if (spotlight) spot.classList.toggle('speaking', speaking.has(spotlight));
     });
     return voice;
+  }
+
+  function resumeVoice() {
+    if (!carry || !voiceAllowed(model)) return;
+    const { mic, cam, player } = carry;
+    carry = null;
+    const v = voiceRoom();
+    v.join().then(() => {
+      if (voice !== v || !v.active || session.id !== player || !voiceAllowed(model)) return;
+      return Promise.all([mic && v.setMic(true), cam && v.setCam(true)]);
+    }).catch(error => { if (voice === v) toast(error.message, { kind: 'error' }); });
   }
 
   async function voiceToggle(which, button) {
@@ -503,7 +402,7 @@ export function mountTable(root, route) {
     if (!m) return skeletonScene();
     const all = m.seats.map((_, i) => i);
     const shown = kind === 'cash' ? all : all.filter((i) => occupant(m, i));
-    const { order, hero } = seatOrder(shown, (i) => i === m.you && Boolean(occupant(m, i)));
+    const { order, hero } = seatOrder(shown, (i) => isHero(m, i) && Boolean(occupant(m, i)));
     const fmt = (chips) => money(chips, m.asset, { mode: prefs.amounts, bigBlind: m.config.big_blind, compact: true });
     const { bets, collected } = wagers(m);
     const hand = m.hand;
@@ -583,8 +482,8 @@ export function mountTable(root, route) {
     const inHand = Boolean(p?.occupied && (s.in_hand || m.hand?.finished));
     const shown = state?.seats.get(seat) ?? null;
     const stack = inHand ? p.stack : s.stack;
-    const name = m.names[s.player] ?? s.name ?? t('common.player');
-    let tag = lastActions.get(seat) ?? null;
+    const name = nameOf(m, seat);
+    let tag = m.actions.get(seat) ?? null;
     if (state) tag = null;
     else if (folded && inHand) tag = 'fold';
     else if (p?.all_in && inHand && !folded) tag = 'allin';
@@ -679,7 +578,7 @@ export function mountTable(root, route) {
   function announceShowdown(phase) {
     const m = model;
     resultNote.textContent = describePhase(m.result, phase, {
-      who: (seat) => ({ name: nameOf(m, seat) || t('table.leftPlayer'), you: m.you === seat }),
+      who: (seat) => ({ name: nameOf(m, seat) || t('table.leftPlayer'), you: isHero(m, seat) }),
       best: (seat) => m.hand.players[seat]?.best,
       amount: (chips) => money(chips, m.asset, { mode: prefs.amounts === 'bb' ? 'chips' : prefs.amounts }),
     });
@@ -1334,7 +1233,10 @@ export function mountTable(root, route) {
         clockSounds.add(alert.key);
       }
     }
-    if (model.deadline > now) clockWake = setTimeout(scheduleClock, 50);
+    // Let CSS interpolate the ring. Sample the clock on second boundaries
+    // for cues and text, with a shorter interval during the urgent phase.
+    const remaining = model.deadline - now;
+    if (remaining > 0) clockWake = setTimeout(scheduleClock, Math.min(remaining % 1000 || 1000, remaining <= 4000 ? 100 : 200));
   }
 
   // ----- data -----
@@ -1353,25 +1255,16 @@ export function mountTable(root, route) {
       return;
     }
     gone = false;
-    const next = normalize(kind, view, tournament);
+    const next = { ...tableModel(view, model), ...presentation(kind, view, tournament) };
     if (!document.hidden) for (const cue of tableSoundCues(model, next, api.serverNow())) tableSound(cue);
-    lastActions = inferActions(model, next, lastActions);
-    prev = model;
+    const prev = model;
     model = next;
     if (kind === 'cash' && prev && prev.you !== null && next.you === null) refreshAccount();
-    noteRoster(model);
     syncShowdown(prev);
     if (chosenSeat !== null && model.seats[chosenSeat]) chosenSeat = null;
     if (model.you === null || model.seats[model.you]?.leaving) dockMode = null;
     if (voice?.active && !voiceAllowed(model)) voice.leave();
-    if (voiceCarry?.tournament === tournamentId && voiceAllowed(model)) {
-      const { mic, cam } = voiceCarry;
-      voiceCarry = null;
-      const v = voiceRoom();
-      v.join()
-        .then(() => Promise.all([mic && v.setMic(true), cam && v.setCam(true)]))
-        .catch((error) => toast(error.message, { kind: 'error' }));
-    }
+    resumeVoice();
     if (prev && (prev.you !== model.you || prev.handNumber !== model.handNumber || prev.hand?.street !== model.hand?.street)) preAction = null;
     if (myTurn(model)) {
       dockMode = null;
@@ -1414,12 +1307,13 @@ export function mountTable(root, route) {
         // Follow the player when the tournament moves them to another table.
         if (me && me.place === null && info.your_table !== null && info.your_table !== undefined && info.your_table !== tableNo) {
           toast(t('table.moved', { number: info.your_table + 1 }));
-          if (voice?.active) voiceCarry = { tournament: tournamentId, mic: voice.mic, cam: voice.cam };
+          if (voice?.active) voiceCarry = { tournament: tournamentId, table: info.your_table, player: session.id, mic: voice.mic, cam: voice.cam };
           go(href('tournament', tournamentId, 'table', info.your_table), { replace: true });
           return;
         }
-        if (model) {
-          model = normalize(kind, feed.value, tournament);
+        if (model && feed.value) {
+          model = { ...model, ...presentation(kind, feed.value, tournament) };
+          resumeVoice();
           paintBar();
           paintStage();
         }
@@ -1465,7 +1359,6 @@ export function mountTable(root, route) {
   // Balances and seats elsewhere decide the dock and whether empty seats can be taken.
   releases.push(account.changed.on(() => (paintActions(), paintStage())));
   releases.push(roomChanged.on(() => paintBar()));
-  releases.push(sessionChanged.on(() => paintActions(true)));
   // A note's colour shows on the seat at once.
   releases.push(notesChanged.on(paintStage));
   releases.push(prefsChanged.on(() => (paintStage(), paintActions(true), paintMenu())));
@@ -1511,6 +1404,7 @@ export function mountTable(root, route) {
       cancelAnimationFrame(rafId);
       clearTimeout(clockWake);
       voice?.destroy();
+      voice = null;
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onOutside);
     },

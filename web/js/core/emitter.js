@@ -10,6 +10,7 @@ export class Emitter {
   }
 
   emit(...args) {
-    for (const handler of [...this.#handlers]) handler(...args);
+    // An earlier listener can unmount the screen owning a later one.
+    for (const handler of [...this.#handlers]) if (this.#handlers.has(handler)) handler(...args);
   }
 }

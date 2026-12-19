@@ -6,6 +6,7 @@ import { isOnchain } from '../core/format.js';
 import { locale, t } from '../core/i18n.js';
 import { modeChanged, playMoney } from '../core/mode.js';
 import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
+import { groupIndex } from '../ui/navigation.js';
 import { allNotes, notesChanged } from '../core/players.js';
 import { href } from '../core/router.js';
 import { room, roomPath } from '../core/room.js';
@@ -144,11 +145,9 @@ export function mountProfile(root) {
       });
     }
     tabs.addEventListener('keydown', (event) => {
-      const step = document.documentElement.dir === 'rtl' ? -1 : 1;
-      const next = { ArrowRight: selected + step, ArrowLeft: selected - step, Home: 0, End: panels.length - 1 }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      select((next + panels.length) % panels.length);
+      const next = groupIndex(event, selected, panels.length);
+      if (next === null) return;
+      select(next);
       tabs.children[selected].focus();
     });
     select(0);

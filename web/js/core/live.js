@@ -13,13 +13,14 @@ import { Emitter } from './emitter.js';
 const WS_ORIGIN = API_ORIGIN?.replace(/^http/, 'ws');
 const BACKOFF_MS = [500, 1000, 2000, 5000, 10000, 20000, 30000];
 const POLL_MS = 2500;
+const REQUEST_TIMEOUT_MS = 12_000;
 
 class Live {
   /** 'connecting' | 'live' | 'polling' */
   status = 'connecting';
   statusChanged = new Emitter();
 
-  #topics = new Map(); // topic -> { poll, deliver, gone }
+  #topics = new Map();
   #socket = null;
   #generation = 0;
   #attempt = 0;
@@ -32,12 +33,18 @@ class Live {
    * exists. One subscriber per topic (feeds multiplex).
    */
   follow(topic, { poll, deliver, gone }) {
-    this.#topics.set(topic, { poll, deliver, gone });
+    const entry = { poll, deliver, gone, pending: null, fallback: false };
+    this.#topics.set(topic, entry);
     if (this.status === 'live') this.#send({ op: 'subscribe', topic });
-    else this.#poll(topic);
+    else {
+      this.#syncPolling();
+      this.#poll(topic);
+    }
     return () => {
-      if (this.#topics.get(topic)?.deliver !== deliver) return;
+      if (this.#topics.get(topic) !== entry) return;
+      entry.pending?.abort();
       this.#topics.delete(topic);
+      this.#syncPolling();
       if (this.status === 'live') this.#send({ op: 'unsubscribe', topic });
     };
   }
@@ -51,6 +58,7 @@ class Live {
   restart() {
     if (!WS_ORIGIN) return;
     this.#generation += 1;
+    for (const entry of this.#topics.values()) entry.pending?.abort();
     clearTimeout(this.#retryTimer);
     this.#attempt = 0;
     this.#drop();
@@ -67,11 +75,10 @@ class Live {
   }
 
   #set(status) {
-    if (status === 'live') this.#stopPolling();
-    else this.#startPolling();
-    if (this.status === status) return;
+    const changed = this.status !== status;
     this.status = status;
-    this.statusChanged.emit(status);
+    this.#syncPolling();
+    if (changed) this.statusChanged.emit(status);
   }
 
   async #connect() {
@@ -80,7 +87,7 @@ class Live {
     let url = `${WS_ORIGIN}/v1/ws`;
     if (api.hasToken()) {
       try {
-        const { ticket } = await api.post('/v1/ws/ticket');
+        const { ticket } = await api.post('/v1/ws/ticket', undefined, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
         url += `?ticket=${encodeURIComponent(ticket)}`;
       } catch {
         if (generation === this.#generation) this.#retry();
@@ -105,19 +112,19 @@ class Live {
     socket.addEventListener('message', (event) => {
       if (this.#socket === socket) this.#receive(event.data);
     });
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', (event) => {
       if (this.#socket !== socket) return;
       this.#socket = null;
-      this.#retry();
+      this.#retry(event.code === 1008 ? 60_000 : 0);
     });
   }
 
-  #retry() {
+  #retry(minDelay = 0) {
     this.#set('polling');
     const base = BACKOFF_MS[Math.min(this.#attempt, BACKOFF_MS.length - 1)];
     this.#attempt += 1;
     clearTimeout(this.#retryTimer);
-    this.#retryTimer = setTimeout(() => this.#connect(), base * (0.75 + Math.random() * 0.5));
+    this.#retryTimer = setTimeout(() => this.#connect(), Math.max(minDelay, base * (0.75 + Math.random() * 0.5)));
   }
 
   #send(message) {
@@ -137,39 +144,56 @@ class Live {
       if (frame.type === 'error') console.warn('push error', frame.code, frame.topic);
       return;
     }
-    if (frame.type === 'snapshot' || frame.type === 'update') entry.deliver(frame.data, frame.revision);
-    else if (frame.type === 'error' && frame.code === 'not_found') entry.gone?.();
-    else if (frame.type === 'error') console.warn('push error', frame.code, frame.topic);
+    const data = frame.type === 'snapshot' || frame.type === 'update';
+    const gone = frame.type === 'error' && ['not_found', 'unknown_table'].includes(frame.code);
+    if (data || gone) {
+      // A response started before this push cannot supersede it. Lobby and
+      // account snapshots have no comparable HTTP revision.
+      entry.pending?.abort();
+      if (entry.fallback) {
+        entry.fallback = false;
+        this.#syncPolling();
+      }
+      if (gone) entry.gone?.();
+      else entry.deliver(frame.data, frame.revision);
+    } else if (frame.type === 'error') {
+      // A room may allow fewer subscriptions than the player's open games.
+      // Only the rejected topic falls back to HTTP.
+      entry.fallback = true;
+      this.#syncPolling();
+      if (!entry.pending) this.#poll(frame.topic);
+    }
   }
 
-  #startPolling() {
+  #syncPolling() {
+    if (!this.#topics.size || (this.status === 'live' && ![...this.#topics.values()].some(e => e.fallback))) {
+      clearInterval(this.#pollTimer);
+      this.#pollTimer = null;
+      return;
+    }
     if (this.#pollTimer) return;
     this.#pollTimer = setInterval(() => {
       if (document.visibilityState === 'hidden') return;
       for (const [topic, entry] of this.#topics) {
-        if (!entry.pending) this.#poll(topic);
+        if (!entry.pending && (this.status !== 'live' || entry.fallback)) this.#poll(topic);
       }
     }, POLL_MS * (1 + Math.random() * 0.2));
-  }
-
-  #stopPolling() {
-    clearInterval(this.#pollTimer);
-    this.#pollTimer = null;
   }
 
   async #poll(topic) {
     const entry = this.#topics.get(topic);
     if (!entry) return;
-    const generation = this.#generation;
-    const request = Symbol();
+    entry.pending?.abort();
+    const request = new AbortController();
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
     entry.pending = request;
     try {
-      const data = await entry.poll();
-      if (generation === this.#generation && this.#topics.get(topic) === entry && entry.pending === request) entry.deliver(data, null);
+      const data = await entry.poll({ signal });
+      if (!signal.aborted) entry.deliver(data, null);
     } catch (error) {
       // A path the server rejects (no such game, or an id it cannot parse) never
       // starts to exist: say so. Anything else (offline, 5xx) is retried by polling.
-      if ((error.status === 404 || error.status === 400) && generation === this.#generation && entry.pending === request && this.#topics.get(topic) === entry) entry.gone?.();
+      if (!signal.aborted && (error.status === 404 || error.status === 400)) entry.gone?.();
     } finally {
       if (entry.pending === request) entry.pending = null;
     }

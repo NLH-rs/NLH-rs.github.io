@@ -1,0 +1,25 @@
+# Changelog
+
+Notable changes to the browser and native client. This client release uses the
+same version as the native Cargo package in `src-tauri/Cargo.toml`.
+
+## [0.28.10] - 2026-12-20
+
+### Fixed
+
+- Prevent stale polls and responses from a previous account from replacing
+  newer private table state.
+- Correctly scope voice negotiation and peer callbacks to their connection.
+- Preserve the original players and action tags while a finished hand remains
+  visible after seats are reassigned.
+- Refresh hand-replay card-reveal timing and use shared, accessible tab and
+  choice-group keyboard navigation.
+- Handle narrow, landscape, and right-to-left lobby layouts and keep lobby
+  ordering stable across feed updates.
+
+### Translations
+
+- Correct poker terminology and unclear table controls in Turkish, Urdu,
+  Bengali, Hindi, Tagalog, and Simplified Chinese.
+- Remove unused catalog entries and check locale keys and placeholders against
+  the English catalog.

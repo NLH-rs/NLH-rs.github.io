@@ -8,6 +8,7 @@
 import { h } from '../core/dom.js';
 import { LOCALES, locale, setLocale, t } from '../core/i18n.js';
 import { toast } from './components.js';
+import { groupIndex } from './navigation.js';
 
 // Representative countries for the artwork, not part of the locale's identity.
 // Use the locale's region when specified, otherwise a country associated with the language.
@@ -57,14 +58,8 @@ export function languagePicker() {
 
   // Arrow keys move through the group (one tab stop), like any radio group.
   root.addEventListener('keydown', (event) => {
-    // In a right-to-left page the right arrow goes to the previous language.
-    const side = document.documentElement.dir === 'rtl' ? -1 : 1;
-    const step = { ArrowRight: side, ArrowLeft: -side, ArrowDown: 1, ArrowUp: -1 }[event.key];
-    const home = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : null;
-    if (step === undefined && home === null) return;
-    event.preventDefault();
-    const index = buttons.indexOf(document.activeElement);
-    const next = home ?? (index + step + buttons.length) % buttons.length;
+    const next = groupIndex(event, buttons.indexOf(document.activeElement), buttons.length, { vertical: true });
+    if (next === null) return;
     for (const [i, button] of buttons.entries()) button.tabIndex = i === next ? 0 : -1;
     buttons[next].focus();
   });

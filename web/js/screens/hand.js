@@ -15,7 +15,7 @@ import { notesChanged } from '../core/players.js';
 import { prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { hasNavigated, href, linkHref } from '../core/router.js';
 import { publicRoute } from '../core/server.js';
-import { session, sessionChanged } from '../core/session.js';
+import { session } from '../core/session.js';
 import { assetById } from '../core/store.js';
 import { card, cardSlot, cardText } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
@@ -70,6 +70,7 @@ export function mountHand(root, route) {
   let dealStarted = false;
   let speed = 1;
   let timer = 0;
+  let revealTimer = 0;
   let request = 0;
   let logOpen = false;
   let side = 'log'; // 'log' | the player id shown in the pane
@@ -482,9 +483,18 @@ export function mountHand(root, route) {
   // ----- data -----
 
   function paintReveal() {
+    clearTimeout(revealTimer);
     const note = hand.reveal === 'all' ? t('replay.allRevealed') : revealNote();
     reveal.hidden = !note;
-    reveal.textContent = note;
+    if (reveal.textContent !== note) reveal.textContent = note;
+    const remaining = hand.reveal_at - api.serverNow();
+    if (hand.reveal === 'all' || !(remaining > 0)) return;
+    // Update the relative label at its displayed precision. Allow one second
+    // for the Date header's granularity before fetching newly public cards.
+    const interval = remaining >= 120_000 ? 60_000 : 1000;
+    revealTimer = remaining > interval
+      ? setTimeout(paintReveal, interval)
+      : setTimeout(() => { paintReveal(); load(); }, remaining + 1000);
   }
 
   function revealNote() {
@@ -574,17 +584,13 @@ export function mountHand(root, route) {
   }
 
   const releases = [
-    // Your own cards come with your token: fetch again after signing in or out.
-    sessionChanged.on(() => {
-      if (hand) stageView.paint();
-      load();
-    }),
     prefsChanged.on((key) => {
       if (key === 'sound') paintSound();
-      else if (replay) {
+      else if (replay && key === 'amounts') {
+        paintHeader();
         paintLog();
         paintStep();
-      }
+      } else if (replay && (key === 'deck' || key === 'handHints')) paintStep();
     }),
     notesChanged.on(() => replay && stageView.paint()),
   ];
@@ -597,6 +603,7 @@ export function mountHand(root, route) {
     destroy() {
       request++;
       clearTimeout(timer);
+      clearTimeout(revealTimer);
       showdown?.stop();
       stopWarmingSounds();
       stageView.destroy();

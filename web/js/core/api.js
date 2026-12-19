@@ -63,6 +63,9 @@ async function request(method, path, { body, auth = true, bearer, headers: extra
     if (response.status === 401 && credential && credential === token && bearer === undefined) unauthorized.emit();
     throw new ApiError(response.status, payload?.error ?? 'error', payload?.message ?? t('error.request', { status: response.status }));
   }
+  // A signed-in response can contain private cards or one-time keys. Never
+  // deliver it into the next account, even if the command already committed.
+  if (auth && bearer === undefined && credential !== token) throw new DOMException('Session changed', 'AbortError');
   return payload;
 }
 
@@ -76,19 +79,19 @@ export const del = (path, options) => request('DELETE', path, options);
 // polling and push share one code path.
 export const LOBBY_LIMIT = 200;
 
-export async function fetchLobby() {
+export async function fetchLobby(options) {
   const [games, tournaments] = await Promise.all([
-    get(`/v1/games?limit=${LOBBY_LIMIT}`),
-    get('/v1/tournaments?limit=50'),
+    get(`/v1/games?limit=${LOBBY_LIMIT}`, options),
+    get('/v1/tournaments?limit=50', options),
   ]);
   return { games, tournaments };
 }
 
-export async function fetchAccount() {
+export async function fetchAccount(options) {
   const [me, deposits, withdrawals] = await Promise.all([
-    get('/v1/me'),
-    get('/v1/deposits?limit=50'),
-    get('/v1/withdrawals?limit=50'),
+    get('/v1/me', options),
+    get('/v1/deposits?limit=50', options),
+    get('/v1/withdrawals?limit=50', options),
   ]);
   return { me, deposits, withdrawals };
 }
@@ -105,6 +108,6 @@ export const fetchPlayer = (id) => get(`/v1/players/${encodeURIComponent(id)}`, 
 export const fetchBenchmarks = (query) => get(`/v1/benchmarks?${query}`, { auth: false });
 export const fetchGame = (id) => get(`/v1/games/${encodeURIComponent(id)}`);
 
-export const fetchTable = (id) => get(`/v1/tables/${encodeURIComponent(id)}`);
-export const fetchTournament = (id) => get(`/v1/tournaments/${encodeURIComponent(id)}`);
-export const fetchTournamentTable = (id, n) => get(`/v1/tournaments/${encodeURIComponent(id)}/tables/${Number(n)}`);
+export const fetchTable = (id, options) => get(`/v1/tables/${encodeURIComponent(id)}`, options);
+export const fetchTournament = (id, options) => get(`/v1/tournaments/${encodeURIComponent(id)}`, options);
+export const fetchTournamentTable = (id, n, options) => get(`/v1/tournaments/${encodeURIComponent(id)}/tables/${Number(n)}`, options);

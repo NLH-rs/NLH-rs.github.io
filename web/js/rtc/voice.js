@@ -31,7 +31,7 @@ const VIDEO_FPS = 15;
 const SPEAK_ON = 0.035; // RMS of the time-domain signal, 0..1
 const SPEAK_HOLD_MS = 350;
 const RETRIES = [1000, 3000, 8000];
-// A first connection that has no open data channel by then never got through
+// A connection that has no open data channel by then never got through
 // (the server gives up at 20 s as well). Chrome needs ~30 s to report a failed ICE.
 const CONNECT_TIMEOUT_MS = 15_000;
 
@@ -109,7 +109,6 @@ export class VoiceRoom {
   #timer = 0;
   #sink = null;
   #blocked = new Set(); // media elements whose playback the browser refused
-  #queue = Promise.resolve();
   #wanted = false;
   #attempt = 0;
   #retry = 0;
@@ -138,10 +137,7 @@ export class VoiceRoom {
 
   /** The network is back: do not wait out the rest of a retry delay. */
   #onOnline = () => {
-    if (!this.#wanted || this.state === 'connected' || !this.#retry) return;
-    clearTimeout(this.#retry);
-    this.#retry = 0;
-    this.#connect();
+    if (this.#wanted && this.#retry) this.#connect();
   };
 
   // Tiles that are hidden (a background tab, scrolled or covered away) are
@@ -181,7 +177,9 @@ export class VoiceRoom {
     return false;
   }
 
-  #onPageHide = () => this.#pc?.close();
+  // Retire the peer before closing it: a late close must not count as a drop
+  // or cancel a pending join. Keep the user's device choices for a restore.
+  #onPageHide = () => this.#teardown();
 
   // Back from the back/forward cache: the closed connection is reopened.
   #onPageShow = (event) => {
@@ -214,79 +212,73 @@ export class VoiceRoom {
   /** Leaves the room and releases the devices. */
   leave() {
     this.#wanted = false;
-    clearTimeout(this.#retry);
-    this.#retry = 0;
-    this.#pending.mic += 1;
-    this.#pending.cam += 1;
     this.#opened = false;
-    this.#stopTrack('mic');
-    this.#stopTrack('cam');
     this.#teardown();
     this.#set('idle');
   }
 
   /** Turns the microphone on (asking for permission) or off. */
-  async setMic(on) {
-    if (on && !this.active) await this.join();
-    if (on === this.mic) return;
-    if (on) {
-      const ticket = ++this.#pending.mic;
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO });
-      } catch (error) {
-        throw new Error(deviceError(error, 'microphone'), { cause: error });
-      }
-      // Turned off again, or the room left, while the browser asked: release it.
-      if (ticket !== this.#pending.mic || !this.#wanted) {
-        for (const track of stream.getTracks()) track.stop();
-        return;
-      }
-      this.#micTrack = stream.getAudioTracks()[0];
-      this.#micTrack.onended = () => this.#deviceLost('mic');
-      this.#meters.get(this.#me)?.close();
-      if (this.#context) this.#meters.set(this.#me, new Meter(this.#context, stream));
-      await this.#audioSender?.replaceTrack(this.#micTrack);
-      this.mic = true;
-    } else {
-      this.#pending.mic += 1;
-      this.#stopTrack('mic');
-    }
-    this.#announce();
-    this.changed.emit();
+  setMic(on) {
+    return this.#setDevice('mic', on);
   }
 
   /** Turns the camera on (asking for permission) or off. */
-  async setCam(on) {
-    if (on && !this.active) await this.join();
-    if (on === this.cam) return;
-    if (on) {
-      const ticket = ++this.#pending.cam;
+  setCam(on) {
+    return this.#setDevice('cam', on);
+  }
+
+  async #setDevice(which, on) {
+    const mic = which === 'mic';
+    if (!on) {
+      const wasOn = this[which];
+      this.#stopTrack(which);
+      if (!wasOn) return;
+    } else {
+      if (mic ? this.#micTrack : this.#camTrack) return;
+      // Leaving can supersede the implicit join as well as the permission prompt.
+      const ticket = ++this.#pending[which];
+      const current = () => ticket === this.#pending[which] && this.#wanted;
+      if (!this.active) await this.join();
+      if (!current()) return;
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: VIDEO }).catch((error) => {
+        stream = await navigator.mediaDevices.getUserMedia(mic ? { audio: AUDIO } : { video: VIDEO }).catch((error) => {
           // A camera that cannot do 4:3 or this frame rate still works with looser wishes.
-          if (error?.name !== 'OverconstrainedError') throw error;
+          if (mic || !current() || error?.name !== 'OverconstrainedError') throw error;
           return navigator.mediaDevices.getUserMedia({ video: VIDEO_FALLBACK });
         });
       } catch (error) {
-        throw new Error(deviceError(error, 'camera'), { cause: error });
+        if (!current()) return;
+        throw new Error(deviceError(error, mic ? 'microphone' : 'camera'), { cause: error });
       }
-      if (ticket !== this.#pending.cam || !this.#wanted) {
+      if (!current()) {
         for (const track of stream.getTracks()) track.stop();
         return;
       }
-      this.#camTrack = stream.getVideoTracks()[0];
-      this.#camTrack.onended = () => this.#deviceLost('cam');
-      this.#camTrack.contentHint = 'motion';
-      this.#localVideo ??= this.#videoElement(true);
-      this.#localVideo.srcObject = stream;
-      await this.#videoSender?.replaceTrack(this.#camTrack);
-      await this.#limitVideo();
-      this.cam = true;
-    } else {
-      this.#pending.cam += 1;
-      this.#stopTrack('cam');
+      const track = mic ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
+      track.onended = () => {
+        if (current()) this.#deviceLost(which);
+      };
+      if (mic) {
+        this.#micTrack = track;
+        if (this.#context) this.#meters.set(this.#me, new Meter(this.#context, stream));
+      } else {
+        this.#camTrack = track;
+        track.contentHint = 'motion';
+        this.#localVideo ??= this.#videoElement(true);
+        this.#localVideo.srcObject = stream;
+      }
+      try {
+        const sender = mic ? this.#audioSender : this.#videoSender;
+        await sender?.replaceTrack(track);
+        if (!mic && current()) await this.#limitVideo();
+      } catch (error) {
+        if (!current()) return;
+        this.#stopTrack(which);
+        throw error;
+      }
+      if (!current()) return;
+      this[which] = true;
     }
     this.#announce();
     this.changed.emit();
@@ -294,7 +286,6 @@ export class VoiceRoom {
 
   /** Unplugged, or revoked by the browser: show the device as off and tell the others. */
   #deviceLost(which) {
-    if (which === 'mic' ? !this.#micTrack : !this.#camTrack) return;
     this.#stopTrack(which);
     this.#announce();
     this.changed.emit();
@@ -346,55 +337,87 @@ export class VoiceRoom {
   }
 
   async #connect() {
-    this.#teardown();
-    this.#set('connecting');
+    if (this.#pc || !this.#wanted) return;
+    this.#cancelRetry();
     const pc = new RTCPeerConnection({ bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' });
     this.#pc = pc;
-    this.#audioSender = pc.addTransceiver('audio', { direction: 'sendonly' }).sender;
-    this.#videoSender = pc.addTransceiver('video', { direction: 'sendonly' }).sender;
-    if (this.#micTrack) await this.#audioSender.replaceTrack(this.#micTrack);
-    if (this.#camTrack) await this.#videoSender.replaceTrack(this.#camTrack);
-    const channel = pc.createDataChannel('nlh', { ordered: true });
-    this.#channel = channel;
-    channel.onopen = () => {
-      clearTimeout(this.#connectTimer);
-      this.#opened = true;
-      this.#attempt = 0;
-      this.#set('connected');
-      this.#announce();
-      this.#videoGate.reset();
-    };
-    channel.onmessage = (event) => this.#onMessage(event.data);
-    channel.onclose = () => {
-      if (this.#pc === pc) this.#dropped();
-    };
-    pc.ontrack = (event) => this.#onTrack(event);
-    pc.onconnectionstatechange = () => {
-      if (this.#pc === pc && pc.connectionState === 'failed') this.#dropped();
-    };
-    clearTimeout(this.#connectTimer);
-    this.#connectTimer = setTimeout(() => {
-      if (this.#pc === pc && !this.#opened) this.#dropped();
-    }, CONNECT_TIMEOUT_MS);
+    this.#set('connecting');
+    if (this.#pc !== pc) return;
     try {
-      await pc.setLocalDescription(await pc.createOffer());
+      this.#audioSender = pc.addTransceiver('audio', { direction: 'sendonly' }).sender;
+      this.#videoSender = pc.addTransceiver('video', { direction: 'sendonly' }).sender;
+      if (this.#micTrack) {
+        await this.#audioSender.replaceTrack(this.#micTrack);
+        if (this.#pc !== pc) return;
+      }
+      if (this.#camTrack) {
+        await this.#videoSender.replaceTrack(this.#camTrack);
+        if (this.#pc !== pc) return;
+      }
+      this.#bindPeer(pc);
+      const offer = await pc.createOffer();
+      if (this.#pc !== pc) return;
+      await pc.setLocalDescription(offer);
+      if (this.#pc !== pc) return;
       const reply = await api.post(this.#path, { sdp: pc.localDescription.sdp });
       if (this.#pc !== pc) return;
       await pc.setRemoteDescription({ type: 'answer', sdp: reply.sdp });
-      if (this.cam) await this.#limitVideo();
+      if (this.#pc === pc && this.cam) await this.#limitVideo();
     } catch (error) {
       if (this.#pc !== pc) return;
-      this.#teardown();
       // Not allowed here (not seated, disabled, ...): do not retry.
       if (error instanceof api.ApiError && error.status >= 400 && error.status < 500) {
         this.#wanted = false;
-        this.#stopTrack('mic');
-        this.#stopTrack('cam');
+        this.#teardown();
         this.#set('failed', error.message);
         return;
       }
       this.#lost(error.message);
     }
+  }
+
+  #bindPeer(pc) {
+    const channel = pc.createDataChannel('nlh', { ordered: true });
+    this.#channel = channel;
+    channel.onopen = () => {
+      if (this.#pc !== pc) return;
+      clearTimeout(this.#connectTimer);
+      this.#opened = true;
+      this.#attempt = 0;
+      this.#announce();
+      this.#videoGate.reset();
+      this.#set('connected');
+    };
+    // Serialize offers only within this connection. A stalled answer must not
+    // hold up the next peer, and queued work must never switch peers.
+    let queue = Promise.resolve();
+    channel.onmessage = ({ data }) => {
+      if (this.#pc !== pc) return;
+      let message;
+      try {
+        message = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (message?.type === 'offer') {
+        queue = queue.then(() => this.#answer(pc, message.sdp)).catch(() => {
+          if (this.#pc === pc) this.#lost();
+        });
+      } else if (message?.type === 'peers') this.#onPeers(message.peers ?? []);
+      else if (message?.type === 'bye') this.leave();
+    };
+    channel.onclose = () => {
+      if (this.#pc === pc) this.#dropped();
+    };
+    pc.ontrack = (event) => {
+      if (this.#pc === pc) this.#onTrack(event);
+    };
+    pc.onconnectionstatechange = () => {
+      if (this.#pc === pc && pc.connectionState === 'failed') this.#dropped();
+    };
+    this.#connectTimer = setTimeout(() => {
+      if (this.#pc === pc && channel.readyState !== 'open') this.#dropped();
+    }, CONNECT_TIMEOUT_MS);
   }
 
   /**
@@ -407,31 +430,32 @@ export class VoiceRoom {
       this.#lost();
       return;
     }
-    this.#teardown();
     this.#wanted = false;
-    this.#stopTrack('mic');
-    this.#stopTrack('cam');
+    this.#teardown();
     this.#set('failed', t('voice.unreachable'), true);
   }
 
   /** The connection dropped: retry a few times while the user still wants it. */
   #lost(message = t('voice.disconnected')) {
+    if (this.#attempt >= RETRIES.length) this.#wanted = false;
     this.#teardown();
-    if (!this.#wanted || this.#attempt >= RETRIES.length) {
-      this.#wanted = false;
-      this.#stopTrack('mic');
-      this.#stopTrack('cam');
+    if (!this.#wanted) {
       this.#set('failed', message);
       return;
     }
-    this.#set('connecting');
-    clearTimeout(this.#retry);
     this.#retry = setTimeout(() => {
       if (this.#wanted) this.#connect();
     }, RETRIES[this.#attempt++]);
+    this.#set('connecting');
+  }
+
+  #cancelRetry() {
+    clearTimeout(this.#retry);
+    this.#retry = 0;
   }
 
   #teardown() {
+    this.#cancelRetry();
     clearTimeout(this.#connectTimer);
     this.#videoGate.cancel();
     const pc = this.#pc;
@@ -440,6 +464,10 @@ export class VoiceRoom {
     this.#audioSender = null;
     this.#videoSender = null;
     pc?.close();
+    // Only fully enabled devices carry over. Cancel unfinished captures and
+    // stop any track still being installed on the retiring sender.
+    if (!this.#wanted || !this.mic) this.#stopTrack('mic');
+    if (!this.#wanted || !this.cam) this.#stopTrack('cam');
     clearInterval(this.#timer);
     this.#timer = 0;
     for (const [player, meter] of this.#meters) {
@@ -463,17 +491,20 @@ export class VoiceRoom {
   }
 
   #stopTrack(which) {
+    this.#pending[which] += 1;
     if (which === 'mic') {
-      if (this.#micTrack) this.#micTrack.onended = null;
-      this.#micTrack?.stop();
+      if (!this.#micTrack) return;
+      this.#micTrack.onended = null;
+      this.#micTrack.stop();
       this.#micTrack = null;
       this.#meters.get(this.#me)?.close();
       this.#meters.delete(this.#me);
       this.#audioSender?.replaceTrack(null).catch(() => {});
       this.mic = false;
     } else {
-      if (this.#camTrack) this.#camTrack.onended = null;
-      this.#camTrack?.stop();
+      if (!this.#camTrack) return;
+      this.#camTrack.onended = null;
+      this.#camTrack.stop();
       this.#camTrack = null;
       if (this.#localVideo) this.#localVideo.srcObject = null;
       this.#videoSender?.replaceTrack(null).catch(() => {});
@@ -508,26 +539,13 @@ export class VoiceRoom {
     this.#ensureMeterLoop();
   }
 
-  #onMessage(data) {
-    let message;
-    try {
-      message = JSON.parse(data);
-    } catch {
-      return;
-    }
-    if (message.type === 'offer') this.#queue = this.#queue.then(() => this.#answer(message.sdp)).catch(() => this.#lost());
-    else if (message.type === 'peers') this.#onPeers(message.peers ?? []);
-    else if (message.type === 'bye') {
-      this.#wanted = false;
-      this.leave();
-    }
-  }
-
-  async #answer(sdp) {
-    const pc = this.#pc;
-    if (!pc) return;
+  async #answer(pc, sdp) {
+    if (this.#pc !== pc) return;
     await pc.setRemoteDescription({ type: 'offer', sdp });
-    await pc.setLocalDescription(await pc.createAnswer());
+    if (this.#pc !== pc) return;
+    const answer = await pc.createAnswer();
+    if (this.#pc !== pc) return;
+    await pc.setLocalDescription(answer);
     if (this.#pc === pc) this.#send({ type: 'answer', sdp: pc.localDescription.sdp });
   }
 

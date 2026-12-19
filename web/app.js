@@ -8,11 +8,10 @@ import { modeChanged } from './js/core/mode.js';
 import './js/core/prefs.js';
 import { applyRoomDocument, loadRoom, roomChanged } from './js/core/room.js';
 import { isPrivate, parse, routeChanged } from './js/core/router.js';
-import { API_ORIGIN, crossOrigin, hashRouting } from './js/core/server.js';
+import { API_ORIGIN, hashRouting } from './js/core/server.js';
 import { sessionChanged } from './js/core/session.js';
 import { account, loadAssets, startSync } from './js/core/store.js';
 import { followDeposits } from './js/core/deposit-watch.js';
-import { fail } from './js/ui/components.js';
 import { announceDeposits } from './js/ui/deposit-status.js';
 import { startGameCalls } from './js/ui/game-call.js';
 import { bootSkeleton } from './js/ui/boot.js';
@@ -162,26 +161,27 @@ async function start() {
     phase = 'loading';
     paintRoute(parse(), { navigation: retry });
     if (retry) netStatus(live.status);
-    const controller = crossOrigin ? new AbortController() : null;
-    const timeout = controller ? setTimeout(() => controller.abort(), ROOM_CONNECT_TIMEOUT_MS) : null;
-    const options = { signal: controller?.signal };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ROOM_CONNECT_TIMEOUT_MS);
+    const options = { signal: controller.signal };
     // Branding and the catalogue load in parallel, and only the catalogue
     // gates startup after a short branding grace period.
     const roomReady = loadRoom(options);
+    const assetsReady = loadAssets(options);
+    // Branding may outlive the grace period but not the connection deadline.
+    Promise.allSettled([roomReady, assetsReady]).then(() => clearTimeout(timeout));
     try {
       await Promise.all([
-        loadAssets(options).catch((error) => { if (crossOrigin) throw error; fail(error); }),
+        assetsReady,
         Promise.race([roomReady, new Promise((resolve) => setTimeout(resolve, BRANDING_GRACE_MS))]),
       ]);
     } catch {
-      controller?.abort();
+      controller.abort();
       phase = 'failed';
       clearTimeout(netTimer);
       netbar.hidden = true;
       paintRoute(parse());
       return;
-    } finally {
-      clearTimeout(timeout);
     }
     phase = 'ready';
     show(parse());
@@ -223,6 +223,15 @@ async function start() {
   followDeposits(account);
   announceDeposits();
   startSync();
+  sessionChanged.on(() => {
+    // The last table or replay can contain the previous viewer's hole cards.
+    // Discard it synchronously, even if the next account's fetch stalls.
+    if (current && IMMERSIVE.has(current.name)) {
+      current.screen.destroy?.();
+      current = null;
+      show(parse());
+    }
+  });
   // After the sync: it follows the account's live list of games.
   startGameCalls();
   await ready;

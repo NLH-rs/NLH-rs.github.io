@@ -52,3 +52,13 @@ test('only a rejection of the current session signs the player out', async (t) =
   await assert.rejects(api.get('/v1/me'), { status: 401 });
   assert.equal(expired.mock.callCount(), 1);
 });
+
+test('a successful command from an old viewer never exposes private data to the next one', async t => {
+  const response = Promise.withResolvers();
+  t.mock.method(globalThis, 'fetch', () => response.promise);
+  api.setToken('old');
+  const command = api.post('/v1/tables/example/actions', { revision: 1 });
+  api.setToken('new');
+  response.resolve(Response.json({ revision: 2, private: 'previous viewer' }));
+  await assert.rejects(command, { name: 'AbortError' });
+});

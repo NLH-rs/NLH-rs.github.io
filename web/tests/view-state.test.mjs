@@ -120,3 +120,23 @@ test('every public route names its language alternates; the mode is not part of 
   assert.equal(head.querySelectorAll('link[rel="alternate"][hreflang]').length, 0);
   assert.equal(room.name, 'NLH');
 });
+
+test('rapid history changes supersede a pending language and restore bare-address preferences', async () => {
+  await i18n.setLocale('fr');
+  const visit = path => {
+    location.href = new URL(path, location).href;
+    router.routeChanged.emit(router.parse(), { navigation: true });
+  };
+  visit('/tournaments?lang=de');
+  visit('/cash?lang=fr');
+  await new Promise(setImmediate);
+  assert.equal(i18n.locale(), 'fr');
+  assert.equal(location.search, '?lang=fr');
+  visit('/cash?lang=de');
+  await new Promise(setImmediate);
+  assert.equal(i18n.locale(), 'de');
+  visit('/cash');
+  await new Promise(setImmediate);
+  assert.equal(i18n.locale(), 'fr');
+  assert.equal(location.search, '');
+});

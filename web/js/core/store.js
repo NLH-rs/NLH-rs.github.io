@@ -32,13 +32,11 @@ export class Feed {
   /** Offers a newer state and returns whether it was accepted. */
   offer(data) {
     if (data == null) return false;
-    if (!this.gated && !this.gone && this.value && JSON.stringify(data) === JSON.stringify(this.value)) return false;
-    if (this.gated) {
-      const revision = Number(data.revision);
-      if (revision < this.revision) return false;
-      if (!this.gone && revision === this.revision && this.value !== null && JSON.stringify(data) === JSON.stringify(this.value)) return false;
-      this.revision = revision;
-    }
+    const revision = this.gated ? data.revision : -1;
+    if (!Number.isSafeInteger(revision) || revision < this.revision) return false;
+    // Equal revisions can still carry a changed buy-in range or blind level.
+    if (!this.gone && revision === this.revision && this.value !== null && JSON.stringify(data) === JSON.stringify(this.value)) return false;
+    this.revision = revision;
     this.value = data;
     this.gone = false;
     this.changed.emit(data);
@@ -50,7 +48,7 @@ export class Feed {
     const off = this.changed.on(handler);
     this.#users += 1;
     if (this.#users === 1) this.#start();
-    if (this.value !== null) handler(this.value);
+    if (this.value !== null || this.gone) handler(this.value);
     let active = true;
     return () => {
       if (!active) return;
@@ -60,6 +58,8 @@ export class Feed {
       if (this.#users === 0) {
         this.#release?.();
         this.#release = null;
+        // Don't retain every table (and its private cards) ever visited.
+        if (this.gated && feeds.get(this.topic) === this) feeds.delete(this.topic);
       }
     };
   }
@@ -69,7 +69,9 @@ export class Feed {
       poll: this.poll,
       deliver: (data) => this.offer(data),
       gone: () => {
+        if (this.gone) return;
         this.gone = true;
+        this.value = null;
         this.changed.emit(null);
       },
     });
@@ -84,6 +86,7 @@ export class Feed {
   reset() {
     this.value = null;
     this.revision = -1;
+    this.gone = false;
   }
 }
 
@@ -100,10 +103,10 @@ function feed(topic, poll, gated) {
 
 export const lobbyFeed = () => feed('lobby', api.fetchLobby, false);
 export const accountFeed = () => feed('account', api.fetchAccount, false);
-export const tableFeed = (id) => feed(`table:${id}`, () => api.fetchTable(id), true);
-export const tournamentFeed = (id) => feed(`tournament:${id}`, () => api.fetchTournament(id), true);
+export const tableFeed = (id) => feed(`table:${id}`, (options) => api.fetchTable(id, options), true);
+export const tournamentFeed = (id) => feed(`tournament:${id}`, (options) => api.fetchTournament(id, options), true);
 export const tournamentTableFeed = (id, n) =>
-  feed(`tournament:${id}:table:${n}`, () => api.fetchTournamentTable(id, n), true);
+  feed(`tournament:${id}:table:${n}`, (options) => api.fetchTournamentTable(id, n, options), true);
 
 // ----- assets ------------------------------------------------------------------
 
@@ -112,7 +115,7 @@ let assets = [];
 let assetIndex = new Map();
 
 export async function loadAssets({ signal } = {}) {
-  const next = await api.get('/v1/assets', { signal });
+  const next = await api.get('/v1/assets', { signal, auth: false });
   if (!Array.isArray(next)) throw new Error('Invalid asset catalogue');
   if (JSON.stringify(next) === JSON.stringify(assets)) return;
   assets = next;
@@ -165,7 +168,7 @@ export function startSync() {
     for (const f of feeds.values()) f.reset();
     live.restart();
     followAccount();
-    for (const f of feeds.values()) f.refresh();
+    for (const f of feeds.values()) if (f.topic !== 'account') f.refresh();
   });
   live.restart();
   followAccount();
