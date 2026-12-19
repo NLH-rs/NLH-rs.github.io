@@ -58,9 +58,9 @@ local development; browser policies may still restrict it.
 ## Languages
 
 Edit `web/locales/en.js`, then run `node web/tools/i18n.mjs sync` and
-translate the new entries in each dictionary. `--check` validates all 20
-languages, including placeholders and the pinned plural forms in
-`web/tools/plurals.json`. Add a new language to `LOCALES` in
+translate the new entries in each dictionary. `--check` rejects untranslated
+entries marked `TODO` and validates placeholders and the pinned plural forms
+in `web/tools/plurals.json` across all 20 languages. Add a new language to `LOCALES` in
 `web/js/core/locales.js` (also read by the build) and keep `web/theme-init.js`
 in sync; `--check` compares them.
 

@@ -552,18 +552,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{tables}-এ {count}টি খালি সিট',
   'lobby.fact.allFull': '{tables}, সব ভরা: আপনার জন্য একটি নতুন খোলে',
   'lobby.watch': 'একটি টেবিল দেখুন',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'ক্যাশ টেবিল দেখুন',
+  'lobby.watchTournaments': 'টুর্নামেন্টের টেবিল দেখুন',
+  'lobby.searchCashTables': 'টেবিলের নাম, অ্যাসেট, স্টেক বা আইডি দিয়ে খুঁজুন',
+  'lobby.searchTournamentTables': 'খেলোয়াড়, টুর্নামেন্ট, অ্যাসেট বা টেবিল নম্বর দিয়ে খুঁজুন',
+  'lobby.tableOccupancy': '{seats}টি সিটের মধ্যে {occupied}টি ভরা',
+  'lobby.handLive': 'হ্যান্ড চলছে',
+  'lobby.betweenHands': 'হ্যান্ড শুরুর অপেক্ষায়',
+  'lobby.noWatchTables': 'দেখার জন্য কোনো টেবিল নেই',
+  'lobby.moreTables': 'আরও টেবিল দেখান',
+  'lobby.refreshTables': 'টেবিলের তালিকা রিফ্রেশ করুন',
+  'lobby.watchFailed': 'টেবিলের তালিকা লোড করা যায়নি।',
+  'lobby.watchUnavailable': 'এই সার্ভারে টেবিল খোঁজার সুবিধা নেই।',
   'lobby.joinTitle': 'খেলতে যোগ দিন',
   'lobby.joinInfo': 'সিট নিতে একটি টেবিলের নাম বেছে নিন। ই-মেইল নয়, পাসওয়ার্ডও নয়: আপনার ডিভাইস একটি গোপন কী রাখে।',
   'lobby.loadingBalance': 'আপনার ব্যালেন্স লোড হচ্ছে',
@@ -912,7 +912,7 @@ export default {
   'table.actInAdvance': 'আগে থেকে চাল দিন',
   'table.tapToLeave': 'ছাড়তে আবার ট্যাপ করুন',
   'table.leave': 'ছাড়ুন',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'হ্যান্ড শেষ হলে টেবিল ছাড়ুন',
   'table.left': 'আপনি টেবিল ছেড়েছেন। আপনার চিপস ব্যালেন্সে ফিরে এসেছে।',
   'table.leavesAfterShort': 'এই হ্যান্ড শেষ হলে আপনি চলে যাবেন।',
   'table.yourTurnSentence': 'আপনার চাল।',

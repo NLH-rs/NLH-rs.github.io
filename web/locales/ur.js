@@ -552,18 +552,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{tables} میں {count} خالی سیٹیں',
   'lobby.fact.allFull': '{tables}، سب بھری: آپ کے لیے نئی کھلتی ہے',
   'lobby.watch': 'ایک ٹیبل دیکھیں',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'کیش ٹیبلز دیکھیں',
+  'lobby.watchTournaments': 'ٹورنامنٹ کی ٹیبلز دیکھیں',
+  'lobby.searchCashTables': 'ٹیبل کے نام، اثاثے، داؤ یا آئی ڈی سے تلاش کریں',
+  'lobby.searchTournamentTables': 'کھلاڑی، ٹورنامنٹ، اثاثے یا ٹیبل نمبر سے تلاش کریں',
+  'lobby.tableOccupancy': '{seats} میں سے {occupied} سیٹیں بھری ہیں',
+  'lobby.handLive': 'ہینڈ جاری ہے',
+  'lobby.betweenHands': 'ہینڈ شروع ہونے کا انتظار',
+  'lobby.noWatchTables': 'دیکھنے کے لیے کوئی ٹیبل نہیں ہے',
+  'lobby.moreTables': 'مزید ٹیبلز دکھائیں',
+  'lobby.refreshTables': 'ٹیبلز کی فہرست ریفریش کریں',
+  'lobby.watchFailed': 'ٹیبلز کی فہرست لوڈ نہیں ہو سکی۔',
+  'lobby.watchUnavailable': 'اس سرور پر ٹیبلز تلاش کرنے کی سہولت دستیاب نہیں ہے۔',
   'lobby.joinTitle': 'کھیلنے کے لیے شامل ہوں',
   'lobby.joinInfo': 'سیٹ لینے کے لیے ٹیبل کا نام چنیں۔ نہ ای میل، نہ پاس ورڈ: آپ کا آلہ ایک نجی کلید محفوظ رکھتا ہے۔',
   'lobby.loadingBalance': 'آپ کا بیلنس لوڈ ہو رہا ہے',
@@ -912,7 +912,7 @@ export default {
   'table.actInAdvance': 'پہلے سے چال چلیں',
   'table.tapToLeave': 'چھوڑنے کے لیے دوبارہ ٹیپ کریں',
   'table.leave': 'چھوڑیں',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'ہینڈ ختم ہونے پر ٹیبل چھوڑیں',
   'table.left': 'آپ نے ٹیبل چھوڑ دی۔ آپ کے چپس بیلنس میں واپس آ گئے۔',
   'table.leavesAfterShort': 'یہ ہینڈ ختم ہوتے ہی آپ نکل جائیں گے۔',
   'table.yourTurnSentence': 'آپ کی باری ہے۔',

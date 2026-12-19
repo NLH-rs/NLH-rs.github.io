@@ -565,18 +565,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} places libres sur {tables}',
   'lobby.fact.allFull': '{tables}, aucune place libre : une nouvelle table s’ouvre pour vous',
   'lobby.watch': 'Observer une table',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'Observer les tables de cash game',
+  'lobby.watchTournaments': 'Observer les tables de tournoi',
+  'lobby.searchCashTables': 'Rechercher par nom de table, actif, limites ou identifiant',
+  'lobby.searchTournamentTables': 'Rechercher par joueur, tournoi, actif ou numéro de table',
+  'lobby.tableOccupancy': '{occupied} / {seats} places',
+  'lobby.handLive': 'Main en cours',
+  'lobby.betweenHands': 'En attente d’une main',
+  'lobby.noWatchTables': 'Aucune table à observer',
+  'lobby.moreTables': 'Afficher plus de tables',
+  'lobby.refreshTables': 'Actualiser la liste des tables',
+  'lobby.watchFailed': 'Impossible de charger les tables.',
+  'lobby.watchUnavailable': 'Ce serveur ne permet pas de rechercher des tables.',
   'lobby.joinTitle': 'Inscrivez-vous pour jouer',
   'lobby.joinInfo': 'Choisissez un pseudo pour vous installer à une table. Ni adresse e-mail ni mot de passe : votre appareil conserve une clé privée.',
   'lobby.loadingBalance': 'Chargement de votre solde',
@@ -927,7 +927,7 @@ export default {
   'table.actInAdvance': 'Choisir son action à l’avance',
   'table.tapToLeave': 'Appuyez à nouveau pour quitter',
   'table.leave': 'Quitter',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'Quitter à la fin de la main',
   'table.left': 'Vous avez quitté la table. Vos jetons ont été recrédités sur votre solde.',
   'table.leavesAfterShort': 'Vous partirez à la fin de cette main.',
   'table.yourTurnSentence': 'À vous de jouer.',

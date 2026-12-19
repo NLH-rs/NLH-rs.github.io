@@ -552,18 +552,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} صندلی خالی در {tables}',
   'lobby.fact.allFull': '{tables}، همه پر: یکی جدید برای شما باز می‌شود',
   'lobby.watch': 'تماشای یک میز',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'تماشای میزهای نقدی',
+  'lobby.watchTournaments': 'تماشای میزهای تورنمنت',
+  'lobby.searchCashTables': 'جستجو بر اساس نام میز، دارایی، مبلغ بلایندها یا شناسه',
+  'lobby.searchTournamentTables': 'جستجو بر اساس نام بازیکن، تورنمنت، دارایی یا شمارهٔ میز',
+  'lobby.tableOccupancy': '{occupied} از {seats} صندلی پر است',
+  'lobby.handLive': 'دست در جریان است',
+  'lobby.betweenHands': 'در انتظار شروع دست',
+  'lobby.noWatchTables': 'میزی برای تماشا نیست',
+  'lobby.moreTables': 'نمایش میزهای بیشتر',
+  'lobby.refreshTables': 'به‌روزرسانی فهرست میزها',
+  'lobby.watchFailed': 'فهرست میزها بارگذاری نشد.',
+  'lobby.watchUnavailable': 'این سرور از امکان یافتن میزها پشتیبانی نمی‌کند.',
   'lobby.joinTitle': 'برای بازی وارد شوید',
   'lobby.joinInfo': 'یک نام میز انتخاب کنید تا سر میز بنشینید. نه ایمیل، نه رمز عبور: دستگاه شما یک کلید خصوصی نگه می‌دارد.',
   'lobby.loadingBalance': 'در حال بارگذاری موجودی شما',
@@ -912,7 +912,7 @@ export default {
   'table.actInAdvance': 'از قبل عمل کنید',
   'table.tapToLeave': 'برای خروج دوباره ضربه بزنید',
   'table.leave': 'خروج',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'خروج پس از پایان دست',
   'table.left': 'میز را ترک کردید. چیپ‌های شما به موجودی برگشت.',
   'table.leavesAfterShort': 'وقتی این دست تمام شود، می‌روید.',
   'table.yourTurnSentence': 'نوبت شماست.',

@@ -539,18 +539,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} ghế trống tại {tables}',
   'lobby.fact.allFull': '{tables}, đã đầy hết: một bàn mới mở cho bạn',
   'lobby.watch': 'Xem một bàn',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'Xem bàn cash game',
+  'lobby.watchTournaments': 'Xem bàn giải đấu',
+  'lobby.searchCashTables': 'Tìm theo tên bàn, tài sản, mức cược hoặc ID',
+  'lobby.searchTournamentTables': 'Tìm theo người chơi, giải đấu, tài sản hoặc số bàn',
+  'lobby.tableOccupancy': '{occupied} / {seats} ghế',
+  'lobby.handLive': 'Ván đang diễn ra',
+  'lobby.betweenHands': 'Đang chờ ván mới',
+  'lobby.noWatchTables': 'Không có bàn nào để xem',
+  'lobby.moreTables': 'Hiện thêm bàn',
+  'lobby.refreshTables': 'Làm mới danh sách bàn',
+  'lobby.watchFailed': 'Không tải được danh sách bàn.',
+  'lobby.watchUnavailable': 'Máy chủ này không hỗ trợ tìm bàn.',
   'lobby.joinTitle': 'Tham gia để chơi',
   'lobby.joinInfo': 'Chọn tên bàn để ngồi xuống. Không cần email, không cần mật khẩu: thiết bị của bạn giữ một khóa riêng.',
   'lobby.loadingBalance': 'Đang tải số dư của bạn',
@@ -897,7 +897,7 @@ export default {
   'table.actInAdvance': 'Hành động trước',
   'table.tapToLeave': 'Chạm lần nữa để rời',
   'table.leave': 'Rời',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'Rời bàn sau ván này',
   'table.left': 'Bạn đã rời bàn. Chip đã trả về số dư của bạn.',
   'table.leavesAfterShort': 'Bạn rời bàn khi ván này kết thúc.',
   'table.yourTurnSentence': 'Đến lượt bạn.',

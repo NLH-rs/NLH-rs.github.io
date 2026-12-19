@@ -552,18 +552,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} vrije plaatsen aan {tables}',
   'lobby.fact.allFull': '{tables}, allemaal vol: er opent een nieuwe tafel voor je',
   'lobby.watch': 'Meekijken aan een tafel',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'Meekijken aan cashgametafels',
+  'lobby.watchTournaments': 'Meekijken aan toernooitafels',
+  'lobby.searchCashTables': 'Zoeken op tafelnaam, activum, inzetniveau of ID',
+  'lobby.searchTournamentTables': 'Zoeken op speler, toernooi, activum of tafelnummer',
+  'lobby.tableOccupancy': '{occupied} van {seats} plaatsen bezet',
+  'lobby.handLive': 'Hand bezig',
+  'lobby.betweenHands': 'Wachten op een hand',
+  'lobby.noWatchTables': 'Geen tafels om mee te kijken',
+  'lobby.moreTables': 'Meer tafels tonen',
+  'lobby.refreshTables': 'Tafellijst vernieuwen',
+  'lobby.watchFailed': 'De tafels konden niet worden geladen.',
+  'lobby.watchUnavailable': 'Op deze server kun je niet naar tafels zoeken.',
   'lobby.joinTitle': 'Meld je aan om te spelen',
   'lobby.joinInfo': 'Kies een spelersnaam om aan te schuiven. Geen e-mail of wachtwoord nodig: je apparaat bewaart een privésleutel.',
   'lobby.loadingBalance': 'Je saldo laden',
@@ -912,7 +912,7 @@ export default {
   'table.actInAdvance': 'Actie vooraf kiezen',
   'table.tapToLeave': 'Tik nogmaals om te vertrekken',
   'table.leave': 'Vertrekken',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'Vertrekken na deze hand',
   'table.left': 'Je hebt de tafel verlaten. Je chips zijn weer bij je saldo opgeteld.',
   'table.leavesAfterShort': 'Je vertrekt na deze hand.',
   'table.yourTurnSentence': 'Je bent aan de beurt.',

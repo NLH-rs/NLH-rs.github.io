@@ -3,7 +3,7 @@
 //
 //   node web/tools/i18n.mjs check   keys used in the code exist in en.js, every
 //                                   language has exactly the keys it needs, with
-//                                   the same {placeholders}; prints progress
+//                                   the same {placeholders}, and no TODO translations
 //   node web/tools/i18n.mjs sync    rewrites every language file in en.js's
 //                                   order: translations are kept verbatim, new
 //                                   keys are added as English marked `// TODO`,
@@ -153,10 +153,11 @@ async function check() {
       continue;
     }
     const text = readFileSync(file, 'utf8');
-    const todo = text.split('\n').filter((line) => keyOfLine(line) && line.includes(TODO)).length;
+    const pending = text.split('\n').filter(line => line.trimEnd().endsWith(TODO)).map(keyOfLine).filter(Boolean);
     const messages = await load(def.code);
     const expected = new Set(expectedKeys(en, def));
-    console.log(`${def.code} ${def.name}: ${expected.size - todo}/${expected.size} translated${todo ? `, ${todo} marked TODO` : ''}`);
+    console.log(`${def.code} ${def.name}: ${expected.size - pending.length}/${expected.size} translated`);
+    for (const key of pending) report(`${def.code}: ${key} still marked TODO`);
     for (const key of expected) if (!(key in messages)) report(`${def.code}: missing ${key}`);
     for (const key of Object.keys(messages)) if (!expected.has(key)) report(`${def.code}: unexpected ${key}`);
     for (const key of expected) {

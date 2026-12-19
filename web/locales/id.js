@@ -539,18 +539,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} kursi kosong di {tables}',
   'lobby.fact.allFull': '{tables}, semuanya penuh: yang baru dibuka untuk Anda',
   'lobby.watch': 'Tonton meja',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'Tonton meja cash game',
+  'lobby.watchTournaments': 'Tonton meja turnamen',
+  'lobby.searchCashTables': 'Cari berdasarkan nama meja, aset, nilai taruhan, atau ID',
+  'lobby.searchTournamentTables': 'Cari berdasarkan pemain, turnamen, aset, atau nomor meja',
+  'lobby.tableOccupancy': '{occupied} / {seats} kursi',
+  'lobby.handLive': 'Tangan sedang berlangsung',
+  'lobby.betweenHands': 'Menunggu tangan berikutnya',
+  'lobby.noWatchTables': 'Tidak ada meja yang bisa ditonton',
+  'lobby.moreTables': 'Tampilkan lebih banyak meja',
+  'lobby.refreshTables': 'Muat ulang daftar meja',
+  'lobby.watchFailed': 'Daftar meja tidak dapat dimuat.',
+  'lobby.watchUnavailable': 'Server ini tidak mendukung pencarian meja.',
   'lobby.joinTitle': 'Gabung untuk bermain',
   'lobby.joinInfo': 'Pilih nama meja untuk duduk. Tanpa email, tanpa kata sandi: perangkat Anda menyimpan kunci pribadi.',
   'lobby.loadingBalance': 'Memuat saldo Anda',
@@ -897,7 +897,7 @@ export default {
   'table.actInAdvance': 'Bertindak lebih dulu',
   'table.tapToLeave': 'Ketuk lagi untuk keluar',
   'table.leave': 'Keluar',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'Keluar setelah tangan ini',
   'table.left': 'Anda keluar dari meja. Chip Anda kembali ke saldo.',
   'table.leavesAfterShort': 'Anda keluar saat tangan ini berakhir.',
   'table.yourTurnSentence': 'Giliran Anda.',

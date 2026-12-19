@@ -578,18 +578,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} вільних місць за {tables}',
   'lobby.fact.allFull': '{tables}: усе зайнято, для вас відкриється новий',
   'lobby.watch': 'Дивитися стіл',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'Дивитися кеш-ігри',
+  'lobby.watchTournaments': 'Дивитися турнірні столи',
+  'lobby.searchCashTables': 'Шукати за назвою столу, активом, ставками або ID',
+  'lobby.searchTournamentTables': 'Шукати за гравцем, турніром, активом або номером столу',
+  'lobby.tableOccupancy': 'Зайняті місця: {occupied} / {seats}',
+  'lobby.handLive': 'Триває роздача',
+  'lobby.betweenHands': 'Очікування роздачі',
+  'lobby.noWatchTables': 'Немає столів для перегляду',
+  'lobby.moreTables': 'Показати більше столів',
+  'lobby.refreshTables': 'Оновити список столів',
+  'lobby.watchFailed': 'Не вдалося завантажити список столів.',
+  'lobby.watchUnavailable': 'Цей сервер не підтримує пошук столів.',
   'lobby.joinTitle': 'Увійдіть, щоб грати',
   'lobby.joinInfo': 'Оберіть ігрове ім’я, щоб сісти за стіл. Без пошти й пароля: ваш пристрій зберігає приватний ключ.',
   'lobby.loadingBalance': 'Завантажуємо ваш баланс',
@@ -942,7 +942,7 @@ export default {
   'table.actInAdvance': 'Дія наперед',
   'table.tapToLeave': 'Натисніть ще раз, щоб вийти',
   'table.leave': 'Вийти',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'Вийти після роздачі',
   'table.left': 'Ви вийшли з-за столу. Фішки повернулися на баланс.',
   'table.leavesAfterShort': 'Ви вийдете, коли закінчиться роздача.',
   'table.yourTurnSentence': 'Ваш хід.',

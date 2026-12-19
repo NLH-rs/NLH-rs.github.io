@@ -565,18 +565,18 @@ export default {
   'lobby.fact.openSeatsAt.other': '{count} assentos livres em {tables}',
   'lobby.fact.allFull': '{tables}, todas lotadas: uma nova abre para você',
   'lobby.watch': 'Assistir a uma mesa',
-  'lobby.watchCash': 'Watch cash tables', // TODO
-  'lobby.watchTournaments': 'Watch tournament tables', // TODO
-  'lobby.searchCashTables': 'Search by table name, asset, stakes, or ID', // TODO
-  'lobby.searchTournamentTables': 'Search by player, tournament, asset, or table number', // TODO
-  'lobby.tableOccupancy': '{occupied} / {seats} seats', // TODO
-  'lobby.handLive': 'Hand in play', // TODO
-  'lobby.betweenHands': 'Waiting for a hand', // TODO
-  'lobby.noWatchTables': 'No tables to watch', // TODO
-  'lobby.moreTables': 'Show more tables', // TODO
-  'lobby.refreshTables': 'Refresh tables', // TODO
-  'lobby.watchFailed': 'Could not load tables.', // TODO
-  'lobby.watchUnavailable': 'This server does not support table discovery.', // TODO
+  'lobby.watchCash': 'Assistir a mesas de cash game',
+  'lobby.watchTournaments': 'Assistir a mesas de torneio',
+  'lobby.searchCashTables': 'Buscar por nome da mesa, ativo, limites ou ID',
+  'lobby.searchTournamentTables': 'Buscar por jogador, torneio, ativo ou número da mesa',
+  'lobby.tableOccupancy': '{occupied} / {seats} assentos',
+  'lobby.handLive': 'Mão em andamento',
+  'lobby.betweenHands': 'Aguardando uma mão',
+  'lobby.noWatchTables': 'Nenhuma mesa para assistir',
+  'lobby.moreTables': 'Mostrar mais mesas',
+  'lobby.refreshTables': 'Atualizar lista de mesas',
+  'lobby.watchFailed': 'Não foi possível carregar as mesas.',
+  'lobby.watchUnavailable': 'Este servidor não oferece busca de mesas.',
   'lobby.joinTitle': 'Entre para jogar',
   'lobby.joinInfo': 'Escolha um nome de mesa para sentar. Sem e-mail, sem senha: seu dispositivo guarda uma chave privada.',
   'lobby.loadingBalance': 'Carregando seu saldo',
@@ -927,7 +927,7 @@ export default {
   'table.actInAdvance': 'Agir antecipadamente',
   'table.tapToLeave': 'Toque de novo para sair',
   'table.leave': 'Sair',
-  'table.leaveAfterHand': 'Leave after hand', // TODO
+  'table.leaveAfterHand': 'Sair após esta mão',
   'table.left': 'Você saiu da mesa. Suas fichas voltaram ao seu saldo.',
   'table.leavesAfterShort': 'Você sai quando esta mão terminar.',
   'table.yourTurnSentence': 'Sua vez.',
