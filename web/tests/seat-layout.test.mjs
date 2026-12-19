@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { layoutTable, seatOrder, seatTile } from '../js/poker/geometry.js';
+import { BET_WIDTH, layoutTable, seatOrder, seatTile } from '../js/poker/geometry.js';
 
 test('every physical seat can be the sole hero without changing clockwise order', () => {
   for (let count = 2; count <= 9; count += 1) {
@@ -102,4 +102,33 @@ test('video tiles scale with the seat and keep one aspect ratio', () => {
   const large = seatTile(layoutTable(1920, 1000, 9, { corners: 52 }).seats[1]);
   assert.ok(large.w > small.w);
   assert.ok(Math.abs(small.w / small.h - large.w / large.h) < 0.01);
+});
+
+test('short replay stages keep reserved cameras and hero cards clear of the board and pot', () => {
+  for (const [width, height] of [[560, 156], [480, 170], [540, 200], [380, 235]]) {
+    for (const corners of [0, 52]) {
+      for (let count = 2; count <= 9; count += 1) {
+        const { seats, board } = layoutTable(width, height, count, { corners });
+        const center = { x: board.x, y: board.y - 13, w: board.width, h: board.height + 26 };
+        assert.ok(seats.every((seat) => !clash(seatTile(seat), center)), `${width}x${height}, ${count}, corners=${corners}`);
+      }
+    }
+  }
+});
+
+test('wagers including their chip overhang are placed outside cameras, hero cards and the board', () => {
+  for (const [width, height] of VIEWPORTS) {
+    for (let count = 2; count <= 10; count += 1) {
+      const { seats, board } = layoutTable(width, height, count, { corners: 52 });
+      const community = { x: board.x, y: board.y, w: board.width, h: board.height };
+      const pot = { x: board.x, y: board.y - board.height / 2 - 13, w: board.compact ? 86 : Math.max(100, Math.min(board.width, 152)), h: 26 };
+      for (const seat of seats) {
+        const wager = { ...seat.bet, y: seat.bet.y - 4, w: seat.betW, h: seat.betW === BET_WIDTH ? 30 : 24 };
+        const where = `${width}x${height}, ${count}, seat at ${seat.x},${seat.y}`;
+        assert.ok([...seats, community, pot].every((item) => !clash(wager, item)), where);
+        assert.ok(wager.x - wager.w / 2 >= 0 && wager.x + wager.w / 2 <= width, where);
+        assert.ok(wager.y - wager.h / 2 >= 0 && wager.y + wager.h / 2 <= height, where);
+      }
+    }
+  }
 });

@@ -10,10 +10,12 @@ import { hasMessage, t } from '../core/i18n.js';
 import { go, href } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, assetById, refreshAccount, tournamentFeed } from '../core/store.js';
+import { tournamentSoundCues } from '../poker/table-sounds.js';
 import { handList } from '../ui/hands.js';
 import { setMeta } from '../core/meta.js';
 import { button } from '../ui/button.js';
 import { avatar, busy, confirmButton, emptyState, everySecond, phasePill, sk, skeleton, tokenMark, VirtualList } from '../ui/components.js';
+import { tableSound, warmTableSounds } from '../ui/feedback.js';
 import { icon, tableIcon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
 import { depositPanel, depositPanelSkeleton } from '../ui/deposit-panel.js';
@@ -467,6 +469,7 @@ export function mountTournament(root, route) {
   }
 
   const releases = [
+    warmTableSounds(),
     feed.use((value) => {
       if (!value) {
         data = null;
@@ -475,6 +478,7 @@ export function mountTournament(root, route) {
       }
       // Back from a "closed" message (a 404 that passed): put the page back together.
       if (!page.contains(body)) render(page, hero, cta, tabsEl, body);
+      if (!document.hidden) for (const cue of tournamentSoundCues(data?.tournament, value.tournament, session.id)) tableSound(cue);
       data = value;
       payouts = payoutPlan(data);
       const tn = data.tournament;

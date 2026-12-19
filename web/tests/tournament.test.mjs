@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 // Exercise the source modules without assembling dist.
-// Only network/session and the unrelated dialogs/history are replaced.
+// Network/session and unrelated dialogs, audio playback and history are replaced.
 const club = new URL('../', import.meta.url);
 const stubs = `data:text/javascript,${encodeURIComponent(`
   export const feed = {
@@ -19,8 +19,9 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   export const linkHref = path => path;
   export const inviteButton = () => null, openDeposit = () => {}, joinPanel = () => {};
   export const handList = () => ({ el: document.createElement('div'), destroy() {} });
+  export const tableSound = cue => globalThis.testSounds?.push(cue), warmTableSounds = () => () => {};
 `)}`;
-const mock = new Set(['api', 'router', 'session', 'store', 'meta', 'hands', 'invite', 'cashier', 'join']);
+const mock = new Set(['api', 'router', 'session', 'store', 'meta', 'hands', 'invite', 'cashier', 'join', 'feedback']);
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (context.parentURL?.startsWith(club.href) && specifier.startsWith('.')) {
@@ -255,4 +256,20 @@ test('a visitor who is not playing still sees the card, so the page keeps its he
   assert.match(root.querySelector('.cta-card').textContent, /Cancelled/);
   feed.deliver(state({ phase: 'finished', prize_pool: 0 }));
   assert.match(root.querySelector('.cta-card').textContent, /Finished/);
+});
+
+test('overview sounds use live level and prize transitions, not the current snapshot', async context => {
+  const { session } = await import(stubs);
+  globalThis.testSounds = [];
+  session.id = 'a';
+  context.after(() => { delete session.id; delete globalThis.testSounds; });
+  mount(context);
+  const running = { phase: 'running', prize_pool: 202, blind_level: { level: 1, small_blind: 2, big_blind: 4 } };
+  feed.deliver(state(running));
+  assert.deepEqual(globalThis.testSounds, []);
+  feed.deliver(state({ ...running, blind_level: { level: 2, small_blind: 5, big_blind: 10 } }));
+  const finished = state({ phase: 'finished', prize_pool: 202, standings: [{ player: 'a', place: 1, prize: 202 }] });
+  feed.deliver(finished);
+  feed.deliver(finished);
+  assert.deepEqual(globalThis.testSounds, ['level', 'prizes']);
 });

@@ -33,7 +33,7 @@ export function playerPanel({ id, name, agent = false, seat = null }) {
     h(
       'div',
       { class: 'pp-head' },
-      avatar(name, id, 'lg'),
+      avatar(name, id, 'lg', { agent }),
       h(
         'div',
         { class: 'pp-who' },

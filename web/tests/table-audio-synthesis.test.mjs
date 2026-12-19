@@ -4,13 +4,14 @@ import test from 'node:test';
 import { Emitter } from '../js/core/emitter.js';
 
 let fixture = 0;
-async function setup({ sound = true, audio = true } = {}) {
+async function setup({ sound = true, audio = true, decode = null } = {}) {
   const prefs = { sound, haptics: true };
   const prefsChanged = new Emitter();
   const gestures = new Map();
   const vibrations = [];
   const contexts = [];
   const userActivation = { isActive: false, hasBeenActive: false };
+  const requests = [];
   const connectable = () => ({
     connect(dest) { this.dest = dest; return dest; },
     disconnect() { this.dest = null; },
@@ -33,6 +34,9 @@ async function setup({ sound = true, audio = true } = {}) {
     createGain() {
       return { ...connectable(), gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } };
     }
+    createDynamicsCompressor() {
+      return { ...connectable(), threshold: {}, knee: {}, ratio: {}, attack: {}, release: {} };
+    }
     createOscillator() {
       const osc = { ...connectable(), frequency: {}, start() {}, stop() {} };
       this.oscillators.push(osc);
@@ -54,6 +58,14 @@ async function setup({ sound = true, audio = true } = {}) {
     AudioContext: audio ? AudioContext : undefined,
     addEventListener(type, fn) { gestures.set(type, fn); },
   };
+  const originalFetch = globalThis.fetch;
+  if (decode) {
+    globalThis.fetch = async (url) => {
+      requests.push(url.pathname);
+      return { ok: !url.pathname.endsWith('/fold.mp3'), arrayBuffer: async () => new ArrayBuffer(8) };
+    };
+    AudioContext.prototype.decodeAudioData = decode;
+  }
   Object.defineProperty(navigator, 'userActivation', { configurable: true, value: userActivation });
   navigator.vibrate = (pattern) => vibrations.push(pattern);
   globalThis.tableAudioPrefs = { prefs, prefsChanged };
@@ -70,9 +82,10 @@ async function setup({ sound = true, audio = true } = {}) {
   try {
     const feedback = await import(`../js/ui/feedback.js?fixture=${id}`);
     return {
-      ...feedback, contexts, vibrations, userActivation,
+      ...feedback, contexts, vibrations, userActivation, requests,
       gesture(type, isTrusted = true) { gestures.get(type)({ isTrusted }); },
       setSound(value) { prefs.sound = value; prefsChanged.emit('sound'); },
+      restoreFetch() { globalThis.fetch = originalFetch; },
     };
   } finally {
     hook.deregister();
@@ -89,8 +102,8 @@ test('table sounds are short, quiet synthesized samples, made only after gesture
   userActivation.isActive = true;
   gesture('pointerup');
   const [ctx] = contexts;
-  const cues = ['deal', 'board', 'fold', 'check', 'call', 'bet', 'raise', 'all_in',
-    'blind', 'collect', 'reveal', 'award', 'join', 'leave'];
+  const cues = ['deal', 'flop', 'fold', 'check', 'call', 'bet', 'raise', 'all-in',
+    'blind', 'pot-sweep', 'showdown', 'win-small', 'sit', 'stand'];
   for (const cue of cues) {
     tableSound(cue);
     ctx.currentTime += 0.3;
@@ -98,6 +111,9 @@ test('table sounds are short, quiet synthesized samples, made only after gesture
   tableSound('unknown');
   tableSound('constructor');
   assert.equal(ctx.sources.length, cues.length);
+  const limiter = ctx.sources[0].dest.dest;
+  assert.equal(limiter.threshold.value, -24, 'overlapping cues share a quiet master compressor');
+  assert.equal(limiter.dest, ctx.destination);
   for (const { buffer } of ctx.sources) {
     const samples = buffer.getChannelData(0);
     assert.ok(samples.length < ctx.sampleRate / 4, 'sound lasts less than 250 ms');
@@ -116,11 +132,13 @@ test('rapid events keep distinct blind posts and stagger with a bounded lead', a
   userActivation.isActive = true;
   gesture('keydown');
   const [ctx] = contexts;
-  for (const cue of ['blind', 'blind', 'deal', 'call', 'raise', 'all_in']) tableSound(cue);
+  for (const cue of ['blind', 'blind', 'deal', 'call', 'raise', 'all-in']) tableSound(cue);
   assert.deepEqual(ctx.sources.map(({ time }) => Math.round(time * 1000)), [0, 32, 64, 96, 128, 160]);
   for (let i = 0; i < 30; i++) tableSound('check');
   assert.ok(ctx.sources.length > 6 && ctx.sources.length < 36);
   assert.ok(ctx.sources.at(-1).time <= 0.5);
+  tableSound('urgent', true);
+  assert.equal(ctx.oscillators.length, 1, 'the clock alert is not dropped behind a betting burst');
   ctx.currentTime = 0.6;
   tableSound('blind');
   assert.equal(ctx.sources.at(-1).time, 0.6);
@@ -136,7 +154,7 @@ test('the enable gesture unlocks from mute; mute cuts audio but preserves haptic
   assert.equal(ctx.resumes, 1, 'resumes during the preference handler itself');
   fx.userActivation.isActive = false;
 
-  fx.tableSound('board');
+  fx.tableSound('flop');
   fx.yourTurn();
   fx.gameStarts();
   fx.hurry();
@@ -144,7 +162,7 @@ test('the enable gesture unlocks from mute; mute cuts audio but preserves haptic
   const { dest: oldOutput } = ctx.sources[0];
   fx.setSound(false);
   assert.equal(oldOutput.dest, null);
-  fx.tableSound('award');
+  fx.tableSound('win-small');
   fx.yourTurn();
   fx.gameStarts();
   fx.hurry();
@@ -154,8 +172,40 @@ test('the enable gesture unlocks from mute; mute cuts audio but preserves haptic
   assert.deepEqual(fx.vibrations, [...alerts, ...alerts]);
 
   fx.setSound(true);
-  fx.tableSound('board');
+  fx.tableSound('flop');
   assert.notEqual(ctx.sources.at(-1).dest, oldOutput, 'old scheduled sounds stay disconnected');
+});
+
+test('recordings preload after unlock, are reused, and never play on late download', async (t) => {
+  const decoded = { duration: 0.1 };
+  const fx = await setup({ decode: async () => decoded });
+  t.after(fx.restoreFetch);
+  const release = fx.warmTableSounds();
+  t.after(release);
+  fx.tableSound('deal');
+  assert.deepEqual(fx.requests, [], 'no asset fetch before the unlock');
+  fx.userActivation.isActive = true;
+  fx.gesture('pointerdown');
+  const [ctx] = fx.contexts;
+  fx.tableSound('deal');
+  assert.notEqual(ctx.sources[0].buffer, decoded, 'keep the immediate synthesized fallback');
+  fx.setSound(false);
+  await new Promise(setImmediate);
+  assert.equal(ctx.sources.length, 1, 'late decode does not play another cue while muted');
+  fx.setSound(true);
+  fx.tableSound('deal');
+  fx.tableSound('fold');
+  fx.tableSound('deal');
+  assert.equal(ctx.sources[1].buffer, decoded);
+  assert.notEqual(ctx.sources[2].buffer, decoded, 'a missing recording remains harmless');
+  assert.equal(ctx.sources[3].buffer, decoded);
+  assert.equal(fx.requests.filter(path => path.endsWith('/art/sounds/deal.mp3')).length, 1);
+  assert.equal(fx.requests.filter(path => path.endsWith('/shuffle.mp3')).length, 1);
+  assert.equal(fx.requests.some(path => path.endsWith('/rabbit.mp3')), false);
+  const mixer = ctx.sources[1].dest;
+  const output = mixer.dest;
+  fx.setSound(false);
+  assert.equal(output.dest, null, 'recordings disconnect through the same mute output');
 });
 
 test('unavailable audio is harmless and a suspended context skips stale playback', async () => {

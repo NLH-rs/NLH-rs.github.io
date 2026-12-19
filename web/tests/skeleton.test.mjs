@@ -10,6 +10,7 @@ globalThis.location = new URL('https://club.test/');
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
 globalThis.document = Object.assign(new EventTarget(), { documentElement: root, body: new Node('body'), createElement: tag => new Node(tag), createElementNS: (_, tag) => new Node(tag) });
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 
 const { joinPanel, joinSkeleton } = await import('../js/ui/join.js');
 const { benchmarksSkeleton } = await import('../js/screens/benchmarks.js');

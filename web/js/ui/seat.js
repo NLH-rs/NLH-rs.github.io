@@ -2,18 +2,16 @@
 // turn timer), hole cards above or behind it, an action tag and a hand label.
 // Shared by the live table and the replay. Tapping the plate opens the player.
 // At the live table a player with their camera on shows their video as a tile
-// that fills the whole seat box: name and stack become a slim strip along its
-// bottom and the hole cards small backs on its corner, so the picture is
-// seen. The hero's own camera takes the avatar's circle in the plate. Neither
-// grows past the box the layout reserved. A speaking player's seat glows, and a seat played by an AI
-// agent carries an "AI" badge. The stack is never truncated: the plate sizes
-// its text from the characters it must show (`--vc`, `--uc`).
+// that fills the reserved box, with a strip for name and stack. The hero's
+// camera and very short remote tiles use the portrait slot instead. An agent
+// carries an "AI" badge; the name can elide, but the stack always fits.
 
 import { h, vars } from '../core/dom.js';
+import { isOnchain } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { noteOf } from '../core/players.js';
 import { card } from '../poker/cards.js';
-import { placeHandLabel } from '../poker/geometry.js';
+import { placeHandLabel, seatTile } from '../poker/geometry.js';
 import { avatar } from './components.js';
 import { icon } from './icons.js';
 import { noteDot, seatNote } from './notes.js';
@@ -26,6 +24,7 @@ import { noteDot, seatNote } from './notes.js';
  * `speaking`: the microphone picks up speech now.
  * `agent`: an AI agent acts for the player.
  * `stackTitle`: the exact amount, shown as a tooltip on the stack (the compact text may round).
+ * `clock`: remaining time shown opposite the cards while another player acts.
  * `onVideo`: tapping the camera tile (e.g. to show it large).
  * `result`: what the showdown says about the seat, drawn over its plate's text
  *   (never beside it, so the seat keeps its size): null, or
@@ -36,19 +35,25 @@ import { noteDot, seatNote } from './notes.js';
  * `tag`: what the seat just did or is, as a kind (`fold`, `allin`, `nexthand`...; the text is `table.tag.<kind>`).
  * `winner`: true (won a pot) or 'now' (wins the pot on show).
  */
-export function playerSeat({ spot, id, name, stack, label, acting = false, folded = false, winner = false, result = null, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, onVideo = null }) {
+export function playerSeat({ spot, id, name, stack, label, acting = false, folded = false, winner = false, result = null, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, stackUnit = '', onVideo = null }) {
   const { hero } = spot;
-  const classes = ['seat', hero && 'hero', acting && 'acting', folded && 'folded', winner && 'winner', winner === 'now' && 'winner-now', result && `has-result result-${result.kind}`, sittingOut && 'sitting-out', showdown && 'showdown', video && 'has-video', speaking && 'speaking', voice && 'voiced'].filter(Boolean).join(' ');
+  const compactVideo = video && !hero && spot.h < 44;
+  const tile = video && !hero && !compactVideo;
+  const classes = ['seat', hero && 'hero', hero && spot.h < 70 && 'short-hero', acting && 'acting', folded && 'folded', winner && 'winner', winner === 'now' && 'winner-now', result && `has-result result-${result.kind}`, sittingOut && 'sitting-out', showdown && 'showdown', tile && 'has-video', compactVideo && 'compact-video', speaking && 'speaking', voice && 'voiced'].filter(Boolean).join(' ');
   const note = noteOf(id);
+  const agentTitle = agent ? t('table.seat.agent') : null;
+  const action = tag ? t(`table.tag.${tag}`) : '';
+  const strip = tile ? { strip: `${seatTile(spot).strip}px` } : {};
   const plate = h(
     'button',
     { type: 'button', class: 'seat-plate', 'aria-label': t('table.seat.open', { name }), onclick: onOpen },
-    h('span', { class: 'seat-avatar' }, hero && video ? h('span', { class: 'seat-cam' }, video) : avatar(name, id)),
+    !tile ? h('span', { class: 'seat-avatar' },
+      hero && video ? h('span', { class: 'seat-cam' }, video) : !compactVideo ? avatar(name, id, '', { agent }) : null) : null,
     h(
       'span',
       { class: 'seat-info' },
-      h('span', { class: 'seat-name' }, noteDot(note, true), agent ? h('abbr', { class: 'seat-ai', title: t('table.seat.agent') }, t('table.seat.aiBadge')) : null, name),
-      stackText(stack, stackTitle),
+      h('span', { class: 'seat-identity' }, noteDot(note, true), agent ? h('abbr', { class: 'seat-ai', title: agentTitle }, t('table.seat.aiBadge')) : null, h('bdi', { class: 'seat-name', title: name }, name)),
+      stackText(stack, stackTitle, stackUnit),
       result ? resultBadge(result) : null,
     ),
     voice ? h('span', { class: `seat-voice is-${voice}`, title: voice === 'mic' ? t('table.seat.micOn') : t('table.seat.micOff') }, icon(voice === 'mic' ? 'mic' : 'mic_off')) : null,
@@ -56,10 +61,11 @@ export function playerSeat({ spot, id, name, stack, label, acting = false, folde
   );
   return h(
     'div',
-    { class: classes, vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px` }, role: 'group', 'aria-label': label, dataset: { player: id } },
+    { class: classes, vars: { x: `${spot.x}px`, y: `${spot.y}px`, w: `${spot.w}px`, h: `${spot.h}px`, ...strip }, role: 'group', 'aria-label': agentTitle ? `${label} · ${agentTitle}` : label, dataset: { player: id } },
     video && !hero ? h('button', { type: 'button', class: 'seat-video', 'aria-label': t('table.seat.cameraLarge', { name }), onclick: onVideo }, video) : null,
     cards ? h('div', { class: `seat-cards${hero ? ' hero-cards' : ''}` }, cards.map((c, i) => card(c, `hole${marks[i] ? ` is-${marks[i]}` : ''}`))) : null,
-    tag ? h('span', { class: `seat-tag tag-${tag}`, title: hero ? t(`table.tag.${tag}`) : null }, t(`table.tag.${tag}`)) : null,
+    clock ? h('bdi', { class: 'seat-tag seat-clock', role: 'timer', dir: 'ltr' }, clock)
+      : action ? h('span', { class: `seat-tag tag-${tag}`, title: action }, action) : null,
     plate,
     handLabel ? h('span', { class: 'seat-hand' }, handLabel) : null,
     note ? seatNote(plate, note) : null,
@@ -77,18 +83,24 @@ function resultBadge({ kind, hand, short, amount }) {
   );
 }
 
+/** The explicit unit appended by money(), never a localized compact suffix. */
+export function seatStackUnit(mode, asset, bigBlind) {
+  if (mode === 'bb' && bigBlind > 0) return 'BB';
+  if (mode === 'coin' && isOnchain(asset)) return asset.symbol;
+  return '';
+}
+
 // "1,965" or "12.4K", with a trailing unit ("BB", "ETH") set smaller. Text
 // that is wider than its plate shrinks (see `.seat-info` in table.css), and
 // the unit is dropped first on narrow seats.
-function stackText(text, title) {
-  const match = /^(.+?)\s+(\S+)$/.exec(text);
-  const value = match ? match[1] : text;
-  const unit = match ? match[2] : '';
+function stackText(text, title, unit) {
+  const suffix = unit && text.endsWith(` ${unit}`) ? ` ${unit}` : '';
+  const value = suffix ? text.slice(0, -suffix.length) : text;
   return h(
-    'span',
-    { class: 'seat-stack', title: title ?? text, vars: { vc: value.length, uc: unit ? (unit.length + 1) * 0.6 : 0 } },
+    'bdi',
+    { class: 'seat-stack', title: title ?? text, vars: { vc: value.length, uc: suffix.length * 0.66 } },
     value,
-    unit ? h('small', { class: 'seat-unit' }, ` ${unit}`) : null,
+    suffix ? h('small', { class: 'seat-unit' }, suffix) : null,
   );
 }
 

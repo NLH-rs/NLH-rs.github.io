@@ -13,6 +13,7 @@
 import * as api from '../core/api.js';
 import { h, render, vars } from '../core/dom.js';
 import { assetLabel, fmtInt, money } from '../core/format.js';
+import { live } from '../core/live.js';
 import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { go, href, routeLocation } from '../core/router.js';
 import { hasMessage, listFormat, t } from '../core/i18n.js';
@@ -25,18 +26,18 @@ import { card, cardSlot } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { handLabel } from '../poker/handrank.js';
 import { boardMark, buildResult, describePhase, handFull, holeMark, lastPhase, plateResult, runSequence, schedule, stateAt } from '../poker/showdown.js';
-import { isRecentTableEvent, showdownSound, tableSoundCues } from '../poker/table-sounds.js';
+import { isRecentTableEvent, showdownSound, tableSoundCues, tournamentSoundCues, turnClockSound } from '../poker/table-sounds.js';
 import { roomName } from '../ui/brand.js';
 import { button, iconButton, setButton } from '../ui/button.js';
 import { amountControl, busy, confirmButton, emptyState, fail, sk, toast } from '../ui/components.js';
-import { hurry, tableSound, yourTurn } from '../ui/feedback.js';
+import { hurry, tableSound, warmTableSounds, yourTurn } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { inviteButton } from '../ui/invite.js';
 import { openDeposit } from './cashier.js';
 import { joinPanel } from '../ui/join.js';
 import { handList } from '../ui/hands.js';
 import { playerPanel } from '../ui/playerpanel.js';
-import { playerSeat } from '../ui/seat.js';
+import { playerSeat, seatStackUnit } from '../ui/seat.js';
 import { room, roomChanged } from '../core/room.js';
 import { VoiceRoom, voiceSupported } from '../rtc/voice.js';
 import { betChips, chipStack, createStage, dealerButton } from '../ui/stage.js';
@@ -113,6 +114,12 @@ const voiceAllowed = (m) => voiceOffered(m) && m.you !== null;
 
 const playerOf = (m, seat) => m.hand?.players?.[seat] ?? null;
 const myTurn = (m) => m.you !== null && m.hand && !m.hand.finished && m.hand.actor === m.you;
+const turnKey = (m) => m && myTurn(m)
+  ? `${m.handNumber}:${m.hand.street}:${m.you}:${m.hand.actions?.length}:${m.turnStartedAt}` : null;
+function countdown(ms) {
+  const seconds = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 const nameOf = (m, seat) => {
   const s = occupant(m, seat);
   return s ? m.names[s.player] ?? s.name ?? t('common.player') : '';
@@ -127,7 +134,7 @@ function noteRoster(m) {
   if (rosterKey !== `${m.id}:${m.handNumber}`) roster.clear();
   rosterKey = `${m.id}:${m.handNumber}`;
   m.seats.forEach((s, seat) => {
-    if (s) roster.set(seat, { player: s.player, name: m.names[s.player] });
+    if (s) roster.set(seat, { player: s.player, name: m.names[s.player], agent: s.agent });
   });
 }
 
@@ -137,7 +144,7 @@ function occupant(m, seat) {
   if (s) return s;
   if (!m.hand?.finished || !playerOf(m, seat)?.occupied) return null;
   const was = roster.get(seat);
-  return { player: was?.player ?? `gone:${seat}`, name: was?.name, stack: 0, in_hand: false, gone: true };
+  return { player: was?.player ?? `gone:${seat}`, name: was?.name, agent: was?.agent, stack: 0, in_hand: false, gone: true };
 }
 
 /** Chips in front of each seat this street, and the pot already collected. */
@@ -148,11 +155,28 @@ function wagers(m) {
   return { bets, collected: hand.pot - bets.reduce((a, b) => a + b, 0) };
 }
 
-/** Labels for what each seat just did, inferred from two consecutive views. */
+const LIVE_ACTION_TAG = new Map([
+  ['small_blind', 'sb'], ['big_blind', 'bb'], ['ante', 'ante'], ['fold', 'fold'],
+  ['check', 'check'], ['call', 'call'], ['bet', 'bet'], ['raise', 'raise'], ['all_in', 'allin'],
+]);
+
+/** Show the backend's last action per seat; older rooms have no action log. */
 function inferActions(prev, next, carried) {
   const out = new Map();
   if (!next.hand || next.hand.finished) return out;
   const sameStreet = prev?.hand && prev.handNumber === next.handNumber && prev.hand.street === next.hand.street;
+  if (next.hand.actions?.length) {
+    const last = next.hand.actions.at(-1);
+    if (prev?.hand && prev.handNumber === next.handNumber && !sameStreet && last.street !== next.hand.street) {
+      const tag = LIVE_ACTION_TAG.get(last.kind);
+      if (tag) out.set(last.seat, tag);
+    }
+    for (const entry of next.hand.actions) {
+      const tag = LIVE_ACTION_TAG.get(entry.kind);
+      if (entry.street === next.hand.street && tag) out.set(entry.seat, tag);
+    }
+    return out;
+  }
   if (sameStreet) for (const [k, v] of carried) out.set(k, v);
   if (!prev?.hand || prev.handNumber !== next.handNumber) return out;
   next.hand.players.forEach((p, seat) => {
@@ -185,7 +209,10 @@ export function mountTable(root, route) {
   let dockMode = null; // null | 'topup'
   let menuOpen = false;
   let panel = null; // { key, el, destroy }: the player or history pane over the felt
-  let alertedFor = '';
+  let clockTurn = null;
+  const clockSounds = new Set();
+  let lastSliderSound = -Infinity;
+  const stopWarmingSounds = warmTableSounds();
   let rafId = 0;
   let gone = false;
   let voice = null; // VoiceRoom while the viewer uses the voice chat here
@@ -437,6 +464,7 @@ export function mountTable(root, route) {
   }
 
   function toggleMenu(event) {
+    tableSound('click');
     if (menuOpen) {
       closeMenu(event.detail === 0);
       return;
@@ -548,6 +576,7 @@ export function mountTable(root, route) {
     const name = m.names[s.player] ?? s.name ?? t('common.player');
     let tag = lastActions.get(seat) ?? null;
     if (state) tag = null;
+    else if (folded && inHand) tag = 'fold';
     else if (p?.all_in && inHand && !folded) tag = 'allin';
     else if (s.leaving) tag = 'leaving';
     else if (s.missed_turns > 0 && !acting) tag = 'away';
@@ -565,6 +594,7 @@ export function mountTable(root, route) {
       name,
       stack: fmt(stack),
       stackTitle: t('amount.chips', { count: stack }),
+      stackUnit: seatStackUnit(prefs.amounts, m.asset, m.config.big_blind),
       label: listFormat({ style: 'narrow', type: 'unit' }).format([hero ? t('table.seat.you', { name }) : name, t('amount.chips', { count: stack }), acting ? t('table.seat.toAct') : null, tag ? t(`table.tag.${tag}`) : null, made || null].filter(Boolean)),
       acting,
       folded,
@@ -577,6 +607,7 @@ export function mountTable(root, route) {
       tag,
       handLabel: label,
       timer,
+      clock: timer && !hero ? countdown(deadline - api.serverNow()) : null,
       onOpen: (event) => openPlayer(s.player, name, event.currentTarget, { agent: Boolean(s.agent), seat: t('table.stack', { amount: fmt(stack) }) }),
       video: voice?.videoFor(s.player) ?? null,
       voice: voiceOf(s.player),
@@ -619,8 +650,14 @@ export function mountTable(root, route) {
     showdown = run;
     run.stop = runSequence(schedule(model.result), elapsed, (phase) => {
       run.phase = phase;
-      const cue = audible && !document.hidden && showdownSound(model.result, phase);
-      if (cue) tableSound(cue);
+      if (audible && !document.hidden) {
+        for (const cue of showdownSound(model.result, phase, before.you, model.config.big_blind)) tableSound(cue);
+        // Cash has no elimination record; a finished hand with no chips
+        // behind (and no top-up still seated) positively identifies a bust.
+        if (kind === 'cash' && phase === model.result.steps.length && before.you != null &&
+            model.you === null && model.hand.players[before.you]?.occupied &&
+            model.hand.players[before.you].stack === 0) tableSound('bust');
+      }
       if (!run.ready) return;
       paintStage();
       announceShowdown(phase);
@@ -707,6 +744,7 @@ export function mountTable(root, route) {
   let trayEl = null;
   let trayDef = null;
   let dockKind = '';
+  let sizingTurn = null;
   let raiseTo = null;
 
   function dockKey(m) {
@@ -714,7 +752,7 @@ export function mountTable(root, route) {
     if (!m) return 'loading';
     const seated = m.you !== null;
     if (!seated) return `out:${session.signedIn}:${seatedElsewhere(m)?.id ?? ''}:${cashOutPending(m)}:${chosenSeat}:${JSON.stringify(m.buyIn)}:${account.value ? account.balance(m.asset?.id) : '-'}:${tournamentPlace()}:${m.seats.filter((x) => !x).length}:${m.handLive}`;
-    if (myTurn(m)) return `turn:${m.revision}`;
+    if (myTurn(m)) return `turn:${turnKey(m)}:${JSON.stringify(m.hand.legal)}:${m.hand.current_bet}:${m.hand.pot}:${playerOf(m, m.you)?.stack}:${Boolean(m.deadline)}`;
     if (dockMode === 'topup') return `topup:${m.seats[m.you]?.stack}:${account.value ? account.balance(m.asset?.id) : '-'}`;
     const p = playerOf(m, m.you);
     const s = m.seats[m.you];
@@ -727,9 +765,12 @@ export function mountTable(root, route) {
     const key = `${WIDE.matches ? 'wide' : 'narrow'}|${state}`;
     if (!force && actions.dataset.key === key) return;
     const kindNow = state.split(':')[0];
-    if (kindNow !== dockKind) trayWanted = null;
-    // Keep a chosen size across layout and preference changes, never across turns.
-    if (kindNow !== 'turn' || actions.dataset.key?.split('|')[1] !== state) raiseTo = null;
+    const currentTurn = kindNow === 'turn' ? turnKey(model) : null;
+    if (kindNow !== dockKind || currentTurn !== sizingTurn) trayWanted = null;
+    // Unrelated revisions, layout and preference changes must not reset a
+    // wager being sized. A new decision must never inherit a previous size.
+    if (currentTurn !== sizingTurn) raiseTo = null;
+    sizingTurn = currentTurn;
     dockKind = kindNow;
     actions.dataset.key = key;
     actions.className = sending ? 'actions sending' : 'actions';
@@ -748,11 +789,14 @@ export function mountTable(root, route) {
   const skeletonRow = () => [sk('btn', 'act-sk'), sk('btn', 'act-sk'), sk('btn', 'act-sk')];
 
   /** Renders the dock: status line, optional inline side (wide screens) and one row. */
-  function dock({ status: statusLine, meta = null, row, side = null, tray = null }) {
+  function dock({ status: statusLine, meta = null, row, side = null, tray = null, rowLabel = null, timer = false }) {
     trayEl = null;
     trayDef = null;
-    const body = h('div', { class: `act-body${side ? ' has-side' : ''}` }, side ? h('div', { class: 'act-side' }, side) : null, h('div', { class: 'act-row' }, row));
-    render(actions, h('div', { class: 'act-head' }, h('span', { class: 'act-status' }, statusLine), meta ? h('span', { class: 'act-meta' }, meta) : null), body);
+    const body = h('div', { class: `act-body${side ? ' has-side' : ''}` }, side ? h('div', { class: 'act-side' }, side) : null,
+      h('div', { class: 'act-row', role: rowLabel ? 'group' : null, 'aria-label': rowLabel }, row));
+    render(actions, h('div', { class: 'act-head' }, h('span', { class: 'act-status' }, statusLine),
+      timer ? h('div', { class: 'turn-clock', 'aria-hidden': 'true' }, h('span', { class: 'turn-bar' })) : null,
+      meta ? h('span', { class: 'act-meta' }, meta) : null), body);
     actions.classList.remove('tray-open');
     if (tray && trayWanted === tray.id) openTray(tray);
   }
@@ -763,7 +807,7 @@ export function mountTable(root, route) {
     trayDef = def;
     trayEl = h(
       'section',
-      { class: 'act-tray', 'aria-label': def.title },
+      { id: 'table-action-tray', class: 'act-tray', 'aria-label': def.title },
       h('div', { class: 'tray-head' }, h('strong', null, def.title), iconButton({ icon: 'close', label: t('table.closePanel'), size: 'sm', onclick: () => closeTray() })),
       h('div', { class: 'tray-body' }, def.content),
     );
@@ -785,7 +829,12 @@ export function mountTable(root, route) {
     return true;
   }
 
-  const toggleTray = (def) => (trayWanted === def.id && trayEl ? closeTray() : openTray(def));
+  function toggleTray(def, event) {
+    if (trayWanted === def.id && trayEl) return closeTray();
+    openTray(def);
+    // Enter/Space open at the first control; pointer users keep the keyboard closed.
+    if (event?.detail === 0) trayEl.querySelector('.tray-head button')?.focus({ preventScroll: true });
+  }
 
   // Wagers can include a token symbol and fractional units. Give the amount
   // priority over the icon and keyboard hint, including after a slider change.
@@ -815,10 +864,16 @@ export function mountTable(root, route) {
     };
     set(value);
     if (wide) return { el: main, set };
-    const caret = iconButton({ icon: 'down', label: tray.title, variant: main.classList.contains('btn-primary') ? 'primary' : 'secondary', size: 'lg', class: 'act-caret', 'aria-expanded': String(trayWanted === tray.id), onclick: () => toggleTray(tray) });
+    const choosingWager = tray.id === 'raise';
+    const caret = iconButton({ icon: choosingWager ? 'filter' : 'down', label: tray.title,
+      variant: choosingWager ? 'secondary' : main.classList.contains('btn-primary') ? 'primary' : 'secondary', size: 'lg',
+      class: `act-caret${choosingWager ? ' act-sizing' : ''}`,
+      'aria-expanded': String(trayWanted === tray.id), onclick: (event) => toggleTray(tray, event) });
     const onToggle = tray.onToggle;
     tray.onToggle = (open) => {
       caret.setAttribute('aria-expanded', String(open));
+      if (open) caret.setAttribute('aria-controls', 'table-action-tray');
+      else caret.removeAttribute('aria-controls');
       onToggle?.(open);
     };
     return { el: h('div', { class: `act-split${main.classList.contains('btn-primary') ? ' is-primary' : ''}`, role: 'group', 'aria-label': tray.title }, main, caret), set };
@@ -963,6 +1018,7 @@ export function mountTable(root, route) {
     add.addEventListener('click', () =>
       busy(add, async () => {
         const view = await api.post(`/v1/tables/${m.id}/rebuy`, { chips: control.value });
+        if (!document.hidden) tableSound('rebuy');
         dockMode = null;
         closeTray();
         feed.offer(view);
@@ -999,7 +1055,11 @@ export function mountTable(root, route) {
       const sizing = amountControl({
         min: legal.min_raise_to, max: legal.max_raise_to, value: raiseTo ?? legal.min_raise_to,
         asset: m.asset, label: opening ? t('table.betSize') : t('table.raiseTo'), presets,
-        onChange: (v) => {
+        onChange: (v, source) => {
+          if (v !== raiseTo && source === 'slider' && performance.now() - lastSliderSound >= 75) {
+            lastSliderSound = performance.now();
+            tableSound('slider');
+          } else if (v !== raiseTo && source === 'preset') tableSound('quick-bet');
           raiseTo = v;
           split.set(v);
           shortcuts?.querySelectorAll('button').forEach((button) =>
@@ -1017,7 +1077,7 @@ export function mountTable(root, route) {
         shortcuts = h('div', { class: 'quick-size', role: 'group', 'aria-label': tray.title },
           presets.map(({ label, value }) => button({
             label, size: 'sm', dataset: { value }, 'aria-pressed': String(sizing.value === value),
-            'aria-label': `${label}: ${fmt(value)}`, onclick: () => sizing.set(value),
+            'aria-label': `${label}: ${fmt(value)}`, onclick: () => sizing.set(value, true, 'preset'),
           })));
       }
       main.addEventListener('click', () => {
@@ -1031,14 +1091,14 @@ export function mountTable(root, route) {
     dock({
       // The pot is on the felt, the street on the board and the call on its button.
       status: [icon('clock'), h('span', null, h('strong', null, t('table.yourTurn')))],
-      meta: m.deadline ? h('bdi', { class: 'turn-time', role: 'timer', dir: 'ltr' }) : null,
+      meta: m.deadline ? h('bdi', { class: 'turn-time', role: 'timer', dir: 'ltr' }, countdown(m.deadline - api.serverNow())) : null,
+      timer: Boolean(m.deadline),
       side,
       row: [fold, passive, raise],
       tray: wide ? null : tray,
     });
     actions.classList.add('turn');
     if (shortcuts) actions.querySelector('.act-body').prepend(shortcuts);
-    if (m.deadline) actions.querySelector('.act-status').after(h('div', { class: 'turn-clock', 'aria-hidden': 'true' }, h('span', { class: 'turn-bar' })));
     // Focus Check or Call, not Fold, when the player uses a keyboard.
     if (FINE_POINTER.matches && document.activeElement === document.body) actions.querySelector('.act-call')?.focus({ preventScroll: true });
   }
@@ -1080,22 +1140,24 @@ export function mountTable(root, route) {
     const chosen = toCall && preAction?.kind === 'check_fold' ? 'fold' : preAction?.call ? `call:${preAction.call}` : preAction?.kind;
     dock({
       status: [icon('clock'), h('span', null, nameOf(m, m.hand.actor) ? t('table.toAct', { name: nameOf(m, m.hand.actor) }) : t('table.nextToAct'))],
+      rowLabel: t('table.actInAdvance'),
       row: options.map((o) =>
         action({
           label: o.label,
           icon: chosen === o.key ? 'check' : o.icon,
           class: 'pre-btn',
           'aria-pressed': String(chosen === o.key),
-          onclick: () => {
+          onclick: (event) => {
             preAction = chosen === o.key ? null : o.key.startsWith('call:') ? { call: toCall } : { kind: o.key };
+            tableSound('pre-action');
+            const index = options.indexOf(o);
+            const restoreFocus = document.activeElement === event.currentTarget;
             paintActions(true);
+            if (restoreFocus) actions.querySelectorAll('.pre-btn')[index]?.focus({ preventScroll: true });
           },
         }),
       ),
     });
-    const row = actions.querySelector('.act-row');
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', t('table.actInAdvance'));
   }
 
   function leaveButton() {
@@ -1160,6 +1222,9 @@ export function mountTable(root, route) {
       const frac = Math.max(0, Math.min(1, left / Math.max(1, deadline - start)));
       vars(el, { left: frac.toFixed(4) });
       el.classList.toggle('low', left < 8000);
+      const clock = el.closest('.seat')?.querySelector('.seat-clock');
+      const time = clock && countdown(left);
+      if (clock && clock.textContent !== time) clock.textContent = time;
     }
     const bar2 = actions.querySelector('.turn-bar');
     if (bar2 && model?.deadline) {
@@ -1168,13 +1233,20 @@ export function mountTable(root, route) {
       vars(bar2, { left: Math.min(1, left / total).toFixed(4) });
       bar2.classList.toggle('low', left < 8000);
       const timer = actions.querySelector('.turn-time');
-      const seconds = Math.ceil(left / 1000);
-      const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      const time = countdown(left);
       if (timer.textContent !== time) timer.textContent = time;
-      const key = `${model.revision}`;
-      if (left < 8000 && alertedFor !== `hurry:${key}`) {
-        alertedFor = `hurry:${key}`;
-        hurry();
+      const key = turnKey(model);
+      if (clockTurn !== key) {
+        clockTurn = key;
+        clockSounds.clear();
+      }
+      const alert = key && turnClockSound(left);
+      if (alert && !document.hidden && !clockSounds.has(alert.key)) {
+        if (alert.cue === 'urgent' && !clockSounds.has('urgent-haptic')) {
+          clockSounds.add('urgent-haptic');
+          hurry();
+        } else tableSound(alert.cue, true);
+        clockSounds.add(alert.key);
       }
     }
     rafId = requestAnimationFrame(tick);
@@ -1218,13 +1290,9 @@ export function mountTable(root, route) {
     if (prev && (prev.you !== model.you || prev.handNumber !== model.handNumber || prev.hand?.street !== model.hand?.street)) preAction = null;
     if (myTurn(model)) {
       dockMode = null;
-      const turnKey = `${model.handNumber}:${model.hand.street}:${model.revision}`;
-      if (!runPreAction(model) && alertedFor !== turnKey && !alertedFor.startsWith(`hurry:${model.revision}`)) {
-        alertedFor = turnKey;
-        if (!prev || !myTurn(prev)) {
-          yourTurn();
-          announcer.textContent = t('table.yourTurnSentence');
-        }
+      if (!runPreAction(model) && turnKey(model) !== turnKey(prev) && (!model.deadline || model.deadline > api.serverNow())) {
+        yourTurn();
+        announcer.textContent = t('table.yourTurnSentence');
       }
     }
     if (!prev || prev.name !== model.name) setMeta({ title: model.name, description: t('table.description', { name: model.name, blinds: `${money(model.config.small_blind, model.asset)}/${money(model.config.big_blind, model.asset)}` }), path: route.canonical });
@@ -1236,11 +1304,25 @@ export function mountTable(root, route) {
   }
 
   const releases = [];
+  releases.push(stopWarmingSounds);
+  let lastPushStatus = live.status;
+  let lostPush = false;
+  releases.push(live.statusChanged.on((status) => {
+    if (lastPushStatus === 'live' && status === 'polling') {
+      lostPush = true;
+      if (!document.hidden) tableSound('disconnect');
+    } else if (status === 'live' && lostPush) {
+      lostPush = false;
+      if (!document.hidden) tableSound('reconnect');
+    }
+    lastPushStatus = status;
+  }));
   releases.push(feed.use(apply));
   if (kind === 'tournament') {
     releases.push(
       tournamentFeed(tournamentId).use((overview) => {
         if (!overview) return;
+        if (!document.hidden) for (const cue of tournamentSoundCues(tournament?.tournament, overview.tournament, session.id)) tableSound(cue);
         tournament = overview;
         const info = overview.tournament;
         const me = info.entrants.find((e) => e.player === session.id);

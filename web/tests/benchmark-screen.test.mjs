@@ -149,6 +149,8 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.equal(last('offset'), '25');
   assert.equal(last('mode'), 'agent', 'agent-only is independent of the money filter');
   assert.equal(last('money'), 'play');
+  await tick();
+  assert.ok(host.querySelector('.avatar-agent'), 'agent-only hands use the agent portrait');
   traverse(-1);
   assert.equal(last('money'), 'real');
   traverse(1);
@@ -196,6 +198,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   await tick();
   const row = () => host.querySelector('.rank-row');
   assert.equal(new URL(row().getAttribute('href')).pathname, '/player/alice');
+  assert.ok(row().querySelector('.avatar-human'), 'all hands do not identify the player as an agent');
   const models = form.querySelector('[aria-label="Models"]');
   assert.equal(models.value, 'key');
   models.dispatchEvent(new Event('change'));
@@ -207,6 +210,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.ok(form.querySelector('[data-tip="Model alias"]'), 'name sorting is labeled for models');
   await tick();
   assert.equal(row().tag, 'div', 'the public UUID does not identify a human profile');
+  assert.ok(row().querySelector('.avatar-agent'), 'model rows use the agent portrait');
   assert.equal(row().getAttribute('href'), null);
   assert.equal(row().querySelector('.rank-player').querySelector('bdi').textContent, model.name);
   assert.equal(host.querySelector('.totals').querySelector('small').textContent, 'Models');

@@ -1,12 +1,44 @@
-// Table sounds and alerts are synthesized locally. Sound and vibration
-// are independent preferences; neither needs an audio file.
+// Play recorded table sounds through the same gesture-unlocked, muteable
+// Web Audio output as the local fallback. Vibration is independent.
 
 import { prefs, prefsChanged } from '../core/prefs.js';
+import { soundProfiles, soundURL } from '../poker/sound-catalog.js';
 
 let context = null;
 let output = null;
+let recordedOutput = null;
 const buffers = new Map();
+const recordings = new Map();
 let nextCue = 0;
+
+function loadRecording(cue) {
+  if (recordings.has(cue) || !context.decodeAudioData) return;
+  const audio = context;
+  const recording = {};
+  recordings.set(cue, recording);
+  // Never await a fetch in playback: missing or cold assets fall back now,
+  // rather than sounding an old action after download or after unmuting.
+  fetch(soundURL(cue))
+    .then((response) => {
+      if (!response.ok) return null;
+      return response.arrayBuffer().then((bytes) => audio.decodeAudioData(bytes));
+    })
+    .then((buffer) => { recording.buffer = buffer; })
+    .catch(() => {});
+}
+
+// Prime even rare cues while on the table: their first use may be the only one.
+let tableUsers = 0;
+const warm = () => {
+  if (tableUsers) for (const cue of Object.keys(soundProfiles)) loadRecording(cue);
+  else loadRecording('tournament'); // the call to a tournament can play off-table
+};
+
+export function warmTableSounds() {
+  tableUsers++;
+  if (prefs.sound && context?.state === 'running') warm();
+  return () => { tableUsers--; };
+}
 
 function unlock() {
   if (!prefs.sound) return;
@@ -16,10 +48,13 @@ function unlock() {
     if (!context || context.state === 'closed') {
       context = new Audio();
       output = null;
+      recordedOutput = null;
       buffers.clear();
+      recordings.clear();
       nextCue = 0;
     }
     if (context.state !== 'running') context.resume().catch(() => {});
+    warm();
   } catch {
     // Audio may be unavailable even when the API is present.
   }
@@ -42,6 +77,7 @@ prefsChanged.on((key) => {
     // Cut off active tails and anything already scheduled, even if quickly unmuted.
     output?.disconnect();
     output = null;
+    recordedOutput = null;
     nextCue = 0;
   } else if (navigator.userActivation?.isActive) {
     // setPref runs in the toggle handler, after the capture listener saw mute.
@@ -54,7 +90,17 @@ function destination() {
   if (!prefs.sound || context?.state !== 'running') return null;
   if (!output) {
     output = context.createGain();
-    output.connect(context.destination);
+    // Sum the cues before controlling peaks: a fast deal can include several
+    // chip/card sounds and an alert in the same fraction of a second.
+    const limiter = context.createDynamicsCompressor?.();
+    if (limiter) {
+      limiter.threshold.value = -24;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 10;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.10;
+      output.connect(limiter).connect(context.destination);
+    } else output.connect(context.destination);
   }
   return output;
 }
@@ -106,27 +152,49 @@ function makeBuffer(layers) {
   return buffer;
 }
 
-export function tableSound(cue) {
-  if (!Object.hasOwn(CUES, cue)) return;
+export function tableSound(cue, immediate = false) {
+  if (!Object.hasOwn(soundProfiles, cue)) return;
   const dest = destination();
   if (!dest) return;
+  loadRecording(cue);
   const now = context.currentTime;
-  const start = Math.max(now, nextCue);
+  const start = immediate ? now : Math.max(now, nextCue);
   // Two checks or blind posts in one update are different events. Stagger
   // them, but don't build a long audio backlog in a catch-up burst.
   if (start - now > 0.5) return;
-  if (!buffers.has(cue)) buffers.set(cue, makeBuffer(CUES[cue]));
+  const profile = soundProfiles[cue];
+  const recorded = recordings.get(cue)?.buffer;
+  let buffer = recorded;
+  if (!buffer && Object.hasOwn(CUES, profile)) {
+    if (!buffers.has(profile)) buffers.set(profile, makeBuffer(CUES[profile]));
+    buffer = buffers.get(profile);
+  }
+  if (!buffer) {
+    for (const [freq, offset, duration, gain] of TONES[profile]) tone(dest, freq, start + offset, duration, gain);
+    if (!immediate) nextCue = start + 0.032;
+    return;
+  }
   const source = context.createBufferSource();
-  source.buffer = buffers.get(cue);
-  source.connect(dest);
+  source.buffer = buffer;
+  if (recorded && !recordedOutput) {
+    recordedOutput = context.createGain();
+    recordedOutput.gain.value = 0.35;
+    recordedOutput.connect(dest);
+  }
+  source.connect(recorded ? recordedOutput : dest);
   source.start(start);
-  nextCue = start + 0.032;
+  if (!immediate) nextCue = start + (recorded ? 0.055 : 0.032);
 }
 
-function tone(dest, freq, start, duration, gain) {
+const TONES = {
+  'your-turn': [[880, 0, 0.18, 0.08], [1320, 0.11, 0.22, 0.06]],
+  'game-start': [[660, 0, 0.16, 0.07], [880, 0.12, 0.16, 0.07], [1175, 0.24, 0.3, 0.07]],
+  hurry: [[660, 0, 0.12, 0.05]],
+};
+
+function tone(dest, freq, at, duration, gain) {
   const osc = context.createOscillator();
   const amp = context.createGain();
-  const at = context.currentTime + start;
   osc.type = 'sine';
   osc.frequency.value = freq;
   amp.gain.setValueAtTime(0.0001, at);
@@ -138,11 +206,7 @@ function tone(dest, freq, start, duration, gain) {
 }
 
 export function yourTurn() {
-  const dest = destination();
-  if (dest) {
-    tone(dest, 880, 0, 0.18, 0.08);
-    tone(dest, 1320, 0.11, 0.22, 0.06);
-  }
+  tableSound('your-turn', true);
   buzz([40, 60, 40]);
 }
 
@@ -152,18 +216,18 @@ function buzz(pattern) {
 }
 
 /** A game the player is in has started: a rising three-note call, distinct from the turn chime. */
-export function gameStarts() {
-  const dest = destination();
-  if (dest) {
-    tone(dest, 660, 0, 0.16, 0.07);
-    tone(dest, 880, 0.12, 0.16, 0.07);
-    tone(dest, 1175, 0.24, 0.3, 0.07);
+export function gameStarts(tournament = false) {
+  if (tournament) tableSound('tournament', true);
+  else {
+    const dest = destination();
+    if (dest) for (const [freq, offset, duration, gain] of TONES['game-start']) {
+      tone(dest, freq, context.currentTime + offset, duration, gain);
+    }
   }
   buzz([60, 80, 60, 80, 120]);
 }
 
 export function hurry() {
-  const dest = destination();
-  if (dest) tone(dest, 660, 0, 0.12, 0.05);
+  tableSound('urgent', true);
   buzz(25);
 }

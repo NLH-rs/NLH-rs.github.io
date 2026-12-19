@@ -485,7 +485,7 @@
 }
 .identity::before { position: absolute; inset-block: 0; inset-inline-start: 0; width: 16px; border: 0; border-inline-end: var(--border-surface); }
 .identity > div { display: grid; min-width: 0; gap: 4px; }
-.identity .avatar { border: var(--border-surface); box-shadow: var(--elev-2); }
+.identity .avatar { filter: drop-shadow(0 2px 1px color-mix(in srgb, var(--outline) 35%, transparent)); }
 .identity p { font-size: 14px; }
 .welcome {
   display: grid;

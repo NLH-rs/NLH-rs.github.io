@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Node } from './dom-fixture.mjs';
+
+globalThis.location = new URL('https://room.example/');
+globalThis.Node = globalThis.Element = Node;
+globalThis.window = new EventTarget();
+globalThis.localStorage = { getItem: () => null };
+globalThis.document = Object.assign(new EventTarget(), {
+  documentElement: new Node('html'),
+  createElement: (tag) => new Node(tag),
+  createElementNS: (_, tag) => new Node(tag),
+});
+const { avatar } = await import('../js/ui/components.js');
+const { playerSeat, seatStackUnit } = await import('../js/ui/seat.js');
+
+const svgArt = (node) => [node.tag, [...node.attrs], node.children.map(svgArt)];
+
+test('SVG portraits follow the stable ID through renames, sizes, and repeated renders', () => {
+  const human = avatar('Alice', 'player-٤٢');
+  const renamed = avatar('Renamed', 'player-٤٢', 'lg');
+  const agent = avatar('Renamed', 'player-٤٢', 'xl', { agent: true });
+  assert.equal(human.tag, 'svg');
+  assert.equal(human.getAttribute('aria-hidden'), 'true');
+  assert.equal(human.getAttribute('focusable'), 'false');
+  assert.equal(human.textContent, '');
+  assert.deepEqual(human.children.map(svgArt), renamed.children.map(svgArt));
+  assert.notDeepEqual(human.children.map(svgArt), avatar('Alice', 'player-٤٣').children.map(svgArt));
+  assert.equal(human.firstChild.tag, 'circle', 'the human has a rounded frame');
+  assert.equal(agent.firstChild.tag, 'path', 'the agent has an angular frame');
+  assert.notDeepEqual(agent.children.map(svgArt), human.children.map(svgArt));
+  assert.deepEqual(agent.children.map(svgArt), avatar('Model', 'player-٤٢', '', { agent: true }).children.map(svgArt));
+});
+
+const options = {
+  spot: { x: 62, y: 230, w: 64, h: 48, hero: false },
+  id: 'player-1', name: 'Long display name', stack: '1 965', label: 'Long display name, 1965 chips',
+};
+
+test('seat keeps the real name, AI badge, complete amount, cards and action status separate', () => {
+  const seat = playerSeat({ ...options, agent: true, folded: true, cards: [0, 51], showdown: true, tag: 'fold', marks: ['dim', ''] });
+  assert.ok(seat.classList.contains('folded'));
+  assert.ok(seat.querySelector('.avatar-agent'));
+  assert.ok(seat.querySelector('.seat-ai'));
+  assert.match(seat.getAttribute('aria-label'), /AI agent/);
+  assert.equal(seat.querySelector('.seat-name').textContent, options.name);
+  assert.equal(seat.querySelector('.seat-stack').textContent, options.stack);
+  assert.equal(seat.querySelector('.seat-unit'), undefined, 'grouped digits are not an amount unit');
+  assert.equal(seat.querySelectorAll('.hole').length, 2);
+  assert.equal(seat.querySelector('.tag-fold').textContent, 'Fold');
+
+  const unit = seatStackUnit('bb', null, 2);
+  const next = playerSeat({ ...options, stack: '1 965 BB', stackUnit: unit, stackTitle: '3930 chips', acting: true, cards: [null, null], timer: new Node('span') });
+  assert.ok(next.classList.contains('acting'));
+  assert.ok(next.querySelector('.avatar-human'));
+  assert.equal(next.querySelector('.seat-unit').textContent, ' BB');
+  assert.equal(next.querySelector('.seat-stack').getAttribute('title'), '3930 chips');
+  assert.equal(next.querySelectorAll('.pcard-back').length, 2);
+});
+
+test('cameras replace only the reserved art surface and remain independent controls', () => {
+  const video = new Node('video');
+  let opened = 0;
+  let zoomed = 0;
+  const make = (spot) => playerSeat({ ...options, spot, video, onOpen: () => opened++, onVideo: () => zoomed++ });
+  const visitor = make(options.spot);
+  assert.ok(visitor.classList.contains('has-video'));
+  assert.equal(visitor.querySelector('.seat-avatar'), undefined);
+  visitor.querySelector('.seat-video').click();
+  visitor.querySelector('.seat-plate').click();
+  assert.equal(zoomed, 1);
+  assert.equal(opened, 1);
+  assert.equal(visitor.querySelector('video'), video);
+
+  const compact = make({ ...options.spot, h: 40 });
+  assert.ok(compact.classList.contains('compact-video'));
+  assert.ok(compact.querySelector('.seat-avatar'), 'the plate reserves space for the sibling camera button');
+  assert.ok(compact.querySelector('.seat-video').contains(video));
+  const hero = make({ ...options.spot, hero: true });
+  assert.equal(hero.querySelector('.seat-video'), undefined);
+  assert.ok(hero.querySelector('.seat-cam').contains(video));
+});

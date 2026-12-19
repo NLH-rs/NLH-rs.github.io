@@ -133,6 +133,8 @@
 .pot-line { position: absolute; bottom: calc(100% + 4px); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .pot { display: inline-flex; align-items: center; gap: 6px; padding-block: 3px; padding-inline: 4px 12px; border-radius: var(--r-inset); background: var(--fill); color: var(--on-accent); box-shadow: var(--piece); font: 900 14px/1.2 var(--headline); font-variant-numeric: tabular-nums; }
 .pot-line small { color: inherit; font-size: 11px; font-weight: 750; }
+.board-compact .pot { --chip-size: 12px; --chip-rise: 2px; gap: 4px; padding-inline: 4px; font-size: 11px; }
+.board-compact .pot small { position: absolute; clip-path: inset(50%); }
 .waiting { position: absolute; top: calc(100% + 8px); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; padding: 6px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 650; }
 .waiting { color: var(--paper); background: var(--ink); font-weight: 750; }
 .board-wrap:not(:has(.board)) .waiting { position: static; }
@@ -188,75 +190,61 @@
    opacity only); the cover is a card back laid over a face until it turns. */
 .pcard-cover { position: absolute; inset: 0; pointer-events: none; }
 
-/* Seats. The plate is a ticket: the avatar sits inside its start edge, name
-   and stack beside it, the turn timer runs along its bottom edge. Nothing
-   floats loose, so the avatar is in the same place on every seat size; on
-   narrow seats (container query, 100px and under) the avatar steps aside for
-   the text and the stack's unit is dropped. A plate without the avatar is a
-   rounded rectangle (--plate-r) with even side padding, so its text keeps
-   clear of the corners. */
+/* The player reads as one dark plate: portrait, a quiet identity line, and
+   the chip count. The top of its reserved box belongs to hole cards/status.
+   Turning on a camera never changes the geometry of the felt or a seat. */
 .seat {
   position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
   translate: -50% -50%;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   transition: left .35s var(--ease), top .35s var(--ease), opacity .3s;
   container-type: inline-size;
-  --ph: clamp(28px, calc(var(--h) * .56), 46px);
+  --ph: clamp(25px, calc(var(--h) * .56), 44px);
+  --portrait: clamp(16px, calc(var(--w) * .28), 34px);
+  --plate-inset: clamp(3px, calc(var(--w) * .06), 5px);
+  --mini-portrait: clamp(12px, calc(var(--ph) - 14px), 18px);
 }
 .seat-plate {
   position: relative; z-index: 2; width: 100%; height: var(--ph);
-  /* Room the avatar slot and padding take; the stack's text is sized to the rest (.seat-info). */
-  --pad: 10px;
-  --slot: calc(var(--ph) - 4px);
-  display: flex; align-items: center; gap: 4px;
-  --plate-r: min(var(--r-control-lg), calc(var(--ph) * .22));
-  padding-block: 3px; padding-inline: 3px 7px; border-radius: var(--plate-r);
-  background: var(--paper); color: var(--ink);
-  border: 1px solid var(--outline);
-  box-shadow: var(--piece);
-  overflow: hidden;
+  display: flex; align-items: center; gap: 5px;
+  padding: 2px var(--plate-inset); border-radius: min(11px, calc(var(--ph) * .26));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--paper) 7%, var(--ink)), var(--ink));
+  color: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--paper) 28%, var(--ink));
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 65%, transparent);
 }
-.seat-avatar { position: relative; flex: none; width: calc(var(--ph) - 8px); height: calc(var(--ph) - 8px); }
-.seat-avatar .avatar { width: 100%; height: 100%; font-size: calc((var(--ph) - 8px) * .36); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-dark) 22%, transparent); }
-/* The name gives way, the stack never does: its font size is the largest
-   that fits the room left (about .66em per character, the unit at .6 size),
-   so "1,965", "12.4K" and "0.000196 ETH" are always shown whole. */
+.seat-avatar { position: relative; flex: none; width: var(--portrait); height: var(--portrait); }
+.seat-avatar .avatar { display: block; width: 100%; height: 100%; }
+/* The stack gets the entire text column; only the name is ellipsized. Use
+   tabular figures and size the value to its actual formatted length. */
 .seat-info {
-  flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); line-height: 1.12;
-  --avail: calc(100cqw - 2px - var(--pad) - var(--slot) - var(--voice, 0px));
-  --fs: clamp(11px, calc(var(--ph) * .33), 15px);
+  position: relative;
+  flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); line-height: 1.08;
+  --avail: calc(100cqw - var(--portrait) - 2 * var(--plate-inset) - 7px);
+  --fs: clamp(11px, calc(var(--ph) * .37), 16px);
 }
-.seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px, calc(var(--ph) * .3), 13px); font-weight: 750; }
-.seat-stack { --chars: calc(var(--vc, 5) + var(--uc, 0)); white-space: nowrap; font: 850 max(8px, min(var(--fs), calc(var(--avail) / (var(--chars) * .66))))/1.15 var(--font); font-variant-numeric: tabular-nums; }
-.seat-unit { font-size: .6em; font-weight: 700; opacity: .75; }
-.seat.voiced .seat-plate { --voice: 16px; }
-@container (max-width: 100px) {
-  .seat-avatar { display: none; }
-  .seat-plate { --pad: 8px; --slot: 0px; padding: 2px 4px; justify-content: center; }
-  .seat-info { text-align: center; }
-  .seat-stack { --chars: var(--vc, 5); }
-  .seat-unit { display: none; }
-  /* The microphone glyph becomes a badge on the plate's corner, taking no room from the stack. */
-  .seat.voiced .seat-plate { --voice: 0px; }
-  .seat.voiced .seat-name { margin-inline-end: 12px; }
-  .seat .seat-voice { position: absolute; top: 1px; right: 5px; width: 10px; height: 10px; margin: 0; }
-  .seat .seat-voice svg { width: 10px; height: 10px; }
-}
-.seat-cards { position: absolute; z-index: 0; top: 0; right: 4%; display: flex; --cw: calc(var(--w) * .27); }
-.seat-cards .pcard:first-child { rotate: -7deg; }
-.seat-cards .pcard:last-child { rotate: 7deg; margin-left: calc(var(--cw) * -.45); }
-.seat.showdown .seat-cards { top: 0; right: auto; z-index: 3; }
-.seat.showdown .seat-cards .pcard { rotate: 0deg; margin-left: 2px; }
-/* Read both values above the plate even when the lower card is tucked
-   behind a result. Leave the hero's full-size faces and fan intact. */
-.stage .seat.showdown:not(.hero) .seat-cards { --cw: calc(var(--w) * .39); pointer-events: none; }
-.seat.showdown:not(.hero) .pcard { height: max(13px, calc(var(--h) - var(--strip, var(--ph)) - 2px)); }
+.seat-identity { display: flex; align-items: center; min-width: 0; color: color-mix(in srgb, var(--paper) 86%, var(--ink)); font-size: clamp(9px, calc(var(--ph) * .29), 13px); font-weight: 710; }
+.seat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-stack, .rs-amount { color: var(--accent-on-ink); --chars: calc(var(--vc, 5) + var(--uc, 0)); white-space: nowrap; font: 850 min(var(--fs), calc(var(--avail) / (var(--chars) * .66)))/1.08 var(--font); font-variant-numeric: tabular-nums; }
+.seat-unit { font-size: .66em; font-weight: 700; }
+.seat.voiced .seat-identity { padding-inline-end: 12px; }
+.seat-cards { position: absolute; z-index: 0; inset-block-start: 2px; inset-inline-end: 5%; display: flex; --cw: calc(var(--w) * .23); pointer-events: none; direction: ltr; }
+.seat-cards .pcard:first-child { rotate: -6deg; }
+.seat-cards .pcard:last-child { rotate: 6deg; margin-left: calc(var(--cw) * -.42); }
+/* Tabled hands get a separate, readable pair in the top lane, not two faces
+   partly hidden behind the identity. The hero keeps full-size faces. */
+.seat.showdown:not(.hero) .seat-cards { inset-inline-end: auto; z-index: 3; gap: 3px; --cw: calc(var(--w) * .37); }
+.seat.showdown:not(.hero) .seat-cards .pcard { rotate: 0deg; margin-left: 0; height: calc(var(--h) - var(--strip, var(--ph)) - 3px); }
+.seat.showdown:not(.hero):has(.seat-tag) .seat-cards { inset-inline-end: 2px; --cw: calc(var(--w) * .26); }
 .seat.showdown:not(.hero) .pcard-index { inset: 0; display: flex; align-items: center; justify-content: center; }
-.seat.showdown:not(.hero) .pcard-index :is(b, i) { font-size: calc(var(--cw) * .43); }
+.seat.showdown:not(.hero) .pcard-index :is(b, i) { font-size: min(calc(var(--cw) * .43), calc((var(--h) - var(--strip, var(--ph))) * .65)); }
 .seat.showdown:not(.hero) .pcard-pip { display: none; }
-/* Tags sit on the plate's top edge, the shown hand under it. */
-.seat-tag { position: absolute; z-index: 3; bottom: calc(var(--ph) - 2px); left: 50%; translate: -50% 0; padding: 1px 6px; border-radius: var(--r-pill); font-size: 10px; font-weight: 800; line-height: 1.3; letter-spacing: .03em; text-transform: uppercase; background: var(--surface-solid); color: var(--text); border: 1px solid var(--outline); white-space: nowrap; animation: pop .25s var(--ease); }
+/* Status sits opposite the fan and never covers the stack or timer. */
+.seat-tag { position: absolute; z-index: 3; bottom: calc(var(--ph) + 2px); inset-inline-start: 2px; max-width: 66%; padding: 1px 4px; border-radius: var(--r-pill); font-size: 9px; font-weight: 800; line-height: 1.15; letter-spacing: .024em; text-transform: uppercase; background: var(--surface-solid); color: var(--text); border: 1px solid var(--outline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: pop .25s var(--ease); }
+.seat.showdown:not(.hero) .seat-tag { max-width: 41%; padding-inline: 3px; font-size: 8px; }
 .tag-fold { color: var(--muted); }
+.seat-clock { background: var(--fill); color: var(--on-accent); font-family: var(--mono); }
+.seat:has(.timer.low) .seat-clock { background: var(--danger); color: var(--on-danger); }
 .tag-raise, .tag-bet, .tag-allin { background: var(--fill); color: var(--on-accent); }
 .tag-call, .tag-check { color: var(--info); }
 .tag-winner { background: var(--win); color: var(--ink); }
@@ -268,47 +256,46 @@
    the hand's name over the name and the chips won over the stack. The plate
    keeps its size, so nothing on the felt moves. The covered text stays in
    place (and for screen readers: the seat's label and the live region say it). */
-.seat-info { position: relative; }
 .seat-result { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; line-height: 1.12; animation: pop .3s var(--ease); }
 .seat-result.is-now, .seat-result.is-won { inset-block: 0; }
-.seat.has-result .seat-plate { z-index: 4; }
-.seat.has-result .seat-name, .seat.result-now .seat-stack, .seat.result-won .seat-stack { visibility: hidden; }
+.seat.has-result .seat-identity, .seat.result-now .seat-stack, .seat.result-won .seat-stack { visibility: hidden; }
 .rs-hand { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px, calc(var(--ph) * .29), 13px); font-weight: 700; }
 .rs-short { display: none; }
 .seat-result.is-shown .rs-hand { font-weight: 650; opacity: .82; }
-.rs-amount { white-space: nowrap; font: 800 max(8px, min(var(--fs), calc(var(--avail) / (var(--vc, 5) * .66))))/1.15 var(--font); font-variant-numeric: tabular-nums; }
+.rs-amount { color: var(--win); }
 .seat-result.is-won .rs-amount { opacity: .85; }
-/* A plate under about 130px has room for a short name ("Trips") only; on the narrowest it is centred. */
+/* A compact result shows a short name ("Trips") if one is available. */
 @container (max-width: 130px) {
   .rs-hand:has(.rs-short) .rs-full { display: none; }
   .rs-hand:has(.rs-short) .rs-short { display: inline; }
 }
-@container (max-width: 100px) {
-  .seat-result { text-align: center; }
-}
 .seat-hand.is-compact { max-width: 64px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.seat.folded, .seat.sitting-out { opacity: .76; }
-.seat.folded .seat-cards { opacity: .55; }
-.seat.hero .seat-plate { background: var(--ink); color: var(--paper); border-color: var(--paper); }
-.seat.hero .seat-name { font-weight: 800; opacity: 1; }
-.seat.acting .seat-plate { background: var(--fill); color: var(--on-accent); box-shadow: var(--piece); }
-.seat:is(.winner, .winner-now) .seat-plate { background: var(--win); color: var(--ink); }
-.seat.winner-now .seat-plate { box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px var(--fill); }
-/* The turn timer: a bar along the bottom of the plate. */
-.timer { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--left, 1) * 100%); background: var(--ok); border-radius: 0 var(--r-inset) var(--r-inset) 0; transition: width .25s linear; }
+.seat:is(.folded, .sitting-out) :is(.seat-avatar, .seat-video-el) { filter: grayscale(.85) brightness(.72); }
+.seat:is(.folded, .sitting-out) :is(.seat-identity, .seat-stack) { color: color-mix(in srgb, var(--paper) 72%, var(--ink)); }
+.seat.folded .seat-cards { opacity: .58; }
+.seat.hero .seat-plate { border-color: color-mix(in srgb, var(--paper) 65%, var(--ink)); }
+.seat.hero .seat-identity { color: var(--paper); font-weight: 800; }
+.seat.acting .seat-plate { border-color: var(--accent-on-ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent-on-ink); }
+.seat:is(.winner, .winner-now) .seat-plate { border-color: var(--win); }
+.seat.winner-now .seat-plate { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--win); }
+/* The timer is inset so shrinking it never reshapes the plate. */
+.timer { position: absolute; inset-inline-start: 3px; bottom: 1px; height: 2px; width: calc(var(--left, 1) * (100% - 6px)); background: var(--accent-on-ink); border-radius: var(--r-pill); transition: width .25s linear; }
 .timer.low { background: var(--danger); }
 
 /* The hero: the full faces, action tag and plate all fit in the reserved
    box. Unlike other seats the cards don't tuck behind the tag or plate. */
-.seat.hero { --ph: clamp(32px, calc(var(--h) * .32), 50px); }
+.seat.hero { --ph: clamp(30px, calc(var(--h) * .34), 50px); --portrait: min(calc(var(--w) * .28), clamp(22px, calc(var(--h) * .25), 39px)); }
 .seat.hero:has(.seat-tag) { --tag-room: 17px; }
 .seat.hero .seat-plate { flex: none; }
-.seat.hero .seat-cards { position: relative; top: auto; right: auto; flex: none; --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - var(--tag-room, 0px) - 4px) * .66)); margin-bottom: 4px; gap: 3px; }
+.seat.hero .seat-cards { position: relative; inset: auto; flex: none; --cw: min(calc(var(--w) * .42), calc((var(--h) - var(--ph) - var(--tag-room, 0px) - 5px) * .66)); margin-bottom: 4px; gap: 3px; }
 .seat.hero .seat-cards .pcard:first-child { rotate: -4deg; }
 .seat.hero .seat-cards .pcard:last-child { rotate: 4deg; margin-left: 0; }
 .seat.hero .seat-tag { position: static; flex: none; translate: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
 .seat.hero .seat-hand { top: auto; bottom: calc(100% + 2px); }
-.seat.hero.folded .seat-cards { opacity: .85; }
+.seat.hero.folded .seat-cards { opacity: .72; }
+.seat.short-hero:has(.seat-tag) { --tag-room: 0px; }
+.seat.short-hero:has(.seat-tag) .seat-cards { align-self: end; --cw: min(calc(var(--w) * .29), calc((var(--h) - var(--ph) - 5px) * .66)); }
+.seat.short-hero .seat-tag { position: absolute; max-width: 40%; margin-bottom: 0; }
 
 /* Voice and video chat. A camera never grows past the box the layout gave
    the seat (geometry.js keeps seat boxes apart, so a camera can neither
@@ -318,65 +305,29 @@
    corner, and the turn, a win and speech light its frame, so the picture
    itself stays in view. The hero's own camera takes the avatar's circle in
    the plate. The microphone state is a glyph in the plate or strip. */
-.seat-video { position: absolute; z-index: 0; inset: 0; padding: 0 0 var(--strip); cursor: zoom-in; border-radius: var(--r-surface); overflow: hidden; background: var(--ink); border: 1px solid var(--paper); box-shadow: var(--piece); transition: border-color .15s, box-shadow .15s; animation: cam-in .2s var(--ease); }
+.seat-video { position: absolute; z-index: 0; inset: 0; padding: 0 0 var(--strip); cursor: zoom-in; border-radius: var(--r-surface); overflow: hidden; background: var(--ink); border: 1px solid color-mix(in srgb, var(--paper) 50%, var(--ink)); box-shadow: var(--piece); transition: border-color .15s, box-shadow .15s; animation: cam-in .2s var(--ease); }
 .seat-video .seat-video-el { object-position: center 35%; }
-.seat.has-video:not(.hero) { --strip: clamp(20px, calc(var(--h) * .3), 24px); }
-.seat.has-video:not(.hero):is(.folded, .sitting-out) { opacity: 1; }
-.seat.has-video:not(.hero):is(.folded, .sitting-out) .seat-video-el { opacity: .72; }
-.seat.has-video:not(.hero) .seat-avatar { display: none; }
-.seat.has-video:not(.hero) .seat-plate {
+.seat.compact-video .seat-video {
+  z-index: 3; inset: auto auto calc((var(--ph) - var(--portrait)) / 2) auto;
+  inset-inline-start: calc(var(--plate-inset) + 1px);
+  width: var(--portrait); height: var(--portrait); padding: 0; border-radius: var(--r-round);
+}
+.seat.has-video .seat-plate {
   position: absolute; left: 1px; right: 1px; bottom: 1px; width: auto; height: var(--strip);
-  --pad: 10px; --slot: 0px;
-  padding: 0 5px; gap: 4px; justify-content: flex-start;
-  border: 0; border-radius: 0 0 calc(var(--r-surface) - 1px) calc(var(--r-surface) - 1px); outline: 0; box-shadow: var(--elev-0);
+  padding: 0 4px;
+  border: 0; border-radius: 0 0 calc(var(--r-surface) - 1px) calc(var(--r-surface) - 1px); box-shadow: none;
   background: var(--ink); color: var(--paper);
 }
-.seat.has-video:not(.hero) .seat-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 3px; line-height: 1; }
-.seat.has-video:not(.hero) .seat-name { font-size: 11px; margin: 0; }
-.seat.has-video:not(.hero) .seat-stack { --chars: var(--vc, 5); --fs: 12px; --avail: 46cqw; color: var(--accent-on-ink); }
-.seat.has-video:not(.hero) .seat-unit { display: none; }
-.seat.has-video:not(.hero) .seat-voice { position: static; width: 12px; height: 12px; margin: 0; }
-.seat.has-video:not(.hero) .seat-voice svg { width: 11px; height: 11px; }
-/* A narrow tile or a result needs two lines, not a name squeezed to
-   nothing beside the stack. Reserve that strip before cropping the stream. */
-.seat.has-video.has-result:not(.hero) { --strip: 28px; }
-.seat.has-video.has-result:not(.hero) .seat-info { grid-template-columns: minmax(0, 1fr); text-align: center; --fs: 12px; }
-.seat.has-video.has-result:not(.hero) .rs-hand { font-size: 11px; }
-.seat.has-video.has-result:not(.hero) .rs-amount { color: var(--win); opacity: 1; }
-@container (max-width: 135px) {
-  .seat.has-video:not(.hero) > * { --strip: 25px; }
-  .seat.has-video:not(.hero) .seat-plate { padding-inline: 3px; }
-  .seat.has-video:not(.hero) .seat-info { grid-template-columns: minmax(0, 1fr); text-align: center; }
-  .seat.has-video:not(.hero) :is(.seat-name, .rs-hand, .rs-amount) { font-size: 10px; }
-  .seat.has-video:not(.hero) .seat-stack { --avail: calc(100cqw - 8px); --fs: 11px; }
-  .seat.has-video:not(.hero) .seat-voice { position: absolute; inset-inline-end: 3px; top: 4px; }
-  .seat.has-video.voiced:not(.hero) .seat-name { padding-inline: 12px; }
-}
-@container (max-width: 92px) {
-  .seat.has-video:not(.hero) .seat-voice { display: none; }
-  .seat.has-video.voiced:not(.hero) .seat-name { padding-inline: 0; }
-}
-.seat.has-video:not(.hero) .seat-cards { --cw: calc(var(--w) * .16); top: 4px; right: 4px; z-index: 3; pointer-events: none; }
-.seat.has-video.showdown:not(.hero) .seat-cards { top: 0; right: 50%; translate: 50% 0; }
-.seat.has-video:not(.hero) .seat-tag { bottom: auto; top: -9px; }
-.seat.acting.has-video:not(.hero) .seat-video { border-color: var(--fill); box-shadow: 0 0 0 2px var(--fill); }
-.seat.winner-now.has-video:not(.hero) .seat-video { border-color: var(--win); box-shadow: 0 0 0 2px var(--win); }
+.seat.has-video .seat-info { --avail: calc(100cqw - 10px); --fs: 11px; }
+.seat.has-video :is(.seat-identity, .rs-hand) { font-size: 10px; }
+.seat.has-video .seat-cards { --cw: calc(var(--w) * .16); inset-block-start: 3px; inset-inline-end: 4px; z-index: 3; }
+.seat.has-video.showdown .seat-cards { --cw: calc(var(--w) * .24); inset-inline-end: 4px; }
+.seat.has-video.showdown .seat-cards .pcard { height: min(calc(var(--cw) * 1.1), calc(var(--h) - var(--strip) - 4px)); }
+.seat.has-video .seat-tag { bottom: auto; top: 3px; }
+.seat.acting.has-video .seat-video { border-color: var(--accent-on-ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent-on-ink); }
+.seat.winner-now.has-video .seat-video { border-color: var(--win); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--win); }
 /* The hero's camera: the avatar's circle, inside the plate. */
 .seat-cam { display: block; width: 100%; height: 100%; border-radius: var(--r-round); overflow: hidden; pointer-events: none; background: var(--video-bg); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-dark) 22%, transparent); animation: cam-in .2s var(--ease); }
-@container (max-width: 120px) {
-  /* Keep the same two rows with or without a camera. Only the name/short
-     result gives up space to the thumbnail and mic; the amount uses the
-     full width below them. */
-  .seat.hero .seat-plate { --pad: 8px; --slot: 0px; --voice: 0px; padding: 2px 4px; }
-  .seat.hero :is(.seat-info, .seat-result) { text-align: center; }
-  .seat.hero .seat-stack { --chars: calc(var(--vc, 5) + var(--uc, 0)); }
-  .seat.hero .seat-unit { display: inline; }
-  .seat.hero .seat-avatar { display: block; position: absolute; inset-inline-start: 4px; top: 3px; width: 13px; height: 13px; }
-  .seat.hero .seat-avatar .avatar { font-size: 7px; }
-  .seat.hero :is(.seat-name, .rs-hand) { margin-inline: 14px; }
-  .seat.hero .seat-voice { position: absolute; top: 3px; inset-inline-end: 5px; width: 10px; height: 10px; margin: 0; }
-  .seat.hero .seat-voice svg { width: 10px; height: 10px; }
-}
 @keyframes cam-in { from { opacity: 0; } }
 .seat-video:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 /* A camera shown large over the felt (tap a tile; tap again or Escape to close). */
@@ -387,19 +338,55 @@
 .video-spotlight.speaking video { box-shadow: 0 0 0 3px var(--ok), var(--elev-3); }
 .seat-video-el { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--video-bg); }
 .seat-video-el.is-local { transform: scaleX(-1); }
-.seat-voice { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-inline-start: -4px; }
-.seat-voice svg { width: 14px; height: 14px; }
-.seat-voice.is-mic { color: var(--ok); }
-.seat:is(.hero, .has-video):not(.acting, .winner, .winner-now) .seat-voice.is-mic { color: var(--win); }
-.seat-plate { transition: outline-color .15s; outline: 2px solid transparent; outline-offset: 2px; }
-.seat.speaking .seat-plate { outline-color: var(--ok); }
-.seat.speaking .seat-video { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
+.seat-voice { position: absolute; inset-block-start: 2px; inset-inline-end: 3px; display: grid; place-items: center; width: 12px; height: 12px; }
+.seat-voice svg { width: 11px; height: 11px; }
+.seat-voice.is-mic { color: var(--win); }
+.seat.speaking:not(.acting, .winner-now) :is(.seat-plate, .seat-video) { border-color: var(--win); }
 .seat.speaking .seat-cam { box-shadow: 0 0 0 2px var(--ok); }
-.seat.speaking .seat-avatar .avatar { box-shadow: 0 0 0 2px var(--ok); animation: speak 1.1s ease-in-out infinite; }
-@keyframes speak { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 45%, transparent); } }
+.seat.speaking .seat-avatar .avatar { filter: drop-shadow(0 0 3px var(--win)); }
 .seat-ai { display: inline-block; margin-inline-end: 4px; padding: 0 4px; border-radius: var(--r-inset); background: var(--tint-sky); color: var(--ink); font: 800 9px/1.45 var(--font); letter-spacing: .04em; text-decoration: none; vertical-align: 1px; cursor: help; }
+.seat-identity .seat-ai { flex: none; margin-inline-end: 3px; padding-inline: 3px; font-size: 8px; }
+/* The type marker belongs to the portrait, not to the login's text column. */
+@container (width > 94px) {
+  .seat:not(.has-video) .seat-identity .seat-ai {
+    position: absolute; z-index: 1; inset-inline-end: calc(100% + var(--portrait) - 14px); bottom: -2px; margin: 0;
+  }
+}
+@container (max-width: 94px) {
+  /* Give the name the whole first row, even with an AI badge or a camera.
+     Portrait, badges and mic go on the lower row with the stack. */
+  .seat .seat-plate { --stack-inset: calc(var(--mini-portrait) + 4px); --stack-end: 0px; }
+  .seat.voiced .seat-plate { --stack-end: 12px; }
+  .seat.has-video:not(:has(.seat-ai)) .seat-plate { --stack-inset: 0px; }
+  .seat.has-video .seat-plate:has(.seat-ai) { --stack-inset: 13px; }
+  .seat.compact-video .seat-plate:has(.seat-ai) { --stack-inset: calc(var(--mini-portrait) + 13px); }
+  .seat .seat-avatar {
+    position: absolute; inset-inline-start: var(--plate-inset); bottom: 2px;
+    width: var(--mini-portrait); height: var(--mini-portrait);
+  }
+  .seat.compact-video .seat-video { bottom: 3px; width: var(--mini-portrait); height: var(--mini-portrait); }
+  .seat :is(.seat-info, .seat-identity) { position: static; }
+  .seat .seat-plate .seat-info { --avail: calc(100cqw - 2 * var(--plate-inset) - 2px - var(--stack-inset) - var(--stack-end)); }
+  .seat.voiced .seat-identity { padding-inline-end: 0; }
+  .seat :is(.seat-stack, .rs-amount) { padding-inline: var(--stack-inset) var(--stack-end); }
+  .seat .seat-stack { --chars: var(--vc, 5); }
+  .seat .seat-unit { display: none; }
+  .seat .seat-result { inset-inline: var(--plate-inset); top: 2px; }
+  .seat .seat-result:is(.is-now, .is-won) { bottom: 2px; }
+  .seat .seat-voice { top: auto; bottom: 2px; }
+  .seat .seat-identity .seat-ai {
+    position: absolute; z-index: 1; inset-inline-start: 2px; bottom: 0;
+    margin: 0; padding-inline: 2px; font-size: 7px;
+  }
+  .seat.compact-video .seat-identity .seat-ai { inset-inline-start: calc(var(--plate-inset) + var(--mini-portrait) + 1px); }
+  .seat:not(.has-video) .seat-identity .note-dot {
+    position: absolute; inset-inline-start: calc(var(--plate-inset) + var(--mini-portrait) - 5px); bottom: 8px;
+    z-index: 1; margin: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .seat.speaking .seat-avatar .avatar, .tmenu-toggle.is-pending, .tbar-badge, .seat-video, .seat-cam { animation: none; }
+  .tmenu-toggle.is-pending, .tbar-badge, .seat-video, .seat-cam { animation: none; }
+  .seat, .seat-tag, .seat-result, .timer { animation: none; transition: none; }
 }
 
 /* Empty seats */
@@ -410,17 +397,18 @@
 .seat-empty.chosen .empty-label { background: var(--fill); color: var(--on-accent); }
 
 /* Chips on the felt */
-.bet { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: inline-flex; align-items: center; gap: 5px; padding-block: 2px; padding-inline: 3px 9px; border-radius: var(--r-pill); background: var(--ink); color: var(--on-dark); font: 800 12px/1.3 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bet { --chip-size: 16px; --chip-rise: 3px; --bet-inset: 31px; position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px; border-radius: var(--r-pill); background: var(--ink); color: var(--paper); font: 790 min(12px, calc((var(--bet-w, 72px) - var(--bet-inset)) / (var(--chars, 5) * .65)))/1.25 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bet-compact { --chip-size: 12px; --chip-rise: 2px; --bet-inset: 27px; }
 .bet-won { background: var(--win); color: var(--ink); }
 .bet { box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 25%, transparent); }
 /* A payout at a showdown is the chips alone: the winner's plate says how much. */
 .bet span:empty { display: none; }
 .bet:has(> span:empty) { padding-inline-end: 4px; }
 .chipstack { display: inline-grid; }
-.chipstack i { --chip: var(--chip-red); grid-area: 1 / 1; width: 16px; height: 16px; border-radius: var(--r-round); background: radial-gradient(circle, var(--chip) 36%, var(--on-dark) 38% 45%, transparent 47%), repeating-conic-gradient(var(--on-dark) 0 18deg, var(--chip) 18deg 60deg); box-shadow: 0 0 0 1px var(--outline); }
-.chipstack i:nth-child(2) { translate: 0 -3px; }
-.chipstack i:nth-child(3) { translate: 0 -6px; }
-.chipstack i:nth-child(4) { translate: 0 -9px; }
+.chipstack i { --chip: var(--chip-red); grid-area: 1 / 1; width: var(--chip-size, 16px); height: var(--chip-size, 16px); border-radius: var(--r-round); background: radial-gradient(circle, var(--chip) 36%, var(--on-dark) 38% 45%, transparent 47%), repeating-conic-gradient(var(--on-dark) 0 18deg, var(--chip) 18deg 60deg); box-shadow: 0 0 0 1px var(--outline); }
+.chipstack i:nth-child(2) { translate: 0 calc(-1 * var(--chip-rise, 3px)); }
+.chipstack i:nth-child(3) { translate: 0 calc(-2 * var(--chip-rise, 3px)); }
+.chipstack i:nth-child(4) { translate: 0 calc(-3 * var(--chip-rise, 3px)); }
 .pot .chipstack i { --chip: var(--chip-blue); }
 .dealer { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: 22px; height: 22px; border-radius: var(--r-round); display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 900 12px/1 var(--headline); box-shadow: var(--piece); transition: left .4s var(--ease), top .4s var(--ease); }
 .dealer::before { content: ""; position: absolute; inset: 2px; border: 1px solid var(--dealer-rim); border-radius: inherit; }
@@ -624,7 +612,7 @@
 /* The table before its data: bones in the seat boxes the table will use (same
    layout, so nothing moves on arrival), a plate-high bone at each box's foot. */
 .seat-sk { pointer-events: none; }
-.seat-sk-plate { width: 100%; height: var(--ph); border-radius: min(9px, calc(var(--ph) * .22)); }
+.seat-sk-plate { width: 100%; height: var(--ph); border-radius: min(11px, calc(var(--ph) * .26)); }
 .seat-sk.hero { justify-content: flex-end; }
 /* A table that does not exist: only the message stands on the stage. */
 .stage-gone > :is(.felt-layer, .seats-layer, .chips-layer) { display: none; }

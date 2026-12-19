@@ -28,7 +28,7 @@ export function startGameCalls() {
   const followed = new Map(); // cash table id -> release
   let lastOpen = 0;
 
-  function answer(target, message) {
+  function answer(target, message, tournament = false) {
     const route = parse();
     const action = callAction({
       target,
@@ -39,10 +39,10 @@ export function startGameCalls() {
       lastOpen,
     });
     if (action === 'quiet') {
-      if (document.hidden) gameStarts();
+      if (document.hidden) gameStarts(tournament);
       return;
     }
-    gameStarts();
+    gameStarts(tournament);
     if (action === 'open') {
       lastOpen = Date.now();
       go(target);
@@ -61,7 +61,7 @@ export function startGameCalls() {
       return;
     }
     for (const tn of calls.tournaments(games.tournaments ?? [])) {
-      answer(href('tournament', tn.id, 'table', tn.table), t('gameCall.tournament', { name: tn.name }));
+      answer(href('tournament', tn.id, 'table', tn.table), t('gameCall.tournament', { name: tn.name }), true);
     }
     const seated = (games.tables ?? []).filter((tb) => !tb.leaving);
     calls.tables(seated.map((tb) => tb.id));

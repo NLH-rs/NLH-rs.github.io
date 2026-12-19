@@ -22,7 +22,7 @@
 import { h, render, vars } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { roomSite } from '../core/room.js';
-import { feltPath, layoutTable } from '../poker/geometry.js';
+import { BET_WIDTH, feltPath, layoutTable } from '../poker/geometry.js';
 import { brandMark, ENGINE_NAME, roomName, roomTagline } from './brand.js';
 import { bump, centerOf, flip, fly, sweep } from './motion.js';
 import { fitSeatHands } from './seat.js';
@@ -171,7 +171,7 @@ export function chipStack(amount) {
 
 /** A chip stack with its amount, placed at `spot` (a seat's `bet` anchor). */
 export const betChips = (spot, text, amount, className = '') =>
-  h('div', { class: `bet ${className}`.trim(), vars: { x: `${spot.bet.x}px`, y: `${spot.bet.y}px` } }, chipStack(amount), h('span', null, text));
+  h('div', { class: ['bet', spot.betW < BET_WIDTH ? 'bet-compact' : '', className].filter(Boolean).join(' '), vars: { x: `${spot.bet.x}px`, y: `${spot.bet.y}px`, 'bet-w': `${spot.betW}px`, chars: text.length || 1 }, title: text || null }, chipStack(amount), h('span', null, text));
 
 /** The dealer button at a seat's `button` anchor. */
 export const dealerButton = (spot) => h('div', { class: 'dealer', vars: { x: `${spot.button.x}px`, y: `${spot.button.y}px` }, title: t('table.dealer') }, t('table.dealerLetter'));
@@ -249,7 +249,8 @@ function reconcile(layer, items, { settled, rounds }) {
   }
   if (focused && !focused.isConnected) {
     const replacement = next.find((node) => node.dataset.key === focused.closest('[data-key]')?.dataset.key);
-    (replacement?.matches('button') ? replacement : replacement?.querySelector('.seat-plate'))?.focus({ preventScroll: true });
+    const camera = focused.matches('.seat-video') ? replacement?.querySelector('.seat-video') : null;
+    (camera ?? (replacement?.matches('button') ? replacement : replacement?.querySelector('.seat-plate')))?.focus({ preventScroll: true });
   }
   return result;
 }
@@ -271,6 +272,7 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
   let brandKey = '';
   let potSig = '';
   let geoKey = '';
+  let geo = null;
   let round = null;
   let painted = false;
 
@@ -311,13 +313,13 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
     const hgt = el.clientHeight;
     const s = scene();
     if (!s || w < 50 || hgt < 50) return;
-    const geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners });
+    const nextGeoKey = `${w}x${hgt}:${s.count}:${Boolean(s.hero)}`;
+    if (nextGeoKey !== geoKey) geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners });
     const { felt, board } = geo;
     const count = Math.min(s.count, geo.seats.length);
 
     // Motion only for changes between two paints of the same size: the first
     // paint, a resize and a hidden tab just show the table as it is.
-    const nextGeoKey = `${w}x${hgt}:${count}:${Boolean(s.hero)}`;
     const settled = painted && nextGeoKey === geoKey && !document.hidden;
     const rounds = settled && s.round !== undefined && s.round !== round;
     let changed = nextGeoKey !== geoKey;
@@ -345,6 +347,7 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
       changed = true;
     }
     vars(wrap, { x: `${board.x}px`, y: `${board.y}px`, cw: `${board.cardW}px` });
+    wrap.classList.toggle('board-compact', Boolean(board.compact));
 
     const dealt = [];
     if (patchBoard(s.board, dealt)) changed = true;

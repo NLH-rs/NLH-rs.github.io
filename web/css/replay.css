@@ -213,7 +213,3 @@ a.hand-row:hover { border-color: var(--line-strong); background: var(--sel-bg); 
   .stage > .pane, .rmain > .rside { animation: none; }
   .replay-screen .board-card, .replay-screen .seat-tag, .replay-screen .bet { animation: none; }
 }
-
-/* Face-up cards sit inside the seat's box, so the top seat's cards are not cut by the stage edge. */
-.replay-screen .seat.showdown .seat-cards { --cw: calc(var(--w) * .3); top: 0; }
-.replay-screen .seat.showdown .seat-tag { bottom: auto; top: calc(100% - 7px); }

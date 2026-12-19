@@ -24,7 +24,7 @@ import { buildReplay, holeCards } from '../poker/replay.js';
 import { emptyState, errorText, fail, sk, stageSkeleton, toast } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { playerPanel } from '../ui/playerpanel.js';
-import { playerSeat } from '../ui/seat.js';
+import { playerSeat, seatStackUnit } from '../ui/seat.js';
 import { betChips, chipStack, createStage, dealerButton } from '../ui/stage.js';
 
 const SPEEDS = [1, 2, 4];
@@ -199,6 +199,9 @@ export function mountHand(root, route) {
         const { hero } = spot;
         const cards = holeCards(hand, entry, frame, viewer);
         const faceUp = Boolean(cards && cards[0] !== null);
+        // Older hand records do not include a controller. Never infer it
+        // from a player's name, or from how that account plays today.
+        const agent = Boolean(entry.agent ?? entry.agent_only);
         const shown = state?.seats.get(entry.seat) ?? null;
         let tag = TAGS[st.last] ?? null;
         if (st.allIn && !st.folded && st.last !== null) tag = 'allin';
@@ -209,8 +212,9 @@ export function mountHand(root, route) {
           name: entry.name,
           stack: fmtShort(st.stack),
           stackTitle: t('amount.chips', { count: st.stack }),
+          stackUnit: seatStackUnit(prefs.amounts, asset(), hand.big_blind),
           label: listFormat({ style: 'narrow', type: 'unit' }).format([hero ? t('table.seat.you', { name: entry.name }) : entry.name, t('amount.chips', { count: st.stack }), tag ? t(`table.tag.${tag}`) : null].filter(Boolean)),
-          acting: frame.actor === entry.seat && frame.kind === 'action',
+          acting: frame.actor === entry.seat && frame.kind === 'action' && !st.folded,
           folded: st.folded,
           winner: shown?.kind === 'now' ? 'now' : shown?.kind === 'won',
           result: shown ? plateResult(shown, fmtShort) : null,
@@ -218,7 +222,8 @@ export function mountHand(root, route) {
           showdown: faceUp && !hero,
           cards,
           tag,
-          onOpen: () => openPlayer(entry.player, entry.name),
+          agent,
+          onOpen: () => openPlayer(entry.player, entry.name, agent),
         });
       },
       chips: (k, spot) => {
@@ -290,10 +295,10 @@ export function mountHand(root, route) {
     }
   }
 
-  function openPlayer(id, name) {
+  function openPlayer(id, name, agent) {
     if (side === id) return closePlayer();
     playerView?.destroy();
-    playerView = playerPanel({ id, name });
+    playerView = playerPanel({ id, name, agent });
     side = id;
     logOpen = true;
     render(

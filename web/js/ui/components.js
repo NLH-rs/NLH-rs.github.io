@@ -124,15 +124,7 @@ export function field({ label, control, hint = '', info = null, className = '' }
 
 // ----- identity --------------------------------------------------------------------
 
-export function initials(label) {
-  const words = String(label).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean);
-  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
-  return (words[0] ?? '?').slice(0, 2).toUpperCase();
-}
-
-export function avatar(label, seed = label, className = '') {
-  return h('span', { class: `avatar ${className}`, 'aria-hidden': 'true', vars: { hue: hue(seed) } }, initials(label));
-}
+export { avatar } from './avatar.js';
 
 // A token and its settlement network are distinct (ETH on Base, for
 // example). Keep the chain badge separate even when the symbols coincide.
@@ -628,6 +620,7 @@ export function assetCombobox({ assets, value, onPick, balanceOf = () => 0, labe
 /**
  * Slider, steppers and an exact field for a chip amount in [min, max].
  * `presets`: [{ label, value }] quick picks. Shows the token value.
+ * `onChange(value, source)` identifies range and preset input for optional feedback.
  */
 export function amountControl({ min, max, value, step = 1, asset = null, presets = [], label = t('amount.label'), onChange = () => {} }) {
   let current = clamp(value ?? min);
@@ -652,13 +645,13 @@ export function amountControl({ min, max, value, step = 1, asset = null, presets
     for (const b of presetRow.children) b.setAttribute('aria-pressed', String(Number(b.dataset.value) === current));
   }
 
-  function set(v, notify = true) {
+  function set(v, notify = true, source = undefined) {
     current = clamp(v);
     paint();
-    if (notify) onChange(current);
+    if (notify) onChange(current, source);
   }
 
-  range.addEventListener('input', () => set(range.value));
+  range.addEventListener('input', () => set(range.value, true, 'slider'));
   field.addEventListener('input', () => {
     const digits = field.value.replace(/[^\d]/g, '');
     if (digits && Number(digits) >= min && Number(digits) <= max) set(digits);
@@ -679,7 +672,7 @@ export function amountControl({ min, max, value, step = 1, asset = null, presets
     render(
       presetRow,
       unique.map((p) =>
-        button({ label: p.label, variant: 'secondary', size: 'sm', class: 'ac-preset', dataset: { value: String(clamp(p.value)) }, onclick: () => set(p.value) }),
+        button({ label: p.label, variant: 'secondary', size: 'sm', class: 'ac-preset', dataset: { value: String(clamp(p.value)) }, onclick: () => set(p.value, true, 'preset') }),
       ),
     );
   }

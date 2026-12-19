@@ -7,6 +7,9 @@ const SAMPLES = 480;
 // Paint beyond the seat box in table.css: the winning rings reach 5px
 // outwards and a lifted card can rise by another 6% of the seat height.
 const SEAT_EDGE = 6;
+export const BET_WIDTH = 72;
+const BET_HEIGHT = 30; // Pill plus the chips above it.
+const DEALER_SIZE = 22;
 
 /** Seat boxes (and so camera tiles) are 4:3, height over width. */
 export const SEAT_RATIO = 0.75;
@@ -71,7 +74,7 @@ const boundsOf = ({ x, y, w, h }) => ({ left: x - w / 2, right: x + w / 2, top: 
  * camera lives in the avatar of their plate, inside their (larger) box.
  */
 export function seatTile(seat) {
-  const strip = Math.max(20, Math.min(24, seat.h * 0.3));
+  const strip = Math.max(24, Math.min(27, seat.h * 0.3));
   return { x: seat.x, y: seat.y, w: seat.w, h: seat.h, strip };
 }
 
@@ -92,7 +95,8 @@ export function placeHandLabel(label, bounds, blockers, gap = 3) {
   // In top-left coordinates each obstacle excludes a rectangle enlarged by
   // the label's size. A closest free point is either at the preferred
   // coordinate (clamped to the stage) or on one of these rectangles' edges.
-  const blocked = blockers.map((r) => ({
+  const blocked = blockers.filter((r) => r.left - label.width - gap < maxX && r.right + gap > minX &&
+      r.top - label.height - gap < maxY && r.bottom + gap > minY).map((r) => ({
     left: r.left - label.width - gap, right: r.right + gap,
     top: r.top - label.height - gap, bottom: r.bottom + gap,
   }));
@@ -117,6 +121,59 @@ export function placeHandLabel(label, bounds, blockers, gap = 3) {
   return best;
 }
 
+/** Find the nearest free chip position to its inward anchor. Nothing here
+ * depends on which cameras are on or which animation frame is on screen. */
+function placeChips({ width, height, felt, seats, board }, reserved) {
+  const stage = { left: 0, right: width, top: 0, bottom: height };
+  const boardTop = board.y - board.height / 2;
+  const potHalf = board.compact ? 43 : Math.max(50, Math.min(board.width / 2, 76));
+  const keepClear = [
+    ...seats.map(boundsOf), ...reserved.map(boundsOf),
+    { left: board.x - board.width / 2, right: board.x + board.width / 2,
+      top: boardTop, bottom: board.y + board.height / 2 },
+    { left: board.x - potHalf, right: board.x + potHalf, top: boardTop - 26, bottom: boardTop },
+  ];
+  const wagers = [];
+  const homes = [];
+  const compact = height < 350 && width < seats.length * 48;
+  for (const seat of seats) {
+    const dx = felt.cx - seat.x;
+    const dy = felt.cy - seat.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const reach = Math.min(dist * .65, Math.min(seat.w / 2 / Math.abs(ux), seat.h / 2 / Math.abs(uy)) + 22);
+    const home = { x: seat.x + ux * reach, y: seat.y + uy * reach };
+    homes.push({ x: seat.x + ux * reach * .78 - uy * seat.w * .4, y: seat.y + uy * reach * .78 + ux * seat.w * .4 });
+    // Search near the owner first; on a crowded stage, another hypothetical
+    // wager is less important than keeping the board/seat readable.
+    const near = {
+      left: Math.max(0, seat.x - seat.w / 2 - BET_WIDTH), right: Math.min(width, seat.x + seat.w / 2 + BET_WIDTH),
+      top: Math.max(0, seat.y - seat.h / 2 - 48), bottom: Math.min(height, seat.y + seat.h / 2 + 48),
+    };
+    const place = (w, h, blockers, gap = 4) => {
+      const rect = { ...boundsOf({ ...home, y: home.y - 4, w, h }), width: w, height: h };
+      const pos = placeHandLabel(rect, near, blockers, gap);
+      return pos && { ...pos, w, h };
+    };
+    const blockers = [...keepClear, ...wagers];
+    const pos = (compact ? null : place(BET_WIDTH, BET_HEIGHT, blockers)) ??
+      place(56, 24, blockers) ?? place(56, 24, blockers, 1) ??
+      place(56, 24, keepClear) ?? place(56, 24, keepClear, 1);
+    seat.betW = pos?.w ?? 56;
+    seat.bet = pos ? { x: pos.x + pos.w / 2, y: pos.y + pos.h / 2 + 4 } : home;
+    if (pos) wagers.push({ left: pos.x, right: pos.x + pos.w, top: pos.y, bottom: pos.y + pos.h });
+  }
+  seats.forEach((seat, k) => {
+    const size = DEALER_SIZE;
+    const rect = { ...boundsOf({ ...homes[k], w: size, h: size }), width: size, height: size };
+    const place = (blockers) => placeHandLabel(rect, stage, blockers);
+    const own = boundsOf({ ...seat.bet, w: 80, h: 26 });
+    const pos = place([...keepClear, own, ...wagers]) ?? place([...keepClear, own]);
+    seat.button = pos ? { x: pos.x + size / 2, y: pos.y + size / 2 } : homes[k];
+  });
+}
+
 /**
  * Layout for `count` seats in a `width` x `height` stage. Returns the felt
  * (centre, radii, exponent), reserved seat bounds, rendered seat boxes with
@@ -134,7 +191,8 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
   const reserved = corners > 0 ? [{ x: corners / 2, y: corners / 2, w: corners, h: corners }, { x: width - corners / 2, y: corners / 2, w: corners, h: corners }] : [];
   let lift = 0;
   let result = null;
-  for (let round = 0; round < 64; round += 1) {
+  const short = height < 240;
+  for (let round = 0; round < (short ? 192 : 64); round += 1) {
     const seatH = seatW * SEAT_RATIO;
     const heroW = seatW * 1.3;
     const heroH = seatH * 1.75;
@@ -167,53 +225,31 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
       lift += 4;
       continue;
     }
-    if (!(clash || covered) || seatW <= 46) break;
+    if (!clash && !covered) {
+      result.board = placeBoard(result, reserved);
+      if (result.board) break;
+    }
+    if (seatW <= 42) break;
     seatW *= 0.94;
+    // A shorter seat can also clear a corner with less lift. On a shallow
+    // stage, give that vertical room back to the board before the next try.
+    if (short) lift = 0;
   }
-  const { felt, seatBounds, seatH } = result;
-  result.board = placeBoard(result);
+  const { seatBounds, seatH } = result;
+  result.board ??= placeBoard(result, reserved) ?? {
+    cardW: 14, x: result.felt.cx, y: result.felt.cy, width: 14 * 5.48, height: 14 * 1.4, compact: true,
+  };
   // Observers still see a regular bottom seat aligned to the bottom edge.
   const seats = seatBounds.map((box, k) =>
     k === 0 && !hero ? { x: box.x, y: height - seatH / 2 - SEAT_EDGE, w: seatW, h: seatH, hero: false } : { ...box, hero: k === 0 });
   result.seats = seats;
-  const b = result.board;
-  const boardBox = { left: b.x - b.width / 2 - 4, right: b.x + b.width / 2 + 4, top: b.y - b.height / 2 - 26, bottom: b.y + b.height / 2 + 4 };
-  for (const seat of seats) {
-    const dx = felt.cx - seat.x;
-    const dy = felt.cy - seat.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const ux = dx / dist;
-    const uy = dy / dist;
-    // Out of the seat box, towards the centre, but never onto the board.
-    const edge = Math.min(Math.abs(ux) > 1e-6 ? seat.w / 2 / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? seat.h / 2 / Math.abs(uy) : Infinity);
-    let reach = Math.min(dist * 0.62, edge + 22);
-    const hits = (r) => {
-      const x = seat.x + ux * r;
-      const y = seat.y + uy * r;
-      return x + 24 > boardBox.left && x - 24 < boardBox.right && y + 11 > boardBox.top && y - 11 < boardBox.bottom;
-    };
-    while (reach > edge && hits(reach)) reach -= 2;
-    seat.bet = { x: seat.x + ux * reach, y: seat.y + uy * reach };
-    seat.button = { x: seat.x + ux * reach * 0.78 - uy * seat.w * 0.4, y: seat.y + uy * reach * 0.78 + ux * seat.w * 0.4 };
-  }
-  if (seats[0].hero) {
-    // The normal dealer anchor can land under the hero's full card faces.
-    // Nudge it just far enough to clear the seat, board and a compact wager.
-    const seat = seats[0];
-    const d = 22;
-    const button = placeHandLabel(
-      { ...boundsOf({ ...seat.button, w: d, h: d }), width: d, height: d },
-      { left: 0, right: width, top: 0, bottom: height },
-      [...seats.map(boundsOf), ...reserved.map(boundsOf), boardBox, boundsOf({ ...seat.bet, w: 80, h: 26 })],
-    );
-    if (button) seat.button = { x: button.x + d / 2, y: button.y + d / 2 };
-  }
+  placeChips(result, reserved);
   return result;
 }
 
 // The widest card size whose board (five cards, the pot above them) fits
 // between the seats around the felt's centre.
-function placeBoard({ felt, seatBounds, seatW }) {
+function placeBoard({ felt, seatBounds }, reserved) {
   const innerW = felt.a * 2 * 0.86;
   const innerH = felt.b * 2;
   const blockers = seatBounds.map((s) => ({ left: s.x - s.w / 2 - 6, right: s.x + s.w / 2 + 6, top: s.y - s.h / 2 - 6, bottom: s.y + s.h / 2 + 6 }));
@@ -229,6 +265,20 @@ function placeBoard({ felt, seatBounds, seatW }) {
       if (!hit) return { cardW: cw, x: felt.cx, y, width: boardW, height: boardH };
     }
   }
-  const cw = Math.max(18, Math.min(seatW * 0.34, innerW / 6));
-  return { cardW: cw, x: felt.cx, y: felt.cy, width: cw * 5.5, height: cw * 1.4 };
+  // A short replay or a phone held sideways can have only a thin strip
+  // between the rows of seats. Try smaller cards and use the nearest free
+  // space rather than putting a fallback board through a camera.
+  // The pot may tuck toward the rail on a very shallow table, but the
+  // actual cards stay inside the felt and both avoid the corner controls.
+  const bounds = { left: felt.cx - innerW / 2, right: felt.cx + innerW / 2, top: Math.max(0, felt.cy - felt.b - 26), bottom: felt.cy + felt.b };
+  const compactBlockers = [...blockers, ...reserved.map(boundsOf)];
+  for (let cw = Math.min(20, innerW / 5.6); cw >= 14; cw -= 1) {
+    const boardW = cw * 5.48;
+    const boardH = cw * 1.4;
+    const w = Math.max(boardW, 86);
+    const h = boardH + 26;
+    const pos = placeHandLabel({ left: felt.cx - w / 2, top: felt.cy - h / 2, width: w, height: h }, bounds, compactBlockers);
+    if (pos) return { cardW: cw, x: pos.x + w / 2, y: pos.y + 26 + boardH / 2, width: boardW, height: boardH, compact: true };
+  }
+  return null;
 }

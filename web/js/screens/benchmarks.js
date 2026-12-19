@@ -16,11 +16,11 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 // One row, loaded or not. The placeholder uses the same markup and classes, so
 // the page keeps its shape when the players arrive.
-function rankRow(rank, p, models = false) {
+function rankRow(rank, p, { models = false, agent = false } = {}) {
   const metric = (label, value) => h('span', { class: 'rank-metric' }, h('small', null, label), value);
   const bone = (width = '') => sk('line', `rank-bone ${width}`);
   const body = [
-    h('span', { class: 'rank-player' }, h('b', null, fmtInt(rank)), p ? avatar(p.name, p.id) : sk('circle', 'rank-avatar'),
+    h('span', { class: 'rank-player' }, h('b', null, fmtInt(rank)), p ? avatar(p.name, p.id, '', { agent }) : sk('circle', 'rank-avatar'),
       p ? h('bdi', { title: models ? p.id : null }, p.name) : bone('w-60')),
     metric('BB/100', p ? h('strong', { dir: 'ltr' }, signed(p.bb_per_100)) : bone('w-50')),
     metric(t('benchmark.hands'), p ? h('span', null, fmtInt(p.hands)) : bone('w-50')),
@@ -78,10 +78,11 @@ function placeholder(offset) {
     pager(offset, 0, null, 0));
 }
 
-function results({ players, total }, offset, path, models) {
+function results({ players, total }, offset, path, mode) {
+  const models = mode === 'key';
   if (!total) return h('div', { class: 'rank-sheet' }, emptyState({ iconName: 'trophy', title: models ? t('benchmark.emptyModels') : t('benchmark.empty') }));
   return h('div', { class: 'rank-sheet' },
-    h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, models))),
+    h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, { models, agent: models || mode === 'agent' }))),
     pager(offset, total, path, players.length));
 }
 
@@ -276,7 +277,7 @@ export function mountBenchmarks(host, { params }) {
         load();
       } else {
         render(total, h('span', { class: 'metric' }, h('small', null, models() ? t('benchmark.models') : t('tournament.players')), h('b', null, fmtInt(data.total))));
-        show(results(data, offset, path, models()));
+        show(results(data, offset, path, filters.players));
       }
     } catch (error) {
       if (!active || mine !== latest) return;
