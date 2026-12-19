@@ -5,6 +5,8 @@ native apps. It contains the runtime, API configuration, styles and artwork.
 
 Run `node web/build.mjs --check` from the repository with Node 24 or newer.
 Then run `node --test web/tests/*.test.mjs`. No npm installation is needed.
+For the poker table's browser layout check, run
+`CHROME=/path/to/chrome node web/tests/table-actions.browser.mjs`.
 
 Publish **`web/dist/`**. By default the build uses hash routes, so static
 hosting (including a GitHub Pages subdirectory) needs no SPA rewrites.

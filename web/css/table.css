@@ -427,7 +427,13 @@
   rx: calc(var(--timer-r) - 1px); fill: none; stroke-width: 3px;
 }
 .seat-timer-track { stroke: var(--ink); }
-.seat-timer-progress { stroke: var(--timer-color); stroke-dasharray: var(--left, 1) 1; }
+.seat-timer-progress {
+  stroke: var(--timer-color);
+  /* Keep the end fixed. The start of the remaining stroke follows the
+     rectangle's clockwise path as time runs out. */
+  stroke-dasharray: var(--left, 1) 1;
+  stroke-dashoffset: calc(var(--left, 1) - 1);
+}
 .seat-timer.low { --timer-color: var(--danger); }
 @media (prefers-reduced-motion: reduce) {
   /* Preserve the active-seat cue and numeric countdown without a moving arc. */
@@ -436,15 +442,22 @@
 @container (max-width: 94px) {
   .seat-live .seat-name { display: none; }
   .seat-live .seat-plate { --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px); }
+  .seat-live .seat-avatar { bottom: calc((100% - var(--mini-portrait)) / 2); }
   .seat-live .seat-identity .seat-ai, .seat-live:not(.has-video) .seat-identity .note-dot { position: static; margin-inline-end: 2px; }
   .seat-live.has-video .seat-plate:has(.seat-ai) { --stack-inset: 0px; }
   .seat-live.compact-video .seat-plate:has(.seat-ai) { --stack-inset: calc(var(--mini-portrait) + 4px); }
-  .seat-live.compact-video .seat-video { --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px); }
+  .seat-live.compact-video .seat-video {
+    --mini-portrait: clamp(13px, calc(var(--ph) - 13px), 18px);
+    bottom: calc((var(--ph) - var(--mini-portrait)) / 2);
+  }
   .seat-live :is(.seat-stack, .rs-amount) { text-align: start; }
 }
 @media (max-width: 600px) {
   /* The seat and its profile button keep the full accessible player name. */
   :is(.table-screen, .replay-screen) .seat-name { display: none; }
+  @container (max-width: 94px) {
+    .replay-screen .seat-avatar { bottom: calc((100% - var(--mini-portrait)) / 2); }
+  }
 }
 
 /* Empty seats */
@@ -472,19 +485,23 @@
 .dealer::before { content: ""; position: absolute; inset: 2px; border: 1px solid var(--dealer-rim); border-radius: inherit; }
 
 /* Action island. A card floating above the bottom edge (it never touches the
-   screen's edges), one height in every state (status line + one row of
-   controls), so the felt never jumps when the player's situation changes.
+   screen's edges). Reserve the largest control layout at each breakpoint,
+   even when it isn't shown, so the felt never jumps between action states.
    Bet sizing, buy-in amounts and sign-up open in a tray that rises over the
    felt from the island. Wide layouts place sizing inline. */
 .actions {
-  --act-h: 114px; --act-btn: 52px; --act-head-h: 32px; --island: 8px;
+  --act-btn: 52px; --act-head-h: 32px; --island: 8px;
+  --act-pad-top: 9px; --act-pad-bottom: 10px; --act-gap: 8px;
+  --act-body-h: var(--act-btn);
+  --act-size-btn: 44px;
+  --act-h: calc(2 * var(--bw) + var(--act-pad-top) + var(--act-head-h) + var(--act-gap) + var(--act-body-h) + var(--act-pad-bottom));
   /* Above everything on the felt (camera spotlight, side pane), so the tray it opens is always on top. */
   grid-area: actions; position: relative; z-index: 9;
   width: min(760px, calc(100% - var(--island) * 2)); justify-self: center;
   height: var(--act-h);
   margin: 4px 0 max(var(--island), var(--safe-b));
-  display: grid; grid-template: var(--act-head-h) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px;
-  padding: 9px 10px 10px;
+  display: grid; grid-template: var(--act-head-h) var(--act-body-h) / minmax(0, 1fr); gap: var(--act-gap);
+  padding: var(--act-pad-top) 10px var(--act-pad-bottom);
   border-radius: var(--r-surface);
   background: var(--surface-solid);
   border: var(--border-surface);
@@ -498,7 +515,8 @@
 .act-exit:empty { display: none; }
 .act-exit .act-leave {
   --btn-h: var(--act-head-h); --btn-px: 6px; --btn-icon: 14px; --btn-fs: 12px;
-  max-width: 100%; gap: 4px; color: var(--text-2);
+  max-width: 100%; gap: 4px; padding-block: 0; color: var(--text-2);
+  line-height: 1.15; white-space: normal; overflow-wrap: anywhere;
 }
 .act-exit .act-leave.armed { color: var(--on-danger); }
 .act-leaving {
@@ -511,7 +529,7 @@
 .act-status svg { width: 16px; height: 16px; flex: none; color: var(--accent-text); }
 .act-meta { flex: none; max-width: 58%; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .act-meta strong { color: var(--text); }
-.act-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; min-height: 0; }
+.act-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); align-items: end; min-height: 0; }
 .act-side { display: none; }
 .act-row { display: flex; gap: 8px; min-width: 0; }
 .act-row > * { flex: 1 1 0; min-width: 0; }
@@ -583,15 +601,20 @@
    phone, fewer on the narrowest screens), and never push the tray wider. */
 .act-tray .ac-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px; }
 .act-tray .ac-preset { min-width: 0; }
-.actions .amount-control .btn, .actions .tray-head .btn-icon { --btn-h: 44px; }
-.actions .ac-range { height: 44px; margin: 0; }
-.actions .ac-field { min-height: 44px; }
+.actions .amount-control .btn, .actions .tray-head .btn-icon { --btn-h: var(--act-size-btn); }
+.actions .ac-range { height: var(--act-size-btn); margin: 0; }
+.actions .ac-field { min-height: var(--act-size-btn); }
 .actions .ac-preset { --btn-px: 4px; white-space: normal; overflow-wrap: anywhere; }
 .actions .ac-preset[aria-pressed="true"] { background: var(--fill); color: var(--on-accent); font-weight: 750; }
 
 /* Wide screens: sizing beside the buttons, in the same fixed height. */
 @media (min-width: 1000px) and (min-height: 640px) {
-  .actions { --act-h: 144px; --act-btn: 64px; --island: 16px; width: min(1180px, calc(100% - var(--island) * 2)); padding: 10px 16px 12px; }
+  .actions {
+    --act-btn: 64px; --island: 16px; --act-pad-top: 10px; --act-pad-bottom: 12px;
+    --act-size-gap: 6px;
+    --act-body-h: calc(2 * var(--act-size-btn) + var(--act-size-gap));
+    width: min(1180px, calc(100% - var(--island) * 2)); padding-inline: 16px;
+  }
   .act-head { font-size: 14px; }
   .act-body.has-side, .actions.turn .act-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 28px; }
   .actions.turn .act-row { grid-column: 2; }
@@ -599,7 +622,7 @@
   .act-body.has-side .act-row::before { content: ""; position: absolute; inset-inline-start: -15px; inset-block: 0; width: 1px; background: var(--line-strong); }
   .act-body:not(.has-side) .act-row { width: min(100%, 760px); justify-self: center; }
   .act-side { display: block; min-width: 0; align-self: center; }
-  .act-side .amount-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "presets readout" "slider slider"; gap: 6px 10px; align-items: center; }
+  .act-side .amount-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "presets readout" "slider slider"; gap: var(--act-size-gap) 10px; align-items: center; }
   .act-side .amount-control.ac-fixed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "readout"; }
   .act-side .ac-presets { grid-area: presets; flex-wrap: nowrap; }
   .act-side .ac-preset { min-width: 0; }
@@ -615,9 +638,13 @@
 
 /* Short windows: a lower island with smaller buttons, so the felt keeps its room. */
 @media (max-height: 560px) {
-  .actions { --act-h: 98px; --act-btn: 44px; --act-head-h: 30px; gap: 6px; padding: 7px 8px 8px; }
+  .actions { --act-btn: 44px; --act-head-h: 30px; --act-gap: 6px; --act-pad-top: 7px; --act-pad-bottom: 8px; padding-inline: 8px; }
   .act-head { font-size: 12px; line-height: 16px; }
   .act-row .btn { --btn-fs: 14px; }
+}
+@media (max-width: 559px) and (max-height: 560px) {
+  /* Leave's translated confirmation can wrap without touching the decision row. */
+  .actions { --act-head-h: 36px; }
 }
 /* Very short ones: the tray's controls come down to the small height. */
 @media (max-height: 460px) {
@@ -626,14 +653,20 @@
 }
 
 /* Phones held sideways: the island is a column on the right; amounts are
-   chosen in the tray from the split button, as on phones held upright. */
-@media (orientation: landscape) and (min-width: 560px) and (max-height: 560px) {
+   chosen in the tray from the split button, as on phones held upright.
+   Below 180px the single-row bottom dock uses less of the available height. */
+@media (orientation: landscape) and (min-width: 560px) and (min-height: 180px) and (max-height: 560px) {
   .table-screen { grid-template: "stage actions" minmax(0, 1fr) / minmax(0, 1fr) minmax(250px, 34%); }
-  .actions { --act-btn: clamp(44px, 15cqh, 64px); --act-h: calc(3 * var(--act-btn) + var(--act-head-h) + 50px); width: auto; justify-self: stretch; align-self: center; margin: max(8px, var(--safe-b)) 8px; gap: 12px; padding: 10px; }
+  .actions {
+    --act-btn: clamp(44px, 15cqh, 64px); --act-gap: 12px; --act-pad-top: 10px; --act-pad-bottom: 10px;
+    --act-row-gap: 8px; --act-body-h: calc(3 * var(--act-btn) + 2 * var(--act-row-gap));
+    width: auto; justify-self: stretch; align-self: safe center;
+    margin: 8px 8px max(8px, var(--safe-b)); padding-inline: 10px;
+  }
   .act-head { line-height: 1.3; gap: 6px; }
   .actions:not(.turn) .act-info { flex-wrap: wrap; gap: 2px 6px; }
   .actions:not(.turn) .act-meta { max-width: 100%; }
-  .act-row { flex-direction: column; }
+  .act-row { flex-direction: column; gap: var(--act-row-gap); }
   .actions.turn .act-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, var(--act-btn)); }
   .actions.turn .act-row > * { grid-column: 1; }
   .actions.turn .act-call { grid-row: 2; }
