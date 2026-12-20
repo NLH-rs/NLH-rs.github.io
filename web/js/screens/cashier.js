@@ -224,7 +224,7 @@ function paintBalances(body) {
           ? h(
               'span',
               { class: 'bal-actions' },
-              iconButton({ icon: 'deposit', label: t('cashier.depositAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', 'aria-haspopup': 'dialog', onclick: () => openDeposit(asset.id) }),
+              iconButton({ icon: 'deposit', label: t('cashier.depositAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', href: `${href('cashier', 'deposit')}?asset=${encodeURIComponent(asset.id)}` }),
               iconButton({ icon: 'withdraw', label: t('cashier.withdrawAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', href: `${href('cashier', 'withdraw')}?asset=${encodeURIComponent(asset.id)}` }),
             )
           : h('span', { class: 'bal-actions' }),

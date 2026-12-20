@@ -21,6 +21,7 @@ import en from '../../locales/en.js';
 import { Emitter } from './emitter.js';
 import { DEFAULT_LOCALE, LOCALES, localeDef, match } from './locales.js';
 import { registerViewParam, routeChanged, syncView, viewParam } from './router.js';
+import { roomCopy } from './room-copy.js';
 
 export { DEFAULT_LOCALE, LOCALES, match };
 
@@ -175,16 +176,23 @@ function category(code, count) {
  * `key.zero|one|two|few|many|other` (CLDR categories): the one for `count`
  * wins, then `key.other`, then a plain `key`.
  */
-function lookup(code, key, count) {
+function lookup(code, key, count, customized = false) {
   const catalog = catalogs.get(code);
   if (!catalog) return undefined;
-  if (count !== null) return catalog[`${key}.${category(code, count)}`] ?? catalog[`${key}.other`] ?? catalog[key];
-  return catalog[key] ?? catalog[`${key}.other`];
+  const keys = count === null ? [key, `${key}.other`] : [`${key}.${category(code, count)}`, `${key}.other`, key];
+  // Room copy cannot rewrite the instructions users paste into external agents.
+  if (customized && !/^agents\.(?:setup\w*|goal|play|bearer)$/.test(key)) {
+    for (const form of keys) {
+      const text = roomCopy(code, 'messages', undefined, form);
+      if (text !== undefined) return text;
+    }
+  }
+  return keys.map(form => catalog[form]).find(value => value !== undefined);
 }
 
 function message(key, params) {
   const count = typeof params?.count === 'number' || typeof params?.count === 'bigint' ? Number(params.count) : null;
-  let text = lookup(active, key, count);
+  let text = lookup(active, key, count, true);
   // A language without the key (or without this plural form) falls back to English.
   if (text === undefined && active !== DEFAULT_LOCALE) text = lookup(DEFAULT_LOCALE, key, count);
   if (text === undefined) {

@@ -190,6 +190,8 @@ async function start() {
   routeChanged.on(paintRoute);
   // A new name or logo: repaint the dock and remount the screen with it.
   roomChanged.on(() => {
+    paintChrome();
+    if (!netbar.hidden) paintNetbar(live.status);
     refreshMeta();
     paintDock(dock, parse());
     // The operator screen doesn't use room branding. A late branding reply

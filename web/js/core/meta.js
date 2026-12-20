@@ -5,6 +5,7 @@
 import { absolute } from './router.js';
 import { DEFAULT_LOCALE, LOCALES, locale, t } from './i18n.js';
 import { room } from './room.js';
+import { roomCopy } from './room-copy.js';
 import { hashRouting } from './server.js';
 
 let current = { title: null, description: null, path: null, noindex: false };
@@ -35,8 +36,10 @@ function paintAlternates(path) {
 
 function paint() {
   const { title, description, path, noindex } = current;
-  document.title = title ? `${title} | ${room.name}` : room.tagline ? `${room.name} | ${room.tagline}` : room.name;
-  tag('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' })).setAttribute('content', description || room.description || t('meta.default'));
+  const name = roomCopy(locale(), 'name', room.name);
+  const tagline = roomCopy(locale(), 'tagline', room.tagline);
+  document.title = title ? `${title} | ${name}` : tagline ? `${name} | ${tagline}` : name;
+  tag('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' })).setAttribute('content', description || roomCopy(locale(), 'description', room.description) || t('meta.default'));
   for (const field of ['title', 'description']) {
     const value = field === 'title' ? document.title : document.querySelector('meta[name="description"]').content;
     for (const meta of document.querySelectorAll(`meta[property="og:${field}"],meta[name="twitter:${field}"]`)) meta.content = value;

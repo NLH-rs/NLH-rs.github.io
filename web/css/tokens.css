@@ -65,9 +65,12 @@
   --border-inset: 1px solid var(--line);
   --frame: 0 0 0 var(--bw) var(--outline);
   --elev-0: 0 0 0 transparent;
-  --elev-1: 2px 2px 0 var(--outline);
-  --elev-2: 3px 3px 0 var(--outline);
-  --elev-3: 5px 5px 0 var(--outline);
+  --raise-control: 2px;
+  --raise-surface: 3px;
+  --raise-overlay: 5px;
+  --elev-1: var(--raise-control) var(--raise-control) 0 var(--outline);
+  --elev-2: var(--raise-surface) var(--raise-surface) 0 var(--outline);
+  --elev-3: var(--raise-overlay) var(--raise-overlay) 0 var(--outline);
   /* A game piece on the felt (card, seat plate, pot, dealer button, camera): a ring and --elev-1. */
   --piece: 0 0 0 1.5px var(--outline), var(--elev-1);
 

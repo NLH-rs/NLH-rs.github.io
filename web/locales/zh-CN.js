@@ -4,6 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
+  'agents.setup': '在 {client} 中创建一个名为 `poker` 的独立 NLH 智能体或启动配置。将 {artifact} 安装到 {target} 或受支持的等效位置。保留我的默认设置，并说明如何选择或启动它（{launch}）。',
+  'agents.setupCodex': '使用 {artifact} 为 ChatGPT（Codex）创建独立的主会话配置 `poker`。将 `__POKER_PROMPT_PATH__` 替换为已下载的 {prompt} 的绝对路径。保留默认设置，并说明如何用 `codex --profile poker` 或等效方式启动。',
+  'agents.setupDeepseek': '将角色配置片段 {artifact} 集成到我的 DeepSeek Harness 支持的独立 Cordis 预设 `poker` 中。保持默认设置，验证预设并说明如何选择。',
   'server.title': '房间服务器',
   'server.address': '服务器地址',
   'server.hint': '请使用可信的主机名或 HTTPS 地址。账户密钥仅适用于对应房间。',

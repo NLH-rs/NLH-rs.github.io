@@ -9,6 +9,8 @@
 import * as api from './api.js';
 import { Emitter } from './emitter.js';
 import { readableOn } from './contrast.js';
+import { setRoomCopy } from './room-copy.js';
+import { applyRoomDesign } from './room-design.js';
 import { API_ORIGIN, crossOrigin, roomKey } from './server.js';
 
 const KEY = roomKey('branding');
@@ -25,6 +27,7 @@ export const DEFAULT_ROOM = Object.freeze({
   logo: null,
   website: null,
   links: [],
+  locales: {},
   theme: { default: null, felt: null, font: null, font_display: null, dark: {}, light: {} },
   stylesheet: null,
   // Server features: voice and video chat at the tables (`[voice]`).
@@ -77,6 +80,7 @@ function normalize(value) {
 
 /** The current room (cached, then the server's). */
 export const room = read();
+setRoomCopy(room.locales);
 
 /** The site name for the felt: the configured one or the host serving the client. */
 export const roomSite = () => room.website || (API_ORIGIN ? new URL(API_ORIGIN).host : '');
@@ -106,6 +110,7 @@ const ACCENT_KEYS = ['accent', 'accent_hi', 'accent_lo', 'accent_text', 'on_acce
  */
 export function applyRoomTheme(theme, felt, accent = null) {
   const style = document.documentElement.style;
+  applyRoomDesign(style, room.theme.design);
   const themed = room.theme[theme] ?? {};
   // The room's "spot colour" is its accent (`accent` wins when both are set).
   const colors = { ...themed, accent: themed.accent ?? themed.spot };
@@ -182,6 +187,7 @@ export async function loadRoom({ signal } = {}) {
   }
   const changed = JSON.stringify(next) !== JSON.stringify(room);
   Object.assign(room, next);
+  setRoomCopy(room.locales);
   try {
     if (KEY) localStorage.setItem(KEY, JSON.stringify(next));
   } catch {

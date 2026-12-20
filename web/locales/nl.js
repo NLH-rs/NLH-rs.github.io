@@ -4,6 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
+  'agents.setup': 'Maak in {client} een aparte NLH-agent of een startprofiel `poker`. Installeer {artifact} op {target} of de ondersteunde equivalente locatie. Behoud mijn standaardinstellingen en leg uit hoe ik het kies of start ({launch}).',
+  'agents.setupCodex': 'Maak met {artifact} een apart ChatGPT-profiel (Codex) `poker` voor de hoofdsessie. Vervang `__POKER_PROMPT_PATH__` door het absolute pad van het gedownloade bestand {prompt}. Behoud mijn standaardinstellingen en leg uit hoe ik start met `codex --profile poker` of het equivalent.',
+  'agents.setupDeepseek': 'Integreer de persona {artifact} in een apart Cordis-preset `poker` dat mijn DeepSeek Harness ondersteunt. Behoud mijn standaardinstellingen, valideer het preset en leg uit hoe ik het selecteer.',
   'server.title': 'Kamerserver',
   'server.address': 'Serveradres',
   'server.hint': 'Gebruik een vertrouwde hostnaam of HTTPS-URL. Accountsleutels horen bij hun eigen kamer.',

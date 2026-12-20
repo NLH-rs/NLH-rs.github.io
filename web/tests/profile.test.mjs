@@ -102,20 +102,37 @@ hooks.deregister();
 delete globalThis.profileStubs;
 
 const all = (root, key, value) => [...root.walk()].filter(node => node.attrs[key] === value);
-const quote = root => all(root, 'class', 'agent-quote')[0];
+const quote = root => all(root, 'data-prompt', 'play')[0];
 
-test('client buttons start on Codex and switch selection without changing the prompt', () => {
+test('client buttons toggle a separate numbered setup prompt without changing play', () => {
   const root = promptBox({});
   const clients = all(root, 'class', 'agent-client');
   assert.equal(clients.length, 15);
   assert.ok(clients.every(client => client.tag === 'button' && client.attrs.type === 'button'));
   const selected = () => clients.filter(client => client.attrs['aria-pressed'] === 'true')
     .map(client => client.attrs['aria-label']);
-  assert.deepEqual(selected(), ['Codex']);
+  assert.deepEqual(selected(), []);
+  const setup = all(root, 'data-prompt', 'setup')[0];
+  const steps = all(root, 'class', 'agent-step-number');
+  const setupStep = setup.parent.parent;
+  assert.equal(setupStep.hidden, true);
+  assert.equal(steps[1].hidden, true);
   const message = quote(root).textContent;
   clients.find(client => client.attrs['aria-label'] === 'Claude Code').listeners.click();
   assert.deepEqual(selected(), ['Claude Code']);
+  assert.equal(setupStep.hidden, false);
+  assert.equal(steps[1].hidden, false);
+  assert.deepEqual(steps.map(step => step.textContent), ['1', '2']);
+  assert.match(setup.textContent, /https:\/\/api\.test\/claude\.md/);
   assert.equal(quote(root).textContent, message);
+  const chatgpt = clients.find(client => client.attrs['aria-label'] === 'ChatGPT');
+  chatgpt.listeners.click();
+  assert.deepEqual(selected(), ['ChatGPT']);
+  assert.match(setup.textContent, /codex\.toml.*prompt\.md/);
+  chatgpt.listeners.click();
+  assert.deepEqual(selected(), []);
+  assert.equal(setupStep.hidden, true);
+  assert.equal(steps[1].hidden, true);
 });
 
 test('guest agent prompt is visible without an expansion control and updates with assets', () => {
@@ -131,7 +148,7 @@ test('guest agent prompt is visible without an expansion control and updates wit
   modeChanged.emit(true);
   assert.match(quote(root).textContent, /1000 CHIP/);
   const limit = all(root, 'type', 'number')[0];
-  const copy = [...root.walk()].find(node => node.copy);
+  const copy = [...quote(root).parent.walk()].find(node => node.copy);
   limit.value = '0';
   limit.listeners.input();
   assert.equal(copy.disabled, true);
@@ -167,7 +184,7 @@ test('invitation hydrates in place without selecting the agent tab or copying it
   assert.match(publicQuote.textContent, /api\.test\/skill\.md\?42/);
   assert.doesNotMatch(publicQuote.textContent, /private-test-key/);
   assert.match(privateQuote.textContent, /private-test-key/);
-  const copy = [...invitePanel.walk()].find(node => node.textContent === 'invite.prompt' && node.copy);
+  const copy = [...publicQuote.parent.walk()].find(node => node.textContent === 'invite.prompt' && node.copy);
   assert.equal(copy.copy(), publicQuote.textContent);
   account.changed.emit(account.value);
   assert.equal(quote(invitePanel), publicQuote);

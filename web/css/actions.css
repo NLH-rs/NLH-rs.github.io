@@ -164,7 +164,7 @@
 .actions .ac-range { cursor: grab; }
 .actions .ac-range:active { cursor: grabbing; }
 .actions :is(.act-row, .amount-control) .btn:not(.btn-ghost):active:not(:disabled, [aria-disabled="true"]) {
-  transform: translate(2px, 2px);
+  transform: translate(var(--raise-control), var(--raise-control));
   box-shadow: var(--elev-0);
 }
 

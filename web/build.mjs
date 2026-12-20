@@ -1,13 +1,15 @@
 // Assemble a static site with a versioned module graph. Old tabs can still
 // request their original language packs during a rolling site update.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, normalize, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { PUBLIC_CLIENT_URL } from './config.js';
 import { serverOrigin } from './js/core/server-url.js';
 import { renderSitemap } from './tools/sitemap.mjs';
+import { agentFiles } from './tools/agent-files.mjs';
 
+const skill = process.env.NLH_SKILL_FILE && resolve(process.env.NLH_SKILL_FILE);
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const version = readFileSync('VERSION', 'utf8').trim();
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric club version (major.minor.patch)');
@@ -48,6 +50,13 @@ if (indexable) {
 }
 writeFileSync('dist/robots.txt', `${robots}\n`);
 const text = (file) => readFileSync(file, 'utf8');
+for (const [file, content] of Object.entries(agentFiles(text('prompt.md')))) {
+  writeFileSync(`dist/${file}`, content);
+}
+// A static mirror of the upstream skill. Hosted rooms continue to proxy
+// /skill.md to the API, which personalizes that document for the room.
+const siblingSkill = '../../NLH/skills/nlh-poker/SKILL.md';
+if (skill || existsSync(siblingSkill)) cpSync(skill || siblingSkill, 'dist/skill.md');
 writeFileSync(`${out}/config.js`, [
   `export const WEB_MODE = ${JSON.stringify(mode)};`,
   `export const SERVER_PRESET = ${JSON.stringify(preset)};`,

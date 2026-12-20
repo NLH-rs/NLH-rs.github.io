@@ -76,6 +76,10 @@ test('Balances switches the lobby mode, summary and rows in place', async (ctx) 
   assert.equal(playMoney(), false);
   assert.equal(row(), 'USDC');
   assert.equal(inPlay(), '0');
+  const [depositLink, withdrawLink] = root.querySelector('.bal-actions').children;
+  assert.equal(depositLink.getAttribute('href'), '/cashier/deposit?asset=usdc');
+  assert.equal(depositLink.getAttribute('aria-haspopup'), null);
+  assert.equal(withdrawLink.getAttribute('href'), '/cashier/withdraw?asset=usdc');
 
   root.querySelectorAll('.chip')[1].click();
   assert.equal(root.querySelector('[aria-checked="true"]').textContent, 'Ethereum');
@@ -514,7 +518,7 @@ test('a targeted deposit opens the browser wallet with the exact shortfall', asy
   assert.equal(panel.querySelector('.wallet-pay-status').textContent, t('cashier.walletSubmitted'));
 });
 
-test('balances dialogs use fresh USD quotes for ERC-20 and native payments and stay manual without one', async (ctx) => {
+test('standalone deposit dialogs use fresh USD quotes and stay manual without one', async (ctx) => {
   const contract = `0x${'d'.repeat(40)}`;
   const usd = { ...other, id: 'usdc-op', symbol: 'USDC', kind: 'erc20', contract, decimals: 6, unit: '10000', usd_price: 1 };
   const eth = { ...other, kind: 'native', decimals: 18, unit: '1000000000000', usd_price: 1250 };
@@ -538,11 +542,8 @@ test('balances dialogs use fresh USD quotes for ERC-20 and native payments and s
     return new Promise((resolve) => { resolvePrices = resolve; });
   });
   await loadAssets();
-  const root = new Node('div');
-  const screen = mountCashier(root, route('balances'));
-  ctx.after(() => screen.destroy());
   const open = async (asset) => {
-    root.querySelector(`[aria-label="${t('cashier.depositAsset', { asset: `${asset.symbol} (Optimism)` })}"]`).click();
+    openDeposit(asset.id);
     const dialog = document.body.querySelector('dialog');
     await tick();
     assert.equal(dialog.querySelector('.address').textContent, destination, 'manual deposit is ready before quotes');

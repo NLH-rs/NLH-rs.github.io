@@ -1,5 +1,6 @@
-import { API_ORIGIN } from '../core/server.js';
-import { playPrompt, promptAddresses, promptDefaults } from '../core/agent-prompt.js';
+import { PUBLIC_CLIENT_URL } from '../../config.js';
+import { API_ORIGIN, crossOrigin } from '../core/server.js';
+import { agentClients, playPrompt, promptAddresses, promptDefaults, setupPrompt } from '../core/agent-prompt.js';
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { allAssets } from '../core/store.js';
@@ -9,14 +10,10 @@ import { copyButton, tokenMark } from './components.js';
 
 let promptId = 0;
 
-const goalClients = [
-  ['Claude Code', 'claude'], ['Hermes Agent', 'hermes'], ['pi', 'pi'], ['Kilo Code', 'kilocode'], ['Codex', 'codex'],
-  ['DeepSeek Harness', 'deepseek'], ['Oh My Pi', 'omp'], ['OpenClaw', 'openclaw'], ['ZCode', 'zcode'], ['OpenCode', 'opencode'],
-  ['Grok Build', 'grok'], ['Qwen Code', 'qwen'], ['Antigravity', 'antigravity'], ['GitHub Copilot', 'githubcopilot'], ['Kiro', 'kiro'],
-];
-
 export function promptBox({ invitation, token, label = t('agents.copyMessage') }) {
   const addresses = promptAddresses(API_ORIGIN, invitation);
+  // Installation files come from this web release, never from a remote room.
+  const files = crossOrigin ? PUBLIC_CLIENT_URL : new URL('/', API_ORIGIN);
   const symbols = [...new Set(allAssets().filter(a => inMode(a.id)).map(a => a.symbol))];
   const play = allAssets().find(a => a.kind === 'play');
   const { symbol: initial, limit: value } = promptDefaults(symbols, playMoney() ? play?.symbol : null);
@@ -39,17 +36,28 @@ export function promptBox({ invitation, token, label = t('agents.copyMessage') }
   // Spoken, not drawn: an extra line would push the card around. The field's red border and the
   // disabled copy button show the problem, and the tooltip words it.
   const error = h('p', { class: 'sr-only', id: `goal-error-${++promptId}`, role: 'status' });
-  const clientButtons = goalClients.map(([name, icon], index) =>
+  let selected = null;
+  const install = h('pre', { class: 'agent-quote', 'data-prompt': 'setup', dir: 'auto', tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel') });
+  const installCopy = copyButton(() => install.textContent, label, { variant: 'secondary', block: true, collapse: false });
+  const step = (number) => h('span', { class: 'agent-step-number' }, number);
+  const first = h('div', { class: 'agent-step', hidden: true }, step('1'), h('div', { class: 'agent-step-body' }, install, installCopy));
+  const second = step('2');
+  second.hidden = true;
+  const clientButtons = agentClients.map(([name, icon], index) =>
     h('button', {
       class: 'agent-client', type: 'button', 'data-client': icon,
-      'aria-label': name, 'aria-pressed': String(icon === 'codex'), 'data-tip': name,
+      'aria-label': name, 'aria-pressed': 'false', 'data-tip': name,
       onclick() {
-        clientButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+        selected = selected === index ? null : index;
+        clientButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
+        first.hidden = second.hidden = selected === null;
+        install.textContent = selected === null ? '' : setupPrompt(t, files, agentClients[selected]);
+        install.scrollTop = 0;
       },
     }, h('img', { src: new URL(`../../art/goal-clients/${icon}.svg`, import.meta.url).href,
       alt: '', width: '24', height: '24' })));
   const clients = h('div', { class: 'agent-clients' }, clientButtons);
-  const quote = h('pre', { class: 'agent-quote', tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel') });
+  const quote = h('pre', { class: 'agent-quote', 'data-prompt': 'play', tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel') });
   const copy = copyButton(() => quote.textContent, label, { variant: 'primary', block: true, collapse: false });
   function update() {
     limit.disabled = !goal.checked;
@@ -81,9 +89,9 @@ export function promptBox({ invitation, token, label = t('agents.copyMessage') }
   goal.addEventListener('change', update);
   limit.addEventListener('input', update);
   update();
-  return h('div', { class: 'agent-prompt' },
-    initial ? h('div', { class: 'prompt-goal', role: 'group', 'aria-label': '/goal' },
+  const options = initial ? h('div', { class: 'prompt-goal', role: 'group', 'aria-label': '/goal' },
       h('label', { class: 'check', dir: 'ltr' }, goal, ' /goal'),
-      warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit), currency, error) : null,
-    clients, quote, copy);
+      warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit), currency, error) : null;
+  return h('div', { class: 'agent-prompt' }, clients, first,
+    h('div', { class: 'agent-step' }, second, h('div', { class: 'agent-step-body' }, options, quote, copy)));
 }

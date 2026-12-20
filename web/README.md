@@ -58,6 +58,22 @@ room logos allow the corresponding HTTPS `img-src` origins. A remote room's
 stylesheet is not applied to a separate client origin. Loopback HTTP is for
 local development; browser policies may still restrict it.
 
+Room branding is read from `GET /v1/room` and cached per room. Use
+`[room.locales.<tag>]` for names, taglines, descriptions, link labels and
+catalog overrides (exact locale, then base language). Agent instructions
+are not replaced by room catalogs. Use `[room.theme.dark]` and
+`[room.theme.light]` for the palettes, `font` and `font_display` for
+typography, and `[room.theme.design.shape]`, `.layout` and `.elevation` for
+shared visual roles. These work with separately hosted clients too.
+For further CSS, set `room.stylesheet` on a same-origin hosted client; it
+loads after the built-ins. See the server's `nlh.example.toml` for keys.
+
+The build renders the agent installation files from `web/prompt.md` at
+the site root. Publish them alongside the entry page. Pages builds mirror
+the official `skill.md`; for another static build set `NLH_SKILL_FILE` to
+the upstream `skills/nlh-poker/SKILL.md` if it is not in a sibling `NLH`
+checkout. Hosted rooms should continue proxying `/skill.md` to the API.
+
 ## Languages
 
 Edit `web/locales/en.js`, then run `node web/tools/i18n.mjs sync` and

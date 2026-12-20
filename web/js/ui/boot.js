@@ -3,7 +3,6 @@
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { invitedBy } from '../core/invitations.js';
-import { room } from '../core/room.js';
 import { session } from '../core/session.js';
 import { authorizeSkeleton } from '../screens/authorize.js';
 import { benchmarksSkeleton } from '../screens/benchmarks.js';
@@ -12,7 +11,7 @@ import { tileSkeleton } from '../screens/lobby.js';
 import { loadingPlayer } from '../screens/player.js';
 import { about, identitySkeleton, preferences } from '../screens/profile.js';
 import { tournamentSkeleton } from '../screens/tournament.js';
-import { roomName, roomTagline } from './brand.js';
+import { roomDescription, roomName, roomTagline } from './brand.js';
 import { agentGuestCard } from './agents.js';
 import { sk, skRow, stageSkeleton, totalsSkeleton } from './components.js';
 import { icon } from './icons.js';
@@ -29,7 +28,7 @@ function welcomeSkeleton() {
   return h('section', { class: 'welcome sk-welcome', 'aria-hidden': 'true' },
     block('welcome-art', sk('circle', 'brand-mark'),
       h('h1', { class: 'sk' }, t('profile.welcome', { room: roomName() })),
-      room.description ? h('p', { class: 'sk' }, room.description) : null),
+      roomDescription() ? h('p', { class: 'sk' }, roomDescription()) : null),
     block('join', block('join-form',
       invitedBy ? sk('btn') : null,
       block('field', block('join-caption', sk('line', 'w-30'), sk('circle')), sk('btn', 'lg')),

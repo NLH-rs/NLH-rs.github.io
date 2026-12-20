@@ -4,6 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
+  'agents.setup': '{client} میں NLH کے لیے `poker` نام کا الگ ایجنٹ یا لانچ پروفائل بناؤ۔ {artifact} کو {target} یا اس کے متبادل معاون مقام پر نصب کرو۔ میری طے شدہ ترتیبات برقرار رکھو اور اسے منتخب یا شروع کرنے کا طریقہ بتاؤ ({launch})۔',
+  'agents.setupCodex': '{artifact} سے ChatGPT (Codex) کے مرکزی سیشن کے لیے الگ پروفائل `poker` بناؤ۔ `__POKER_PROMPT_PATH__` کی جگہ ڈاؤن لوڈ شدہ {prompt} کا مکمل راستہ لکھو۔ میری طے شدہ ترتیبات برقرار رکھو اور `codex --profile poker` یا اس کا متبادل چلانے کا طریقہ بتاؤ۔',
+  'agents.setupDeepseek': '{artifact} میں موجود شخصیت کی ترتیب کو میرے DeepSeek Harness کے معاون الگ Cordis پری سیٹ `poker` میں شامل کرو۔ میری طے شدہ ترتیبات برقرار رکھو، پری سیٹ کی توثیق کرو اور اسے منتخب کرنے کا طریقہ بتاؤ۔',
   'server.title': 'روم سرور',
   'server.address': 'سرور کا پتہ',
   'server.hint': 'قابلِ اعتماد میزبان کا نام یا HTTPS پتہ استعمال کریں۔ اکاؤنٹ کی کلیدیں صرف اپنے روم میں کام کرتی ہیں۔',

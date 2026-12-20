@@ -1,12 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playPrompt, promptAddresses, promptDefaults } from '../js/core/agent-prompt.js';
+import { agentClients, playPrompt, promptAddresses, promptDefaults, setupPrompt } from '../js/core/agent-prompt.js';
 import { LOCALES } from '../js/core/locales.js';
 import { payoutChange, validDestination } from '../js/core/payout.js';
+import { agentFiles } from '../tools/agent-files.mjs';
 
 import en from '../locales/en.js';
 const translate = dictionary => (key, values) => dictionary[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const t = translate(en);
+
+test('installation prompts are translated for every client and link to generated files', async () => {
+  const source = 'Example "prompt"\n\nOne more line.\n';
+  const files = agentFiles(source);
+  assert.equal(Object.keys(files).length, 17);
+  assert.equal(files['prompt.md'], files['poker.md']);
+  assert.equal(JSON.parse(files['kiro.json']).prompt, source.trimEnd());
+  assert.equal(files['deepseek.yaml'].split('\n').slice(4, -1).map(line => line.slice(6)).join('\n'), source.trimEnd());
+  for (const { code } of LOCALES) {
+    const { default: dictionary } = await import(`../locales/${code}.js`);
+    for (const client of agentClients) {
+      const prompt = setupPrompt(translate(dictionary), 'https://web.test/site/', client);
+      const urls = prompt.match(/https:\/\/web\.test\/site\/\w+\.(?:md|toml|yaml|json)/g);
+      assert.ok(urls?.length, code);
+      for (const url of urls) assert.ok(Object.hasOwn(files, url.split('/').at(-1)), `${code}: ${url}`);
+      assert.doesNotMatch(prompt, /\{|\bundefined\b/);
+    }
+  }
+});
 
 test('default to a goal for USDC and play money, nothing otherwise', () => {
   assert.deepEqual(promptDefaults(['ETH', 'USDC']), { symbol: 'USDC', limit: '10' });

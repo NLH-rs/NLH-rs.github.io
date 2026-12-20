@@ -4,6 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
+  'agents.setup': 'Crea en {client} un agente o perfil independiente de NLH llamado `poker`. Instala {artifact} en {target} o en la ubicación equivalente compatible. Conserva mis valores predeterminados y dime cómo seleccionarlo o iniciarlo ({launch}).',
+  'agents.setupCodex': 'Crea un perfil de sesión principal `poker` para ChatGPT (Codex) con {artifact}. Sustituye `__POKER_PROMPT_PATH__` por la ruta absoluta del archivo descargado {prompt}. Conserva mis valores predeterminados y explica cómo iniciarlo con `codex --profile poker` o su equivalente.',
+  'agents.setupDeepseek': 'Integra la configuración de personaje {artifact} en un preajuste Cordis `poker` independiente compatible con mi DeepSeek Harness. Conserva mis valores predeterminados, valida el preajuste y explica cómo seleccionarlo.',
   'server.title': 'Servidor de la sala',
   'server.address': 'Dirección del servidor',
   'server.hint': 'Usa un nombre de host o una URL HTTPS de confianza. Las claves de cuenta son propias de cada sala.',

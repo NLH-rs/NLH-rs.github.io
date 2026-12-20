@@ -130,6 +130,13 @@
   overflow: auto; padding: var(--prompt-inset) 12px; border: 1px solid var(--line-strong);
   border-inline-start: 4px solid var(--fill); border-radius: var(--r-inset); background: var(--surface-2);
 }
+.agent-step:not([hidden]) { display: flex; align-items: flex-start; gap: 8px; }
+.agent-step-body { flex: 1; min-inline-size: 0; display: grid; gap: 8px; }
+.agent-step-number:not([hidden]) {
+  display: grid; place-items: center; flex: 0 0 24px; block-size: 24px;
+  border-radius: var(--r-round); background: var(--fill); color: var(--on-accent);
+  font: 800 13px/1 var(--font);
+}
 .profile .agent-clients {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   gap: clamp(1px, 0.65%, 6px); min-inline-size: 0;

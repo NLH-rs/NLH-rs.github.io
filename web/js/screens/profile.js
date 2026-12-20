@@ -10,6 +10,7 @@ import { groupIndex } from '../ui/navigation.js';
 import { allNotes, notesChanged } from '../core/players.js';
 import { href } from '../core/router.js';
 import { room, roomPath } from '../core/room.js';
+import { roomCopy } from '../core/room-copy.js';
 import { crossOrigin } from '../core/server.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, allAssets, assetsChanged } from '../core/store.js';
@@ -67,7 +68,7 @@ export function about() {
   const links = room.links.flatMap(({ url, label }) => {
     const local = typeof url === 'string' && url.startsWith('/');
     const href = local ? roomPath(url) : /^https:\/\//.test(url) ? url : null;
-    return href ? [h('li', null, h('a', { href, target: local && !crossOrigin ? null : '_blank', rel: 'external noopener noreferrer' }, h('span', null, label), icon('external')))] : [];
+    return href ? [h('li', null, h('a', { href, target: local && !crossOrigin ? null : '_blank', rel: 'external noopener noreferrer' }, h('span', null, roomCopy(locale(), 'links', label, url)), icon('external')))] : [];
   });
   return [
     links.length ? h('section', { class: 'card' }, cardTitle('info', t('about.title', { room: roomName() })), h('ul', { class: 'room-links' }, links)) : null,
@@ -179,7 +180,7 @@ export function mountProfile(root) {
       guest = agentGuestCard();
       sections.push(h('section', { class: 'welcome' },
         h('div', { class: 'welcome-art' }, brandMark(), h('h1', null, t('profile.welcome', { room: roomName() })),
-          room.description ? h('p', null, room.description) : null), joinPanel({ autofocus: false })),
+          roomCopy(locale(), 'description', room.description) ? h('p', null, roomCopy(locale(), 'description', room.description)) : null), joinPanel({ autofocus: false })),
         guest);
     } else {
       handsButton = button({ label: t('profile.hands'), icon: 'history', class: 'profile-hands-open', collapse: false, 'aria-haspopup': 'dialog', onclick: openHands });

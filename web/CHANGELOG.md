@@ -3,6 +3,12 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.13] - 2026-12-20
+
+- Open the deposit page with the selected asset from Cashier balances.
+- Apply localized room branding and shared design overrides to hosted and standalone clients.
+- Start with no agent client selected. Show a localized, copyable setup step on selection, and generate the 15 client artifacts from one system prompt.
+
 ## [0.28.12] - 2026-12-20
 
 - Make the AI client buttons fill the width of the prompt in one row.

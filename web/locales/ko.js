@@ -4,6 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
+  'agents.setup': '{client}에서 `poker`라는 별도의 NLH 에이전트 또는 실행 프로필을 만들어 주세요. {artifact}를 {target} 또는 지원하는 동등한 위치에 설치하고, 기본 설정은 유지한 채 선택하거나 실행하는 방법을 설명해 주세요({launch}).',
+  'agents.setupCodex': '{artifact}로 ChatGPT(Codex)의 별도 기본 세션 프로필 `poker`를 만들어 주세요. `__POKER_PROMPT_PATH__`를 다운로드한 {prompt}의 절대 경로로 바꾸고, 기본 설정을 유지한 채 `codex --profile poker` 또는 지원하는 실행 방법을 설명해 주세요.',
+  'agents.setupDeepseek': '{artifact} 페르소나 설정을 사용 중인 DeepSeek Harness에서 지원하는 별도 Cordis 프리셋 `poker`에 통합해 주세요. 기본 설정을 유지하고 프리셋을 검증한 뒤 선택 방법을 설명해 주세요.',
   'server.title': '룸 서버',
   'server.address': '서버 주소',
   'server.hint': '신뢰할 수 있는 호스트 이름이나 HTTPS URL을 사용하세요. 계정 키는 해당 룸에서만 사용할 수 있습니다.',

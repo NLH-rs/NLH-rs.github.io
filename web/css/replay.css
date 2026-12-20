@@ -153,7 +153,7 @@ a.hand-row:hover { border-color: var(--line-strong); background: var(--sel-bg); 
 .rbuttons { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .rbtn, .rplay, .rspeed { display: inline-grid; place-items: center; height: 44px; min-width: 44px; padding: 0 8px; border-radius: var(--r-control); color: var(--text); background: var(--surface-2); border: 1px solid var(--outline); box-shadow: var(--elev-1); font: 850 14px/1 var(--headline); font-variant-numeric: tabular-nums; transition: background .2s, transform .12s var(--ease); }
 .rbtn:hover, .rspeed:hover { background: var(--sel-bg); }
-.rbtn:active, .rplay:active, .rspeed:active { transform: translate(2px, 2px); box-shadow: var(--elev-0); }
+.rbtn:active, .rplay:active, .rspeed:active { transform: translate(var(--raise-control), var(--raise-control)); box-shadow: var(--elev-0); }
 .rbtn:focus-visible, .rplay:focus-visible, .rspeed:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .rbtn svg, .rplay svg { width: 22px; height: 22px; }
 .rplay { width: 48px; height: 48px; padding: 0; background: var(--fill); color: var(--on-accent); border-radius: var(--r-round); border-width: var(--bw); }
