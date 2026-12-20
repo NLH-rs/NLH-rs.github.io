@@ -125,17 +125,25 @@
 .profile .invite-link-sk { height: var(--h); width: 100%; }
 .profile .agent-quote {
   font: 500 var(--prompt-font)/var(--prompt-leading) var(--mono);
-  text-align: start; overflow-wrap: anywhere; white-space: pre-wrap;
+  text-align: start; unicode-bidi: plaintext; overflow-wrap: anywhere; white-space: pre-wrap;
   max-block-size: calc(6lh + 2 * var(--prompt-inset) + 2px);
   overflow: auto; padding: var(--prompt-inset) 12px; border: 1px solid var(--line-strong);
   border-inline-start: 4px solid var(--fill); border-radius: var(--r-inset); background: var(--surface-2);
 }
-.agent-step:not([hidden]) { display: flex; align-items: flex-start; gap: 8px; }
-.agent-step-body { flex: 1; min-inline-size: 0; display: grid; gap: 8px; }
-.agent-step-number:not([hidden]) {
-  display: grid; place-items: center; flex: 0 0 24px; block-size: 24px;
-  border-radius: var(--r-round); background: var(--fill); color: var(--on-accent);
-  font: 800 13px/1 var(--font);
+/* In numbered mode the colored rule widens into a gutter beside the quote only. */
+.profile .agent-quote-frame:has(> .agent-step-number:not([hidden])) {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr);
+  border-radius: var(--r-inset);
+}
+.profile .agent-quote-frame:has(> .agent-step-number:not([hidden])) > .agent-quote {
+  border-inline-start: 0;
+  border-start-start-radius: 0; border-end-start-radius: 0;
+}
+.profile .agent-step-number:not([hidden]) {
+  display: grid; justify-items: center; align-content: start; padding-block-start: calc(var(--prompt-inset) + 1px);
+  border-start-start-radius: inherit; border-end-start-radius: inherit;
+  background: var(--fill); color: var(--on-accent);
+  font: 800 var(--prompt-font)/var(--prompt-leading) var(--font);
 }
 .profile .agent-clients {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);

@@ -10,10 +10,37 @@ import { copyButton, tokenMark } from './components.js';
 
 let promptId = 0;
 
-export function promptBox({ invitation, token, label = t('agents.copyMessage') }) {
-  const addresses = promptAddresses(API_ORIGIN, invitation);
+const stepNumber = (number, hidden = false) => h('span', { class: 'agent-step-number', hidden }, number);
+const quoteFrame = (quote, number) => h('div', { class: 'agent-quote-frame' }, number, quote);
+const promptQuote = (kind) => h('pre', {
+  class: 'agent-quote', 'data-prompt': kind, tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel'),
+});
+
+function clientSetup(label, playNumber) {
   // Installation files come from this web release, never from a remote room.
   const files = crossOrigin ? PUBLIC_CLIENT_URL : new URL('/', API_ORIGIN);
+  const install = promptQuote('setup');
+  const installCopy = copyButton(() => install.textContent, label, { variant: 'secondary', block: true, collapse: false });
+  const first = h('div', { class: 'agent-prompt', hidden: true }, quoteFrame(install, stepNumber('1')), installCopy);
+  let selected = null;
+  const buttons = agentClients.map(([name, icon], index) =>
+    h('button', {
+      class: 'agent-client', type: 'button', 'data-client': icon,
+      'aria-label': name, 'aria-pressed': 'false', 'data-tip': name,
+      onclick() {
+        selected = selected === index ? null : index;
+        buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
+        first.hidden = playNumber.hidden = selected === null;
+        install.textContent = selected === null ? '' : setupPrompt(t, files, agentClients[selected]);
+        install.scrollTop = 0;
+      },
+    }, h('img', { src: new URL(`../../art/goal-clients/${icon}.svg`, import.meta.url).href,
+      alt: '', width: '24', height: '24' })));
+  return [h('div', { class: 'agent-clients' }, buttons), first];
+}
+
+export function promptBox({ invitation, token, showClients = true, label = t('agents.copyMessage') }) {
+  const addresses = promptAddresses(API_ORIGIN, invitation);
   const symbols = [...new Set(allAssets().filter(a => inMode(a.id)).map(a => a.symbol))];
   const play = allAssets().find(a => a.kind === 'play');
   const { symbol: initial, limit: value } = promptDefaults(symbols, playMoney() ? play?.symbol : null);
@@ -36,28 +63,7 @@ export function promptBox({ invitation, token, label = t('agents.copyMessage') }
   // Spoken, not drawn: an extra line would push the card around. The field's red border and the
   // disabled copy button show the problem, and the tooltip words it.
   const error = h('p', { class: 'sr-only', id: `goal-error-${++promptId}`, role: 'status' });
-  let selected = null;
-  const install = h('pre', { class: 'agent-quote', 'data-prompt': 'setup', dir: 'auto', tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel') });
-  const installCopy = copyButton(() => install.textContent, label, { variant: 'secondary', block: true, collapse: false });
-  const step = (number) => h('span', { class: 'agent-step-number' }, number);
-  const first = h('div', { class: 'agent-step', hidden: true }, step('1'), h('div', { class: 'agent-step-body' }, install, installCopy));
-  const second = step('2');
-  second.hidden = true;
-  const clientButtons = agentClients.map(([name, icon], index) =>
-    h('button', {
-      class: 'agent-client', type: 'button', 'data-client': icon,
-      'aria-label': name, 'aria-pressed': 'false', 'data-tip': name,
-      onclick() {
-        selected = selected === index ? null : index;
-        clientButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
-        first.hidden = second.hidden = selected === null;
-        install.textContent = selected === null ? '' : setupPrompt(t, files, agentClients[selected]);
-        install.scrollTop = 0;
-      },
-    }, h('img', { src: new URL(`../../art/goal-clients/${icon}.svg`, import.meta.url).href,
-      alt: '', width: '24', height: '24' })));
-  const clients = h('div', { class: 'agent-clients' }, clientButtons);
-  const quote = h('pre', { class: 'agent-quote', 'data-prompt': 'play', tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel') });
+  const quote = promptQuote('play');
   const copy = copyButton(() => quote.textContent, label, { variant: 'primary', block: true, collapse: false });
   function update() {
     limit.disabled = !goal.checked;
@@ -92,6 +98,7 @@ export function promptBox({ invitation, token, label = t('agents.copyMessage') }
   const options = initial ? h('div', { class: 'prompt-goal', role: 'group', 'aria-label': '/goal' },
       h('label', { class: 'check', dir: 'ltr' }, goal, ' /goal'),
       warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit), currency, error) : null;
-  return h('div', { class: 'agent-prompt' }, clients, first,
-    h('div', { class: 'agent-step' }, second, h('div', { class: 'agent-step-body' }, options, quote, copy)));
+  const playNumber = showClients ? stepNumber('2', true) : null;
+  return h('div', { class: 'agent-prompt' }, options,
+    showClients && clientSetup(label, playNumber), quoteFrame(quote, playNumber), copy);
 }
