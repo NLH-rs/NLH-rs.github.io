@@ -144,17 +144,26 @@ test('client buttons toggle a separate numbered setup prompt without changing pl
 });
 
 test('guest agent prompt is visible without an expansion control and updates with assets', () => {
-  assets = [{ id: 'usd', kind: 'real', symbol: 'USDC' }, { id: 'chips', kind: 'play', symbol: 'CHIP' }];
+  assets = [{ id: 'usd', kind: 'real', symbol: 'USDC' }, { id: 'eth', kind: 'real', symbol: 'ETH' }, { id: 'chips', kind: 'play', symbol: 'CHIP' }];
   const root = h('main');
   const profile = mountProfile(root);
   assert.ok(quote(root));
   assert.ok(![...root.walk()].filter(node => node.tag === 'details').some(node => [...node.walk()].includes(quote(root))));
   assert.doesNotMatch(quote(root).textContent, /private-test-key/);
   assert.match(quote(root).textContent, /10 USDC/);
+  const [value] = all(root, 'class', 'goal-value');
+  const [, input, unit] = value.children;
+  assert.equal(input.tag, 'input');
+  assert.equal(unit.textContent, 'USDC');
+  all(root, 'data-tip', 'ETH')[0].listeners.click();
+  assert.equal(unit.textContent, 'ETH');
+  assert.match(input.attrs['aria-label'], /ETH/);
+  assert.match(quote(root).textContent, /10 ETH/);
   // The header switch changed the mode.
   play = true;
   modeChanged.emit(true);
   assert.match(quote(root).textContent, /1000 CHIP/);
+  assert.equal(all(root, 'class', 'goal-unit')[0].textContent, 'CHIP');
   const limit = all(root, 'type', 'number')[0];
   const copy = quote(root).parent.parent.children.find(node => node.copy);
   limit.value = '0';

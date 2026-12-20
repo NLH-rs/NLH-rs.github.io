@@ -3,6 +3,11 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.15] - 2026-12-20
+
+- Use the ChatGPT logo for the ChatGPT client without changing Codex setup.
+- Display the selected token symbol next to the `/goal` amount.
+
 ## [0.28.14] - 2026-12-20
 
 - Place the client picker above the prompts and show step numbers in the prompt border.

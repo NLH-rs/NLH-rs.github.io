@@ -46,6 +46,7 @@ export function promptBox({ invitation, token, showClients = true, label = t('ag
   const { symbol: initial, limit: value } = promptDefaults(symbols, playMoney() ? play?.symbol : null);
   const goal = h('input', { type: 'checkbox', checked: !!value, autocomplete: 'off' });
   const limit = h('input', { class: 'input', type: 'number', value, min: '0', step: 'any', required: true, dir: 'ltr', inputmode: 'decimal' });
+  const unit = h('span', { class: 'goal-unit', 'aria-hidden': 'true' });
   // The currency is chosen with icon buttons (a token mark each; the symbol is its name and tooltip),
   // in the same markup as `chips()` so they look like every other strip.
   let symbol = initial ?? '';
@@ -73,6 +74,7 @@ export function promptBox({ invitation, token, showClients = true, label = t('ag
       chip.disabled = locked;
     });
     const amount = `${limit.value || '…'} ${symbol}`;
+    if (unit.textContent !== symbol) unit.textContent = symbol;
     copy.disabled = goal.checked && (!limit.validity.valid || limit.valueAsNumber <= 0);
     const amountLabel = t('amount.inToken', { symbol });
     limit.setAttribute('aria-label', amountLabel);
@@ -97,7 +99,7 @@ export function promptBox({ invitation, token, showClients = true, label = t('ag
   update();
   const options = initial ? h('div', { class: 'prompt-goal', role: 'group', 'aria-label': '/goal' },
       h('label', { class: 'check', dir: 'ltr' }, goal, ' /goal'),
-      warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit), currency, error) : null;
+      warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit, unit), currency, error) : null;
   const playNumber = showClients ? stepNumber('2', true) : null;
   return h('div', { class: 'agent-prompt' }, options,
     showClients && clientSetup(label, playNumber), quoteFrame(quote, playNumber), copy);
