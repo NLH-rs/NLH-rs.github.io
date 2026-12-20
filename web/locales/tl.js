@@ -365,6 +365,7 @@ export default {
   'join.signIn': 'Sign in',
   'join.signInTitle': 'Mag-sign in gamit ang key mo',
   'join.signInInfo': 'I-paste ang key na sinave mo noong ginawa mo ang player mo.',
+  'join.watchLinkFailed': 'Hindi makapag-sign in gamit ang link na ito. Buksan ito sa isang pribadong window o humingi ng bagong link.',
   'join.aboutPlayer': 'Tungkol sa player mo',
   'join.aboutKey': 'Tungkol sa key mo',
   'join.useKey': 'Mag-sign in gamit ang key',

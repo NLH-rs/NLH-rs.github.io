@@ -365,6 +365,7 @@ export default {
   'join.signIn': 'Inloggen',
   'join.signInTitle': 'Inloggen met je sleutel',
   'join.signInInfo': 'Plak de sleutel die je hebt opgeslagen toen je je speler aanmaakte.',
+  'join.watchLinkFailed': 'Aanmelden via deze link is niet gelukt. Open de link in een privévenster of vraag om een nieuwe link.',
   'join.aboutPlayer': 'Over je speler',
   'join.aboutKey': 'Over je sleutel',
   'join.useKey': 'Inloggen met een sleutel',

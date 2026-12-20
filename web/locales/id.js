@@ -359,6 +359,7 @@ export default {
   'join.signIn': 'Masuk',
   'join.signInTitle': 'Masuk dengan kunci Anda',
   'join.signInInfo': 'Tempel kunci yang Anda simpan saat membuat pemain.',
+  'join.watchLinkFailed': 'Tidak dapat masuk melalui tautan ini. Buka tautan di jendela privat atau minta tautan baru.',
   'join.aboutPlayer': 'Tentang pemain Anda',
   'join.aboutKey': 'Tentang kunci Anda',
   'join.useKey': 'Masuk dengan kunci',

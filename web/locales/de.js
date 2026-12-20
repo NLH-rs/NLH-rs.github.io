@@ -365,6 +365,7 @@ export default {
   'join.signIn': 'Anmelden',
   'join.signInTitle': 'Mit deinem Schlüssel anmelden',
   'join.signInInfo': 'Füge den Schlüssel ein, den du beim Erstellen deines Spielerprofils gespeichert hast.',
+  'join.watchLinkFailed': 'Die Anmeldung über diesen Link ist fehlgeschlagen. Öffne ihn in einem privaten Fenster oder bitte um einen neuen Link.',
   'join.aboutPlayer': 'Über dein Spielerprofil',
   'join.aboutKey': 'Über deinen Schlüssel',
   'join.useKey': 'Mit Schlüssel anmelden',

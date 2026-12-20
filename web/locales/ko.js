@@ -359,6 +359,7 @@ export default {
   'join.signIn': '로그인',
   'join.signInTitle': '키로 로그인',
   'join.signInInfo': '플레이어를 만들 때 저장한 키를 붙여넣으세요.',
+  'join.watchLinkFailed': '이 링크로 로그인할 수 없었습니다. 비공개 창에서 열거나 새 링크를 요청하세요.',
   'join.aboutPlayer': '내 플레이어 안내',
   'join.aboutKey': '내 키 안내',
   'join.useKey': '키로 로그인',

@@ -365,6 +365,7 @@ export default {
   'join.signIn': 'ورود',
   'join.signInTitle': 'با کلید خود وارد شوید',
   'join.signInInfo': 'کلیدی را که هنگام ساخت بازیکن ذخیره کردید، اینجا وارد کنید.',
+  'join.watchLinkFailed': 'ورود با این پیوند ممکن نبود. آن را در یک پنجرهٔ خصوصی باز کنید یا پیوند جدیدی درخواست کنید.',
   'join.aboutPlayer': 'درباره بازیکن شما',
   'join.aboutKey': 'درباره کلید شما',
   'join.useKey': 'ورود با کلید',

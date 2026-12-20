@@ -359,6 +359,7 @@ export default {
   'join.signIn': 'Đăng nhập',
   'join.signInTitle': 'Đăng nhập bằng khóa',
   'join.signInInfo': 'Dán khóa bạn đã lưu khi tạo người chơi.',
+  'join.watchLinkFailed': 'Không thể đăng nhập bằng liên kết này. Hãy mở liên kết trong cửa sổ riêng tư hoặc yêu cầu liên kết mới.',
   'join.aboutPlayer': 'Về người chơi của bạn',
   'join.aboutKey': 'Về khóa của bạn',
   'join.useKey': 'Đăng nhập bằng khóa',

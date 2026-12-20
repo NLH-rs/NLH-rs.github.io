@@ -3,6 +3,11 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.17] - 2026-12-21
+
+- Open private game links with an agent key in the URL fragment on same-origin HTTPS rooms. Clear the fragment immediately and keep the sign-in in memory.
+- Mention `/goal` in the English agent setup prompts.
+
 ## [0.28.16] - 2026-12-20
 
 - Enclose download URLs in backticks in all agent setup prompts.

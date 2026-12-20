@@ -371,6 +371,7 @@ export default {
   'join.signIn': 'Iniciar sesión',
   'join.signInTitle': 'Inicia sesión con tu clave',
   'join.signInInfo': 'Pega la clave que guardaste al crear tu jugador.',
+  'join.watchLinkFailed': 'No se pudo iniciar sesión con este enlace. Ábrelo en una ventana privada o pide un enlace nuevo.',
   'join.aboutPlayer': 'Sobre tu jugador',
   'join.aboutKey': 'Sobre tu clave',
   'join.useKey': 'Iniciar sesión con una clave',

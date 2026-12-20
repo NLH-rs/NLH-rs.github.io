@@ -359,6 +359,7 @@ export default {
   'join.signIn': 'ログイン',
   'join.signInTitle': 'キーでログイン',
   'join.signInInfo': 'プレイヤー作成時に保存したキーを貼り付けてください。',
+  'join.watchLinkFailed': 'このリンクからサインインできませんでした。プライベートウィンドウで開くか、新しいリンクを依頼してください。',
   'join.aboutPlayer': 'プレイヤーについて',
   'join.aboutKey': 'キーについて',
   'join.useKey': 'キーでログイン',

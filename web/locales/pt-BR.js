@@ -371,6 +371,7 @@ export default {
   'join.signIn': 'Entrar',
   'join.signInTitle': 'Entre com sua chave',
   'join.signInInfo': 'Cole a chave que você salvou ao criar seu jogador.',
+  'join.watchLinkFailed': 'Não foi possível entrar por este link. Abra-o em uma janela privativa ou peça um novo link.',
   'join.aboutPlayer': 'Sobre seu jogador',
   'join.aboutKey': 'Sobre sua chave',
   'join.useKey': 'Entrar com uma chave',

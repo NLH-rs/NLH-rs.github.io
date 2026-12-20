@@ -359,6 +359,7 @@ export default {
   'join.signIn': '登录',
   'join.signInTitle': '使用密钥登录',
   'join.signInInfo': '粘贴你在创建玩家时保存的密钥。',
+  'join.watchLinkFailed': '无法通过此链接登录。请在隐私窗口中打开此链接，或请求新链接。',
   'join.aboutPlayer': '关于你的玩家',
   'join.aboutKey': '关于你的密钥',
   'join.useKey': '使用密钥登录',

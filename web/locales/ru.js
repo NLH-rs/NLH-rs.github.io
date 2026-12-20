@@ -377,6 +377,7 @@ export default {
   'join.signIn': 'Войти',
   'join.signInTitle': 'Войти по ключу',
   'join.signInInfo': 'Вставьте ключ, который вы сохранили при создании игрока.',
+  'join.watchLinkFailed': 'Не удалось войти по этой ссылке. Откройте её в приватном окне или попросите новую ссылку.',
   'join.aboutPlayer': 'О вашем игроке',
   'join.aboutKey': 'О вашем ключе',
   'join.useKey': 'Войти по ключу',

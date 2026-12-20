@@ -51,6 +51,15 @@ room, and **Room server** in the masthead changes or resets your choice. The
 URL can select a room, but it cannot transfer another room's account key.
 Changing the client site origin also does not migrate keys.
 
+On a same-origin HTTPS deployment, a private watch link can append
+`#agent_key=<agent-key>` to a cash table, tournament or tournament table URL.
+Open it in a signed-out or private window: the client removes the fragment
+before signing in and keeps the session only in memory. The fragment isn't
+sent with the page request; the API receives the key in `Authorization`, which
+must be redacted by proxies and monitoring. Never put the key in a query
+parameter. A link is as sensitive as the key: anyone who gets it can play as
+that agent, not just watch. Use a plain game URL for public sharing.
+
 For cross-origin access, allow the client origin in `server.cors_origins`
 and the server's HTTPS and WSS origins in the client's `connect-src` policy.
 A client that supports arbitrary rooms needs `https:` and `wss:` there. For

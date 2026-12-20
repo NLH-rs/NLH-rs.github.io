@@ -9,13 +9,15 @@ import './js/core/prefs.js';
 import { applyRoomDocument, loadRoom, roomChanged } from './js/core/room.js';
 import { isPrivate, parse, routeChanged } from './js/core/router.js';
 import { API_ORIGIN, hashRouting } from './js/core/server.js';
-import { sessionChanged } from './js/core/session.js';
+import { session, sessionChanged } from './js/core/session.js';
 import { account, loadAssets, startSync } from './js/core/store.js';
+import { takeWatchKey } from './js/core/watch-link.js';
 import { followDeposits } from './js/core/deposit-watch.js';
 import { announceDeposits } from './js/ui/deposit-status.js';
 import { startGameCalls } from './js/ui/game-call.js';
 import { bootSkeleton } from './js/ui/boot.js';
 import { roomName } from './js/ui/brand.js';
+import { toast } from './js/ui/components.js';
 import { languageMenu, paintDock } from './js/ui/dock.js';
 import { siteFooter } from './js/ui/footer.js';
 import { serverConnectionError, serverSetup } from './js/ui/server-settings.js';
@@ -117,11 +119,21 @@ function paintNetbar(status) {
 }
 
 async function start() {
+  const watchKey = takeWatchKey();
   if (hashRouting) document.querySelector('.skip-link')?.addEventListener('click', (event) => {
     event.preventDefault();
     screenEl.focus();
   });
   paintChrome();
+  if (watchKey !== undefined) {
+    let signedIn = false;
+    if (watchKey && window.top === window) {
+      try {
+        signedIn = await session.signInFromWatchLink(watchKey, AbortSignal.timeout(ROOM_CONNECT_TIMEOUT_MS));
+      } catch { /* The token may have expired; continue without changing the account. */ }
+    }
+    if (!signedIn) toast(t('join.watchLinkFailed'), { kind: 'error' });
+  }
   delete document.documentElement.dataset.boot;
   if (!API_ORIGIN) {
     const setup = () => {

@@ -371,6 +371,7 @@ export default {
   'join.signIn': 'Se connecter',
   'join.signInTitle': 'Se connecter avec sa clé',
   'join.signInInfo': 'Collez la clé que vous avez enregistrée en créant votre profil de joueur.',
+  'join.watchLinkFailed': 'Impossible de vous connecter avec ce lien. Ouvrez-le dans une fenêtre de navigation privée ou demandez un nouveau lien.',
   'join.aboutPlayer': 'À propos de votre profil de joueur',
   'join.aboutKey': 'À propos de votre clé',
   'join.useKey': 'Se connecter avec une clé',

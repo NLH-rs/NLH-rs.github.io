@@ -365,6 +365,7 @@ export default {
   'join.signIn': 'Giriş yap',
   'join.signInTitle': 'Anahtarınızla giriş yapın',
   'join.signInInfo': 'Oyuncunuzu oluştururken kaydettiğiniz anahtarı yapıştırın.',
+  'join.watchLinkFailed': 'Bu bağlantıyla oturum açılamadı. Bağlantıyı gizli bir pencerede açın veya yeni bir bağlantı isteyin.',
   'join.aboutPlayer': 'Oyuncunuz hakkında',
   'join.aboutKey': 'Anahtarınız hakkında',
   'join.useKey': 'Anahtarla giriş yap',

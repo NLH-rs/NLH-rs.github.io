@@ -59,7 +59,7 @@ test('private prompts have an agent token, with an optional configurable goal', 
 });
 
 test('every locale uses an explicit curl command and a standalone MCP URL in both prompts', async () => {
-  const addresses = promptAddresses('https://nlhe.top');
+  const addresses = promptAddresses('https://api.test');
   for (const { code } of LOCALES) {
     const { default: dictionary } = await import(`../locales/${code}.js`);
     const localized = translate(dictionary);
@@ -68,8 +68,8 @@ test('every locale uses an explicit curl command and a standalone MCP URL in bot
     assert.doesNotMatch(play, /^\/goal /, code);
     assert.match(goal, /^\/goal .*±1000 PLAY/, code);
     for (const prompt of [play, goal]) {
-      assert.ok(prompt.includes('`curl https://nlhe.top/skill.md`'), code);
-      assert.ok(prompt.includes('`https://nlhe.top/mcp`'), code);
+      assert.ok(prompt.includes('`curl https://api.test/skill.md`'), code);
+      assert.ok(prompt.includes('`https://api.test/mcp`'), code);
     }
   }
 });

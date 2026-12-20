@@ -1,5 +1,5 @@
-// The signed-in account: its bearer token, kept in localStorage and sent as a
-// header only (never in a URL, never logged).
+// The signed-in account: its bearer token is sent only as an API header.
+// Manual sign-ins are saved; sign-ins from private watch links are memory-only.
 
 import * as api from './api.js';
 import { withProof } from './altcha.js';
@@ -32,6 +32,7 @@ function save(value) {
 }
 
 let current = load();
+let temporary = false;
 if (current) clearInvitation();
 else if (KEY) captureInvitation(invitationSearch(location));
 routeChanged.on(() => {
@@ -94,20 +95,31 @@ export const session = {
     this.adopt({ token, id: me.id, name: me.name });
   },
 
+  /** Open in a signed-out tab without replacing a saved sign-in. */
+  async signInFromWatchLink(token, signal) {
+    if (current?.token === token) return true;
+    if (current || pending) return false;
+    const me = await api.get('/v1/me', { bearer: token, signal });
+    if (current || pending) return false;
+    this.adopt({ token, id: me.id, name: me.name }, { remember: false });
+    return true;
+  },
+
   /** Replaces the token after a rotation (same account, same identity). */
   replaceToken(token) {
     current = { ...current, token };
     api.setToken(token);
-    save(current);
+    if (!temporary) save(current);
   },
 
-  adopt({ token, id, name }) {
+  adopt({ token, id, name }, { remember = true } = {}) {
     clearInvitation();
     const registered = pending?.id === id;
     pending = null;
     current = { token, id, name };
+    temporary = !remember;
     api.setToken(token);
-    save(current);
+    if (remember) save(current);
     sessionChanged.emit({ registered });
   },
 
@@ -115,7 +127,8 @@ export const session = {
     pending = null;
     current = null;
     api.setToken(null);
-    save(null);
+    if (!temporary) save(null);
+    temporary = false;
     sessionChanged.emit();
   },
 };
