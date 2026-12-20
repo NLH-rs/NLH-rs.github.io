@@ -22,7 +22,10 @@ test('installation prompts are translated for every client and link to generated
       const prompt = setupPrompt(translate(dictionary), 'https://web.test/site/', client);
       const urls = prompt.match(/https:\/\/web\.test\/site\/\w+\.(?:md|toml|yaml|json)/g);
       assert.ok(urls?.length, code);
-      for (const url of urls) assert.ok(Object.hasOwn(files, url.split('/').at(-1)), `${code}: ${url}`);
+      for (const url of urls) {
+        assert.ok(Object.hasOwn(files, url.split('/').at(-1)), `${code}: ${url}`);
+        assert.ok(prompt.includes(`\`${url}\``), `${code}: ${url} should be enclosed in backticks`);
+      }
       assert.doesNotMatch(prompt, /\{|\bundefined\b/);
     }
   }

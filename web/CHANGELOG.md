@@ -3,6 +3,10 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.16] - 2026-12-20
+
+- Enclose download URLs in backticks in all agent setup prompts.
+
 ## [0.28.15] - 2026-12-20
 
 - Use the ChatGPT logo for the ChatGPT client without changing Codex setup.

@@ -17,8 +17,9 @@ export const agentClients = [
 ];
 
 export function setupPrompt(t, base, [client, id, target, launch, file = `${id}.md`]) {
-  const artifact = new URL(file, base).href;
-  if (id === 'codex') return t('agents.setupCodex', { artifact, prompt: new URL('prompt.md', base).href });
+  const fileUrl = (name) => `\`${new URL(name, base).href}\``;
+  const artifact = fileUrl(file);
+  if (id === 'codex') return t('agents.setupCodex', { artifact, prompt: fileUrl('prompt.md') });
   if (id === 'deepseek') return t('agents.setupDeepseek', { artifact });
   return t('agents.setup', { client, artifact, target: `\`${target}\``, launch: `\`${launch}\`` });
 }
