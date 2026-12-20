@@ -9,6 +9,12 @@ import { copyButton, tokenMark } from './components.js';
 
 let promptId = 0;
 
+const goalClients = [
+  ['Claude Code', 'claude'], ['Hermes Agent', 'hermes'], ['pi', 'pi'], ['Kilo Code', 'kilocode'], ['Codex', 'codex'],
+  ['DeepSeek Harness', 'deepseek'], ['Oh My Pi', 'omp'], ['OpenClaw', 'openclaw'], ['ZCode', 'zcode'], ['OpenCode', 'opencode'],
+  ['Grok Build', 'grok'], ['Qwen Code', 'qwen'], ['Antigravity', 'antigravity'], ['GitHub Copilot', 'githubcopilot'], ['Kiro', 'kiro'],
+];
+
 export function promptBox({ invitation, token, label = t('agents.copyMessage') }) {
   const addresses = promptAddresses(API_ORIGIN, invitation);
   const symbols = [...new Set(allAssets().filter(a => inMode(a.id)).map(a => a.symbol))];
@@ -33,6 +39,10 @@ export function promptBox({ invitation, token, label = t('agents.copyMessage') }
   // Spoken, not drawn: an extra line would push the card around. The field's red border and the
   // disabled copy button show the problem, and the tooltip words it.
   const error = h('p', { class: 'sr-only', id: `goal-error-${++promptId}`, role: 'status' });
+  const clients = h('ul', { class: 'agent-clients', role: 'list' }, goalClients.map(([name, icon]) =>
+    h('li', { class: 'agent-client', 'data-client': icon },
+      h('img', { src: new URL(`../../art/goal-clients/${icon}.svg`, import.meta.url).href,
+        alt: name, title: name, width: '24', height: '24' }))));
   const quote = h('pre', { class: 'agent-quote', tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel') });
   const copy = copyButton(() => quote.textContent, label, { variant: 'primary', block: true, collapse: false });
   function update() {
@@ -69,5 +79,5 @@ export function promptBox({ invitation, token, label = t('agents.copyMessage') }
     initial ? h('div', { class: 'prompt-goal', role: 'group', 'aria-label': '/goal' },
       h('label', { class: 'check', dir: 'ltr' }, goal, ' /goal'),
       warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit), currency, error) : null,
-    quote, copy);
+    clients, quote, copy);
 }
