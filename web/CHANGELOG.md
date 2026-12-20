@@ -3,6 +3,11 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.12] - 2026-12-20
+
+- Make the AI client buttons fill the width of the prompt in one row.
+- Allow selecting any client without changing the prompt; Codex is selected by default.
+
 ## [0.28.11] - 2026-12-20
 
 - Keep all AI client logos in a single, theme-aware row above the play prompt,

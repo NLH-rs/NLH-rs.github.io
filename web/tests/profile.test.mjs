@@ -104,6 +104,20 @@ delete globalThis.profileStubs;
 const all = (root, key, value) => [...root.walk()].filter(node => node.attrs[key] === value);
 const quote = root => all(root, 'class', 'agent-quote')[0];
 
+test('client buttons start on Codex and switch selection without changing the prompt', () => {
+  const root = promptBox({});
+  const clients = all(root, 'class', 'agent-client');
+  assert.equal(clients.length, 15);
+  assert.ok(clients.every(client => client.tag === 'button' && client.attrs.type === 'button'));
+  const selected = () => clients.filter(client => client.attrs['aria-pressed'] === 'true')
+    .map(client => client.attrs['aria-label']);
+  assert.deepEqual(selected(), ['Codex']);
+  const message = quote(root).textContent;
+  clients.find(client => client.attrs['aria-label'] === 'Claude Code').listeners.click();
+  assert.deepEqual(selected(), ['Claude Code']);
+  assert.equal(quote(root).textContent, message);
+});
+
 test('guest agent prompt is visible without an expansion control and updates with assets', () => {
   assets = [{ id: 'usd', kind: 'real', symbol: 'USDC' }, { id: 'chips', kind: 'play', symbol: 'CHIP' }];
   const root = h('main');
