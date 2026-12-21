@@ -44,7 +44,7 @@ test('Cash hero totals follow the visible mode, format, and live seat counts', a
   const real = game('real', 'coin', 2, 2, 3, 1);
   const short = game('short', 'play', 6, 1, 4, 2);
   const full = game('full', 'play', 2, 1, 2, 0);
-  const empty = game('empty', 'play', 2, 2, 0, 4);
+  const empty = { ...game('empty', 'play', 2, 2, 0, 4), preset: 'Quiet Corner' };
   const games = [real, short, full, empty];
   let polls = 0;
   t.mock.method(globalThis, 'fetch', async url => {
@@ -69,6 +69,8 @@ test('Cash hero totals follow the visible mode, format, and live seat counts', a
   setPlayMoney(true);
   assert.deepEqual(totals(), [3, 6, 6], 'the hero counts cards, not their underlying tables');
   assert.ok(root.querySelector('[data-tip="Tables: 2 · Open seats: 4"]'));
+  assert.ok(root.querySelectorAll('.asset-copy').some(node => node.querySelector('strong').textContent === 'Quiet Corner'),
+    'one currency cannot tell games apart, so tickets carry the game’s own name');
   root.querySelectorAll('[name="catalog-format"]')[1].dispatchEvent(new Event('change'));
   assert.deepEqual(totals(), [2, 2, 4], 'only the two heads-up tickets contribute');
   lobbyFeed().offer({ games: [real, short, full, { ...empty, players: 1, free_seats: 3 }], tournaments: [] });

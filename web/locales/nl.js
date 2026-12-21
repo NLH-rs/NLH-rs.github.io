@@ -7,7 +7,7 @@ export default {
   'server.title': 'Kamerserver',
   'server.address': 'Serveradres',
   'server.hint': 'Gebruik een vertrouwde hostnaam of HTTPS-URL. Accountsleutels horen bij hun eigen kamer.',
-  'server.invalid': 'Voer een HTTPS-adres in zonder pad, query, fragment of gebruikersnaam. Voor loopbackadressen mag je HTTP gebruiken.',
+  'server.invalid': 'Voer een HTTPS-adres in zonder pad, query, fragment of gebruikersnaam. Voor loopbackadressen en adressen in een privénetwerk mag je HTTP gebruiken.',
   'server.connect': 'Verbinden',
   'server.reset': 'Serverkeuze wissen',
   'server.current': 'Gekozen server',

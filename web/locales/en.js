@@ -10,7 +10,7 @@ export default {
   'server.title': 'Room server',
   'server.address': 'Server URL',
   'server.hint': 'Use a hostname or HTTPS URL you trust. Account keys stay with their room.',
-  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Local loopback may use HTTP.',
+  'server.invalid': 'Enter an HTTPS origin without a path, query, fragment, or username. Loopback and private network addresses may use HTTP.',
   'server.connect': 'Connect',
   'server.reset': 'Clear server choice',
   'server.current': 'Selected server',

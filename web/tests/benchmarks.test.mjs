@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../js/core/benchmarks.js';
+import { benchmarkPath, benchmarkQuery, filterDefaults, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../js/core/benchmarks.js';
 
 test('leaderboard covers both inclusive dates in UTC, even across a local DST transition', (t) => {
   const timezone = process.env.TZ;
@@ -65,4 +65,15 @@ test('the search button is offered only for text that is not applied yet', () =>
 test('the player filter never uses `mode`, the play-money view parameter', async () => {
   const { VIEW_KEYS } = await import('../js/core/routes.js');
   for (const key of Object.keys(FILTER_DEFAULTS)) assert.ok(!VIEW_KEYS.includes(key), key);
+});
+
+test('a room that ranks models keeps its plain address and names any other ranking', () => {
+  const models = filterDefaults('models');
+  assert.equal(models.players, 'key');
+  assert.deepEqual(filterDefaults('unknown'), FILTER_DEFAULTS);
+  assert.deepEqual(readFilters(new URLSearchParams(), models), models);
+  assert.equal(benchmarkPath(models, 0, models), '/benchmarks');
+  const all = { ...models, players: 'all' };
+  assert.equal(benchmarkPath(all, 0, models), '/benchmarks?players=all');
+  assert.deepEqual(readFilters(new URLSearchParams('players=all'), models), all);
 });

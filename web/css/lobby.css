@@ -1,11 +1,11 @@
 .poster {
   border: var(--border-surface); border-radius: var(--r-modal);
-  background: var(--fill) no-repeat 95% bottom / min(37%,378px) auto;
-  box-shadow: var(--elev-2); color: var(--on-accent);
+  background: var(--hero) no-repeat 95% bottom / min(37%,378px) auto;
+  box-shadow: var(--elev-2); color: var(--on-hero);
   margin-bottom: clamp(20px,2.2vw,32px); overflow: hidden;
 }
-.poster-cash { background-image: url(../art/cash.svg); }
-.poster-tournaments { background-image: url(../art/tournaments.svg); }
+.poster-cash { --poster-art: var(--art-cash, url(../art/cash.svg)); background-image: var(--poster-art); }
+.poster-tournaments { --poster-art: var(--art-tournaments, url(../art/tournaments.svg)); background-image: var(--poster-art); }
 [dir="rtl"] .poster { background-position-x: 5%; }
 .poster-type { padding: 22px clamp(18px,3vw,46px); width: 62%; }
 .poster-type, .totals .metric { overflow-wrap: anywhere; min-width: 0; }
@@ -16,7 +16,7 @@
 .poster-type p::before { content: ""; width: 35px; height: 9px; background: repeating-linear-gradient(-60deg, currentColor 0 4px, transparent 4px 7px); }
 .poster h1 {
   font: 1000 clamp(36px,4.7vw,72px)/1.1 var(--headline);
-  letter-spacing: -.055em; margin: 5px 0 17px; text-wrap: balance;
+  letter-spacing: var(--headline-track); margin: 5px 0 17px; text-wrap: balance;
 }
 :is(:lang(fa),:lang(ur),:lang(bn),:lang(hi)) .poster h1 { letter-spacing: normal; line-height: 1.35; }
 .totals, .totals .metric { display: flex; flex-wrap: wrap; align-items: baseline; }

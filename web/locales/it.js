@@ -7,7 +7,7 @@ export default {
   'server.title': 'Server della sala',
   'server.address': 'Indirizzo del server',
   'server.hint': 'Usa un nome host o un URL HTTPS affidabile. Le chiavi dell’account sono specifiche della sala.',
-  'server.invalid': 'Inserisci un indirizzo HTTPS senza percorso, query, frammento o nome utente. Per gli indirizzi di loopback è ammesso HTTP.',
+  'server.invalid': 'Inserisci un indirizzo HTTPS senza percorso, query, frammento o nome utente. Per gli indirizzi di loopback e di rete privata è ammesso HTTP.',
   'server.connect': 'Connetti',
   'server.reset': 'Cancella la scelta del server',
   'server.current': 'Server selezionato',

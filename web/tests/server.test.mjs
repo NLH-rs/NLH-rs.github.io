@@ -43,15 +43,23 @@ const invite = await import('../js/core/invitations.js');
 const { room } = await import('../js/core/room.js');
 hooks.deregister();
 
-test('server URL validates origins and allows only loopback over HTTP', () => {
+test('server URL validates origins and allows HTTP only for loopback and private addresses', () => {
   assert.equal(serverOrigin(' https://EXAMPLE.test:443/ '), 'https://example.test');
   assert.equal(serverOrigin('http://localhost:8888'), 'http://localhost:8888');
   assert.equal(serverOrigin('http://[::1]:8888'), 'http://[::1]:8888');
   assert.equal(serverOrigin('room.test'), 'https://room.test');
   assert.equal(serverOrigin('room.test:8443'), 'https://room.test:8443');
+  for (const host of ['localhost', '127.0.0.1:8080', '10.0.0.5:8080', '172.16.0.1', '172.31.255.1', '192.168.52.58:34567', '[::1]:8080']) {
+    assert.equal(serverOrigin(host), `http://${host}`, 'no public certificate can exist for a local address');
+    assert.equal(serverOrigin(`https://${host}`), `https://${host}`, 'an explicit scheme wins');
+  }
+  for (const host of ['8.8.8.8', '172.15.0.1', '172.32.0.1', '192.169.1.1', '11.0.0.1', '192.168.1.1.evil.test']) {
+    assert.equal(serverOrigin(host), `https://${host}`);
+    assert.equal(serverOrigin(`http://${host}`), null, host);
+  }
   for (const value of ['', 'room.test/deck', 'user@room.test', '//room.test', 'https://room.test//', 'https://room.test/deck', 'https://room.test?',
     'https://room.test#', 'https://room.test@other.test', 'https://@room.test', 'https:\\\\room.test',
-    'https://a;b.test', 'http://192.168.1.1', 'http://localhost.evil.test', 'file:///etc/hosts']) {
+    'https://a;b.test', 'http://localhost.evil.test', 'file:///etc/hosts']) {
     assert.equal(serverOrigin(value), null, value);
   }
 });

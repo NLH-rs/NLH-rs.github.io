@@ -2,7 +2,7 @@ import { h, render } from '../core/dom.js';
 import { locale, t } from '../core/i18n.js';
 import { canSwitchMoneyMode, modeChanged, playMoney, togglePlayMoney } from '../core/mode.js';
 import { setPref } from '../core/prefs.js';
-import { roomChanged, roomLogo } from '../core/room.js';
+import { room, roomChanged, roomLogo } from '../core/room.js';
 import { configurable } from '../core/server.js';
 import { session } from '../core/session.js';
 import { account, assetsChanged } from '../core/store.js';
@@ -70,6 +70,8 @@ function utilities() {
     configurable ? serverSettingsButton({ compact: true }) : null);
 }
 
+const GLYPHS = { cash: 'cash', tournaments: 'trophy', benchmarks: 'leaderboard', cashier: 'cashier' };
+
 export function paintDock(dock, route) {
   watchPlayMoney(dock);
   const active = route.section ?? (route.name === 'tournament' ? 'tournaments' : route.name);
@@ -80,7 +82,8 @@ export function paintDock(dock, route) {
     cashier: account.value?.withdrawals?.filter(w => ['pending', 'signed', 'broadcast'].includes(w.status)).length,
   };
   const lang = locale();
-  const key = JSON.stringify([active, badges, roomName(), roomLogo(), session.id, session.name, lang]);
+  const { sections: shown, navigation } = room.layout;
+  const key = JSON.stringify([active, badges, shown, navigation, roomName(), roomLogo(), session.id, session.name, lang]);
   if (key === dock.dataset.key) return;
   dock.dataset.key = key;
   const focus = [...dock.querySelectorAll('a,button')].indexOf(document.activeElement);
@@ -96,21 +99,26 @@ export function paintDock(dock, route) {
   }
   const mark = h('a', { class: 'wordmark', href: '/', 'aria-label': t('nav.lobby', { room: roomName() }) },
     brandMark(), h('strong', null, roomName()));
-  const sections = h('div', { class: 'sections' }, link('cash', 'cash'), link('tournaments', 'trophy'), link('benchmarks', 'leaderboard'));
-  const cashier = link('cashier', 'cashier');
-  const profile = link('profile', 'profile');
+  // Across the top the cashier sits with the account; in a side column it is one more section.
+  const apart = navigation === 'top' && shown.includes('cashier');
+  const sections = h('div', { class: 'sections' }, shown.filter((name) => !(apart && name === 'cashier')).map((name) => link(name, GLYPHS[name])));
+  const before = [mark, sections];
+  const after = [apart ? link('cashier', GLYPHS.cashier) : null, link('profile', 'profile')].filter(Boolean);
   const masthead = dock.firstElementChild;
   if (!masthead || masthead.classList.contains('boot-dock')) {
-    render(dock, h('div', { class: 'masthead' }, mark, sections, utilities(), cashier, profile));
+    render(dock, h('div', { class: 'masthead' }, before, utilities(), after));
   } else {
     // Room branding, account updates and navigation must not replace the
     // utilities while their button or a popover has focus.
-    const [oldMark, oldSections, oldUtilities, oldCashier, oldProfile] = masthead.children;
-    oldMark.replaceWith(mark);
-    oldSections.replaceWith(sections);
-    if (dock.dataset.lang !== lang) oldUtilities.replaceWith(utilities());
-    oldCashier.replaceWith(cashier);
-    oldProfile.replaceWith(profile);
+    let tools = [...masthead.children].find((el) => el.classList.contains('utilities'));
+    for (const el of [...masthead.children]) if (el !== tools) el.remove();
+    if (dock.dataset.lang !== lang) {
+      const next = utilities();
+      tools.replaceWith(next);
+      tools = next;
+    }
+    tools.before(...before);
+    tools.after(...after);
   }
   dock.dataset.lang = lang;
   const nextFocus = focus >= 0 ? dock.querySelectorAll('a,button')[focus] : null;

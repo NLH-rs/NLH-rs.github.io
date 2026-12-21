@@ -7,7 +7,7 @@ export default {
   'server.title': 'Oda sunucusu',
   'server.address': 'Sunucu adresi',
   'server.hint': 'Güvendiğiniz bir ana makine adı veya HTTPS adresi kullanın. Hesap anahtarları odaya özeldir.',
-  'server.invalid': 'Yol, sorgu, parça veya kullanıcı adı içermeyen bir HTTPS adresi girin. Yerel geri döngü adreslerinde HTTP kullanılabilir.',
+  'server.invalid': 'Yol, sorgu, parça veya kullanıcı adı içermeyen bir HTTPS adresi girin. Geri döngü ve özel ağ adreslerinde HTTP kullanılabilir.',
   'server.connect': 'Bağlan',
   'server.reset': 'Sunucu seçimini temizle',
   'server.current': 'Seçili sunucu',

@@ -10,7 +10,7 @@
   content: "";
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: var(--text); opacity: .065;
-  mask: url("../art/table-waves.svg") repeat;
+  mask: var(--art-pattern, url("../art/table-waves.svg")) repeat;
 }
 .table-screen {
   /* The container the tray's room is measured from (100cqh, below). */
@@ -172,6 +172,8 @@
   border: 2px solid var(--paper);
 }
 [data-felt="burgundy"] :is(.pcard-back, .pcard-cover) { background-color: var(--card-back-alt); }
+[data-art-card-back] :is(.pcard-back, .pcard-cover) { background: var(--card-back) var(--art-card-back) center / cover; border-width: 0; }
+[data-art-card-back] .pcard-back-mark { display: none; }
 .pcard-back-mark { width: 62%; height: auto; }
 .pcard-back-mark .bm-frame { fill: var(--ink); stroke: var(--paper); stroke-width: 3; }
 .pcard-back-mark .bm-inner { stroke: var(--paper); }

@@ -19,7 +19,7 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   export const assetsChanged = new Hub(), refreshAccount = () => {}, tableFeed = () => ({ offer() {} });
   export const get = async () => globalThis.testDeposit, post = async () => ({});
   export const go = () => {}, href = (...parts) => '/' + parts.join('/'), linkHref = (path) => path;
-  export const registerViewParam = () => {}, syncView = () => {}, viewParam = () => null;
+  export const registerViewParam = () => {}, syncView = () => {}, viewParam = () => null, setHome = () => {};
   export const inviteButton = () => null, joinPanel = () => null, joinSkeleton = () => null;
 `)}`;
 globalThis.testAssets = { usdc };

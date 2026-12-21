@@ -7,7 +7,7 @@ export default {
   'server.title': 'ルームサーバー',
   'server.address': 'サーバーアドレス',
   'server.hint': '信頼できるホスト名または HTTPS URL を使ってください。アカウントキーはルームごとに異なります。',
-  'server.invalid': 'パス、クエリ、フラグメント、ユーザー名を含まない HTTPS アドレスを入力してください。ローカルのループバックには HTTP を使えます。',
+  'server.invalid': 'パス、クエリ、フラグメント、ユーザー名を含まない HTTPS アドレスを入力してください。ループバックとプライベートネットワークのアドレスには HTTP を使えます。',
   'server.connect': '接続',
   'server.reset': 'サーバーの選択を解除',
   'server.current': '選択中のサーバー',

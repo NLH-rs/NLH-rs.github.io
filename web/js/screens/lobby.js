@@ -8,6 +8,7 @@ import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { go, href } from '../core/router.js';
 import { sessionChanged } from '../core/session.js';
 import { account, allAssets, assetById, assetsChanged, loadAssets, lobbyFeed } from '../core/store.js';
+import { room } from '../core/room.js';
 import { roomTagline } from '../ui/brand.js';
 import { button, iconButton } from '../ui/button.js';
 import { chainOfNetwork } from '../ui/chains.js';
@@ -25,7 +26,9 @@ const choices = {
   cash: { query: '', type: 0, sort: 'players' },
   tournaments: { query: '', type: 1, sort: 'players' },
 };
-let compact = false;
+/** The visitor's choice of list or grid; until then the room's. */
+let viewChoice = null;
+const compact = () => viewChoice ?? room.layout.catalog === 'list';
 
 function group(item, cash) {
   if (cash) return item.seats === 2 ? 1 : item.seats <= 6 ? 2 : 3;
@@ -91,7 +94,9 @@ function ticket(item, cash) {
   const asset = assetById(item.asset);
   const target = href(cash ? 'cash' : 'tournament', item.id);
   const custom = !cash && !item.lobby;
-  const name = custom ? item.name : asset?.symbol ?? item.asset;
+  // With one currency its symbol tells no two games apart: the game's own name does.
+  const own = custom || allAssets().filter(({ id }) => inMode(id)).length === 1;
+  const name = own ? (cash ? item.preset : item.name) ?? asset?.symbol ?? item.asset : asset?.symbol ?? item.asset;
   const counts = cash ? [item.players, item.seats * item.tables] : item.phase === 'running' ?
     [item.alive, item.entrants] : [item.entrants, item.max_entrants];
   const players = counts.map(n => fmtInt(n)).join(' / ');
@@ -105,7 +110,7 @@ function ticket(item, cash) {
     h('span', { class: 'ticket-head' }, tokenMark(asset),
       h('span', { class: 'asset-copy' },
         h('strong', { title: cash ? name : item.name }, name),
-        h('small', null, custom ? assetLabel(asset) : networkLabel(asset))),
+        h('small', null, own ? assetLabel(asset) : networkLabel(asset))),
       h('span', { class: 'ticket-status' },
         cash ? h('span', { class: 'format', 'data-size': group(item, true) }, format(item.seats)) : phasePill(item.phase),
         occupancy)),
@@ -242,11 +247,11 @@ export function mountLobby(root, route) {
     const sort = sortPicker(filter, paint);
     const type = formatPicker(section, filter, paint);
     const view = iconButton({
-      icon: compact ? 'grid' : 'list', label: t(compact ? 'lobby.viewGrid' : 'lobby.viewList'),
+      icon: compact() ? 'grid' : 'list', label: t(compact() ? 'lobby.viewGrid' : 'lobby.viewList'),
       class: 'view-switch', onclick() {
-        compact = !compact;
+        viewChoice = !compact();
         paintTools();
-        grid.classList.toggle('compact', compact);
+        grid.classList.toggle('compact', compact());
         tools.querySelector('.view-switch').focus();
       },
     });
@@ -260,7 +265,7 @@ export function mountLobby(root, route) {
     paint();
   }
   function paint() {
-    grid.classList.toggle('compact', compact);
+    grid.classList.toggle('compact', compact());
     grid.setAttribute('aria-busy', String(!data));
     if (!data) {
       render(stats, totalsSkeleton(cash ? 3 : 2));

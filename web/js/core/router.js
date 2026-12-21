@@ -1,7 +1,8 @@
 // Logical routes on the History API, carried in the path on a server-hosted
 // site or in the hash on a static host/WebView with no path rewrites.
 //
-//   /                           cash games (also /cash)
+//   /                           the room's home: cash games unless `[room.layout]` says otherwise
+//   /cash                       cash games
 //   /cash/<game>                one cash game (quick seat); <game> is GameInfo.id
 //   /tournaments                tournaments
 //   /tournament/<id>            one tournament
@@ -61,6 +62,10 @@ export function invitationSearch(page, hash = hashRouting, stripServer = crossOr
   return search || (hash ? withoutServer(page.search) : '');
 }
 
+let home = 'cash';
+/** The section behind `/` (`room.layout.home`). It is set from the room, which this module does not know. */
+export function setHome(section) { home = section; }
+
 /** Parses a location into a route. `canonical` is its logical path without a query. */
 export function parse(page = location, hash = hashRouting, stripServer = crossOrigin) {
   const { pathname, search } = routeLocation(page, hash, stripServer);
@@ -68,9 +73,10 @@ export function parse(page = location, hash = hashRouting, stripServer = crossOr
   const params = new URLSearchParams(dropParams(search, VIEW_KEYS));
   const all = new URLSearchParams(search);
   const view = new URLSearchParams(VIEW_KEYS.filter(key => all.has(key)).map(key => [key, all.get(key)]));
-  const [head = 'cash', a, b, c, ...rest] = parts;
+  const [head = home, a, b, c, ...rest] = parts;
+  const root = (path) => (path === `/${home}` ? '/' : path);
   const base = { params, view, path: pathname };
-  const lobby = (section, game = null) => ({ ...base, name: 'lobby', section, game, canonical: section === 'tournaments' ? '/tournaments' : game ? href('cash', game) : '/' });
+  const lobby = (section, game = null) => ({ ...base, name: 'lobby', section, game, canonical: root(section === 'tournaments' ? '/tournaments' : game ? href('cash', game) : '/cash') });
   const one = (name, id) => ({ ...base, name, id, canonical: href(name, id) });
   const notFound = { ...base, name: 'notfound', canonical: null };
   if (rest.length) return notFound;
@@ -78,7 +84,7 @@ export function parse(page = location, hash = hashRouting, stripServer = crossOr
     case 'benchmarks':
     case 'privacy':
     case 'terms':
-      return a === undefined ? { ...base, name: head, canonical: href(head) } : notFound;
+      return a === undefined ? { ...base, name: head, canonical: root(href(head)) } : notFound;
     case 'cash':
       return b === undefined ? lobby('cash', a ?? null) : notFound;
     case 'tournaments':

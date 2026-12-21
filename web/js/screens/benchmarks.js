@@ -1,16 +1,21 @@
 import { fetchBenchmarks } from '../core/api.js';
-import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../core/benchmarks.js';
+import { benchmarkPath as pathOf, benchmarkQuery, filterDefaults, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../core/benchmarks.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { go, href, replaceRoute, routePath, shareRoute } from '../core/router.js';
 import { allAssets, assetsChanged } from '../core/store.js';
 import { inMode, modeChanged, playMoney } from '../core/mode.js';
+import { room } from '../core/room.js';
 import { roomTagline } from '../ui/brand.js';
 import { button, iconButton } from '../ui/button.js';
 import { avatar, chips, emptyState, errorText, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { openShare, shareExports } from '../ui/share.js';
+
+// A room chooses who its plain leaderboard ranks; the address says so only when it differs.
+const defaults = () => filterDefaults(room.layout.ranking);
+const benchmarkPath = (filters, offset) => pathOf(filters, offset, defaults());
 
 const signed = n => fmtNumber(n, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -74,7 +79,7 @@ export function benchmarksSkeleton() {
         playMoney() ? null : strip(ASSET_BONES),
         strip(sortItems().length)),
       h('div', { class: 'catalog-tools rank-dates' }, field('from'), field('to'), field('min_hands'), sk('btn', 'view-switch'))),
-    h('section', { class: 'rank-results' }, placeholder(0)));
+    h('section', { class: 'rank-results' }, placeholder(0, hasPodium(0, defaults()))));
 }
 
 function pager(offset, total, path, count) {
@@ -85,17 +90,23 @@ function pager(offset, total, path, count) {
     button({ icon: 'arrow_right', label: t('benchmark.next'), href: total && end < total ? path(end) : null, disabled: !total || end >= total }));
 }
 
-function placeholder(offset) {
+/** Whether this page of the ranking starts with a podium: the best three, in the room that wants one. */
+const hasPodium = (offset, { sort, order }) => room.layout.leaderboard === 'podium' && !offset && order === 'desc' && sort !== 'name' && sort !== 'last_played';
+const listClass = (podium) => (podium ? 'rank-list has-podium' : 'rank-list');
+
+function placeholder(offset, podium) {
   return h('div', { class: 'rank-sheet is-loading', role: 'status', 'aria-busy': 'true', 'aria-label': t('benchmark.loading') },
-    h('ol', { class: 'rank-list', start: offset + 1 }, Array.from({ length: PAGE_SIZE }, (_, i) => rankRow(offset + i + 1, null))),
+    h('ol', { class: listClass(podium), start: offset + 1 }, Array.from({ length: PAGE_SIZE }, (_, i) => rankRow(offset + i + 1, null))),
     pager(offset, 0, null, 0));
 }
 
-function results({ players, total }, offset, path, mode) {
+function results({ players, total }, offset, path, filters) {
+  const mode = filters.players;
   const models = mode === 'key';
+  const podium = players.length >= 3 && hasPodium(offset, filters);
   if (!total) return h('div', { class: 'rank-sheet' }, emptyState({ iconName: 'trophy', title: models ? t('benchmark.emptyModels') : t('benchmark.empty') }));
   return h('div', { class: 'rank-sheet' },
-    h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, { models, agent: models || mode === 'agent' }))),
+    h('ol', { class: listClass(podium), start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, { models, agent: models || mode === 'agent' }))),
     pager(offset, total, path, players.length));
 }
 
@@ -110,7 +121,7 @@ export function mountBenchmarks(host, { params }) {
   }
   const read = next => {
     offset = readOffset(next);
-    filters = readFilters(next);
+    filters = readFilters(next, defaults());
     scopeAsset();
     replaceRoute(path(offset));
   };
@@ -294,7 +305,7 @@ export function mountBenchmarks(host, { params }) {
     let exportedQuery = query;
     resetOutput();
     render(total, totalsSkeleton());
-    if (!output.querySelector('.is-loading')) show(placeholder(offset));
+    if (!output.querySelector('.is-loading')) show(placeholder(offset, hasPodium(offset, filters)));
     try {
       const data = await fetchBenchmarks(query).catch(error => {
         // Older servers reject `money`. An exact asset is the only safe
@@ -318,7 +329,7 @@ export function mountBenchmarks(host, { params }) {
         render(total, h('span', { class: 'metric' }, h('small', null, models() ? t('benchmark.models') : t('tournament.players')), h('b', null, fmtInt(data.total))));
         sharedQuery = exportedQuery;
         shareButton.disabled = false;
-        show(results(data, offset, path, filters.players));
+        show(results(data, offset, path, filters));
       }
     } catch (error) {
       if (!active || mine !== latest) return;

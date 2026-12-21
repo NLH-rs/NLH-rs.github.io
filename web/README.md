@@ -35,7 +35,9 @@ this repository. This does not publish the server crate or image.
 Never reuse a published asset path.
 
 Standalone and path deployments select a room from the outer `?server=`
-parameter, then a saved choice. A bare hostname implies HTTPS. For example,
+parameter, then a saved choice. A bare hostname implies HTTPS;
+a bare loopback or private IPv4 address (`192.168.1.20:34567`) implies HTTP,
+which is accepted only for those addresses. For example,
 `/?server=poker.example#/profile?123` invites player number 123's friend to
 that server. In path mode the same invitation is
 `/profile?123&server=https%3A%2F%2Fpoker.example`. Hosted mode ignores
@@ -66,16 +68,29 @@ For cross-origin access, allow the client origin in `server.cors_origins`
 and the server's HTTPS and WSS origins in the client's `connect-src` policy.
 A client that supports arbitrary rooms needs `https:` and `wss:` there. For
 room logos allow the corresponding HTTPS `img-src` origins. A remote room's
-stylesheet is not applied to a separate client origin. Loopback HTTP is for
-local development; browser policies may still restrict it.
+stylesheet is not applied to a separate client origin. HTTP to a loopback or
+private address is for local play; the browser decides whether an HTTPS page
+may reach it. Chrome asks for local network access; for other browsers serve
+the client over HTTP on the same network, or give the room HTTPS.
 
 Room branding is read from `GET /v1/room` and cached per room. Use
 `[room.locales.<tag>]` for names, taglines, descriptions, link labels and
 catalog overrides (exact locale, then base language). Agent instructions
-are not replaced by room catalogs. Use `[room.theme.dark]` and
-`[room.theme.light]` for the palettes, `font` and `font_display` for
-typography, and `[room.theme.design.shape]`, `.layout` and `.elevation` for
-shared visual roles. These work with separately hosted clients too.
+are not replaced by room catalogs.
+
+A room decides how the client looks with data, never with code: a separately
+hosted client holds keys for other rooms, so it must not run a room's scripts
+or styles. Unknown values fall back to the stock club.
+
+| Server section | Applied by |
+|---|---|
+| `[room.layout]` | `js/core/room-layout.js`: home screen, navigation, headers, lists, leaderboard, table outline, cards. The arrangements are in `css/room.css`, selected by `data-room-*` on `<html>`. |
+| `[room.art]` | `js/core/room.js`: `--art-*` and `data-art-*`; the felt print is drawn by `js/ui/stage.js`. |
+| `[[room.fonts]]` | `js/core/room-fonts.js`: the FontFace API. |
+| `[room.theme]` | `js/core/room.js`: fonts, heading case, shadows, palettes and the `design` tokens. |
+
+A visitor's felt and accent are saved per room, so a pick made in one room
+doesn't repaint another. Theme, language and sound are shared.
 For further CSS, set `room.stylesheet` on a same-origin hosted client; it
 loads after the built-ins. See the server's `nlh.example.toml` for keys.
 

@@ -1,12 +1,12 @@
 /* Leaderboard: the poster header and chip filters follow Cash and Tournaments. */
-.poster-leaderboard { position: relative; background-image: url(../art/leaderboard.svg); box-shadow: none; border-color: transparent; }
+.poster-leaderboard { position: relative; --poster-art: var(--art-benchmarks, url(../art/leaderboard.svg)); background-image: var(--poster-art); box-shadow: none; border-color: transparent; }
 .poster-leaderboard .rank-share {
   position: absolute; inset-block-start: 10px; right: 10px;
   width: var(--h-sm); height: var(--h-sm);
 }
 .poster-leaderboard .rank-share.btn {
   --btn-icon: 19px; --btn-bg-hover: transparent; --ring: currentColor;
-  background: none; border-color: transparent; box-shadow: none; color: var(--on-accent);
+  background: none; border-color: transparent; box-shadow: none; color: var(--on-hero);
 }
 .poster-leaderboard .rank-share.btn:active:not(:disabled) { background: none; }
 .poster-leaderboard .rank-share.btn:hover:not(:disabled) > svg { transform: scale(1.1); }

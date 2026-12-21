@@ -7,7 +7,7 @@ export default {
   'server.title': '룸 서버',
   'server.address': '서버 주소',
   'server.hint': '신뢰할 수 있는 호스트 이름이나 HTTPS URL을 사용하세요. 계정 키는 해당 룸에서만 사용할 수 있습니다.',
-  'server.invalid': '경로, 쿼리, 프래그먼트 또는 사용자 이름이 없는 HTTPS 주소를 입력하세요. 로컬 루프백 주소는 HTTP를 사용할 수 있습니다.',
+  'server.invalid': '경로, 쿼리, 프래그먼트 또는 사용자 이름이 없는 HTTPS 주소를 입력하세요. 루프백 및 사설 네트워크 주소는 HTTP를 사용할 수 있습니다.',
   'server.connect': '연결',
   'server.reset': '서버 선택 지우기',
   'server.current': '선택한 서버',

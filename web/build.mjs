@@ -18,7 +18,7 @@ const out = `dist/${base}`;
 const mode = process.argv.includes('--native') ? 'standalone' : (process.env.NLH_WEB_MODE ?? 'standalone');
 if (!['standalone', 'hosted', 'path'].includes(mode)) throw new Error('NLH_WEB_MODE must be standalone, hosted, or path');
 const preset = serverOrigin(process.env.NLH_SERVER_URL);
-if (process.env.NLH_SERVER_URL && !preset) throw new Error('NLH_SERVER_URL must be an HTTPS origin (HTTP is allowed for loopback)');
+if (process.env.NLH_SERVER_URL && !preset) throw new Error('NLH_SERVER_URL must be an HTTPS origin (HTTP is allowed for loopback and private addresses)');
 if (preset && mode === 'hosted') throw new Error('Hosted mode always uses the same origin; omit NLH_SERVER_URL');
 const storageOrigin = serverOrigin(process.env.NLH_ROOM_STORAGE_ORIGIN);
 if (process.env.NLH_ROOM_STORAGE_ORIGIN && (mode !== 'hosted' || !storageOrigin)) {

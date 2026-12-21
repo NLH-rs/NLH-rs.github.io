@@ -27,7 +27,7 @@
 }
 .page > * { min-width: 0; }
 .focused .page { padding-top: calc(20px + var(--safe-t)); }
-#dock { background: var(--surface); border-bottom: var(--border-surface); padding-top: var(--safe-t); }
+#dock { background: var(--nav-bg) var(--art-navigation, none) no-repeat right center / auto 100%; color: var(--nav-fg); border-bottom: var(--border-surface); padding-top: var(--safe-t); }
 .masthead, .sections, .utilities, .tab, .wordmark, .utility-control { display: flex; align-items: center; }
 /* Every header control is one --ctl tall; the compact sizes below only change that token. */
 .masthead {
@@ -35,7 +35,7 @@
   gap: clamp(10px, 1.6vw, 26px); min-height: 78px;
 }
 .wordmark { gap: 9px; min-width: 0; flex: none; max-width: 20%; }
-.wordmark strong { font: 1000 29px/1.2 var(--headline); letter-spacing: -.065em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wordmark strong { font: 1000 29px/1.2 var(--headline); letter-spacing: var(--headline-track); text-transform: var(--heading-case); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wordmark img { width: 44px; height: 44px; rotate: -6deg; }
 .sections { min-width: 0; gap: 4px; }
 .tab {
@@ -44,18 +44,18 @@
 }
 .tab > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab b { font: 700 11px var(--mono); background: var(--fill); color: var(--on-accent); border-radius: var(--r-inset); padding: 2px 5px; }
-.tab:hover, .utility-control:hover { background: var(--surface-2); }
-.tab[aria-current] { background: var(--text); color: var(--bg); }
-.tab-cashier { border: var(--border-control); background: var(--surface-2); }
+.tab:hover, .utility-control:hover { background: var(--nav-hover); }
+.tab[aria-current] { background: var(--nav-fg); color: var(--nav-bg); }
+.tab-cashier { border: 1px solid var(--nav-line); background: var(--nav-hover); }
 .tab-profile { border: var(--border-surface); box-shadow: var(--elev-1); max-width: 18%; flex: none; }
 .tab-profile:not([aria-current]) { background: var(--fill); color: var(--on-accent); }
 .nav-avatar { width: 26px; height: 26px; font-size: 11px; }
-.utilities { flex: none; margin-inline-start: auto; background: var(--surface); border: var(--border-control); border-radius: var(--r-control); }
+.utilities { flex: none; margin-inline-start: auto; background: var(--nav-bg); border: 1px solid var(--nav-line); border-radius: var(--r-control); }
 .utility-control { position: relative; justify-content: center; height: var(--ctl); border-radius: var(--r-control-sm); min-width: var(--ctl); }
 /* Play money: an icon button that lights up (accent fill) for as long as play money is on. */
 .play-control[aria-pressed="true"] { background: var(--fill); color: var(--on-accent); }
 .play-control[aria-pressed="true"]:hover { background: var(--fill); filter: brightness(var(--fill-hover)); }
-.utilities .utility-control ~ .utility-control::before { content: ""; position: absolute; inset-inline-start: 0; height: 20px; border-inline-start: 1px solid var(--line); }
+.utilities .utility-control ~ .utility-control::before { content: ""; position: absolute; inset-inline-start: 0; height: 20px; border-inline-start: 1px solid var(--nav-line); }
 .locale-control { gap: 3px; padding-inline: 7px; font: 800 14px var(--mono); }
 .locale-control svg.icon { width: 16px; }
 /* Modal windows (js/ui/modal.js): a centred card on wide screens, a bottom sheet on narrow ones. */

@@ -7,7 +7,7 @@ export default {
   'server.title': 'Servidor de la sala',
   'server.address': 'Dirección del servidor',
   'server.hint': 'Usa un nombre de host o una URL HTTPS de confianza. Las claves de cuenta son propias de cada sala.',
-  'server.invalid': 'Introduce una dirección HTTPS sin ruta, consulta, fragmento ni usuario. Puedes usar HTTP para la conexión local de bucle invertido.',
+  'server.invalid': 'Introduce una dirección HTTPS sin ruta, consulta, fragmento ni usuario. Puedes usar HTTP para direcciones de bucle invertido y de redes privadas.',
   'server.connect': 'Conectar',
   'server.reset': 'Borrar servidor elegido',
   'server.current': 'Servidor seleccionado',

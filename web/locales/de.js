@@ -7,7 +7,7 @@ export default {
   'server.title': 'Raumserver',
   'server.address': 'Serveradresse',
   'server.hint': 'Verwende einen vertrauenswürdigen Hostnamen oder eine HTTPS-Adresse. Kontoschlüssel gelten nur für den jeweiligen Raum.',
-  'server.invalid': 'Gib eine HTTPS-Adresse ohne Pfad, Abfrage, Fragment oder Benutzernamen ein. Für lokale Loopback-Adressen ist HTTP möglich.',
+  'server.invalid': 'Gib eine HTTPS-Adresse ohne Pfad, Abfrage, Fragment oder Benutzernamen ein. Für Loopback-Adressen und Adressen im privaten Netzwerk ist HTTP möglich.',
   'server.connect': 'Verbinden',
   'server.reset': 'Serverauswahl löschen',
   'server.current': 'Ausgewählter Server',

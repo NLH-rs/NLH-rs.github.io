@@ -1,5 +1,6 @@
-// Table geometry. The felt is a superellipse (a rounded racetrack) that fills
-// the stage. Seat slots follow its rail clockwise from the bottom centre.
+// Table geometry. The felt fills the stage with one of three outlines: a
+// racetrack or an oval (superellipses) or an octagon. Seat slots follow its
+// rail clockwise from the bottom centre.
 // Seat bounds leave room for the viewer's cards even when they are watching,
 // so sitting down does not move the felt or the board.
 
@@ -14,18 +15,32 @@ const DEALER_SIZE = 22;
 /** Seat boxes (and so camera tiles) are 4:3, height over width. */
 export const SEAT_RATIO = 0.75;
 
-function superellipse(cx, cy, a, b, n) {
+/** Outlines by name: `n` is the exponent of a superellipse, `cut` the share of the short radius an octagon's corners lose. */
+const OUTLINES = {
+  racetrack: { wide: { n: 3.8 }, tall: { n: 3.4 } },
+  oval: { wide: { n: 2.3 }, tall: { n: 2.3 } },
+  octagon: { wide: { cut: 0.5 }, tall: { cut: 0.5 } },
+};
+const outlineOf = (table, portrait) => (OUTLINES[table] ?? OUTLINES.racetrack)[portrait ? 'tall' : 'wide'];
+
+/** The point of an outline with radii `a` and `b` in the direction of angle `t`, from its centre. */
+function outlinePoint(t, a, b, { n, cut }) {
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  if (n) return { x: a * Math.sign(c) * Math.abs(c) ** (2 / n), y: b * Math.sign(s) * Math.abs(s) ** (2 / n) };
+  // Corners are cut at 45 degrees, so the cut takes a different share of each radius.
+  const corner = cut * Math.min(a, b);
+  const reach = Math.max(Math.abs(c), Math.abs(s), (Math.abs(c) * a + Math.abs(s) * b) / (a + b - corner));
+  return { x: (a * c) / reach, y: (b * s) / reach };
+}
+
+function outline(cx, cy, a, b, shape) {
   const pts = [];
   for (let i = 0; i <= SAMPLES; i += 1) {
     // Start at the bottom centre (t = pi/2, y grows downwards) and walk
     // towards the left: clockwise on screen.
-    const t = Math.PI / 2 + (i / SAMPLES) * Math.PI * 2;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    pts.push({
-      x: cx + a * Math.sign(c) * Math.abs(c) ** (2 / n),
-      y: cy + b * Math.sign(s) * Math.abs(s) ** (2 / n),
-    });
+    const { x, y } = outlinePoint(Math.PI / 2 + (i / SAMPLES) * Math.PI * 2, a, b, shape);
+    pts.push({ x: cx + x, y: cy + y });
   }
   const cum = [0];
   for (let i = 1; i < pts.length; i += 1) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
@@ -47,18 +62,21 @@ function pointAt(path, distance) {
   return { x: path.pts[i - 1].x + (path.pts[i].x - path.pts[i - 1].x) * f, y: path.pts[i - 1].y + (path.pts[i].y - path.pts[i - 1].y) * f };
 }
 
-/** SVG path data of the superellipse. */
-export function feltPath(cx, cy, a, b, n, steps = 96) {
-  const out = [];
-  for (let i = 0; i < steps; i += 1) {
-    const t = (i / steps) * Math.PI * 2;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    const x = cx + a * Math.sign(c) * Math.abs(c) ** (2 / n);
-    const y = cy + b * Math.sign(s) * Math.abs(s) ** (2 / n);
-    out.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
+const pathOf = (points) => `${points.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}Z`;
+
+/** SVG path data of an outline. */
+export function feltPath(cx, cy, a, b, shape, steps = 96) {
+  if (shape.cut) {
+    const corner = shape.cut * Math.min(a, b);
+    const ends = [[a, b - corner], [a - corner, b]];
+    // Clockwise from the right: each quadrant mirrors the two ends of its cut.
+    return pathOf([[1, 1, 0], [-1, 1, 1], [-1, -1, 0], [1, -1, 1]].flatMap(([sx, sy, flip]) =>
+      (flip ? [ends[1], ends[0]] : ends).map(([x, y]) => ({ x: cx + sx * x, y: cy + sy * y }))));
   }
-  return `${out.join('')}Z`;
+  return pathOf(Array.from({ length: steps }, (_, i) => {
+    const { x, y } = outlinePoint((i / steps) * Math.PI * 2, a, b, shape);
+    return { x: cx + x, y: cy + y };
+  }));
 }
 
 const overlaps = (p, q, gap) =>
@@ -176,7 +194,7 @@ function placeChips({ width, height, felt, seats, board }, reserved) {
 // When there isn't room for concentric rings, divide the rail into cells.
 // Compare a centre aisle (wide), a crossbar (square) and two files (tall).
 // A cell owns its wager and dealer marker even when neither is in play.
-function railLayout(width, height, count, hero, corners) {
+function railLayout(width, height, count, hero, corners, table) {
   const cx = width / 2;
   const cardW = Math.min(44, width / 7, height / (width > height * 3 ? 6 : 10));
   const boardW = cardW * 5.48;
@@ -251,24 +269,24 @@ function railLayout(width, height, count, hero, corners) {
       button: { x: x - (betW + 3) / 2, y: chipY, size: marker },
     };
   });
-  const felt = { cx, cy: top + free / 2, a: cx - Math.min(38, width * .16), b: free / 2 - Math.min(38, free * .2), n: 3.8 };
+  const felt = { cx, cy: top + free / 2, a: cx - Math.min(38, width * .16), b: free / 2 - Math.min(38, free * .2), shape: outlineOf(table, false) };
   const board = { x: cx, y: cy + 13, width: boardW, height: boardH, cardW, compact: true };
   return { width, height, portrait: height > width, felt, board, seatW, seatH, seats, seatBounds: seats };
 }
 
 /**
  * Layout for `count` seats in a `width` x `height` stage. Returns the felt
- * (centre, radii, exponent), reserved seat bounds, rendered seat boxes with
+ * (centre, radii, outline), reserved seat bounds, rendered seat boxes with
  * bet and dealer-button anchors, and the board's card width and centre.
- * Index 0 is the bottom seat. `corners` is the side of a square kept free of
+ * `table` names the outline. Index 0 is the bottom seat. `corners` is the side of a square kept free of
  * seats in each top corner (controls float there): the felt's top edge comes
  * down only as far as the seats near the corners need, before seats shrink.
  */
-export function layoutTable(width, height, count, { hero = true, corners = 0 } = {}) {
-  const rails = () => railLayout(width, height, count, hero, corners);
+export function layoutTable(width, height, count, { hero = true, corners = 0, table = 'racetrack' } = {}) {
+  const rails = () => railLayout(width, height, count, hero, corners, table);
   if (height < 240 || width < 280 || width > height * 3 || height > width * 3) return rails();
   const portrait = height > width * 1.05;
-  const n = portrait ? 3.4 : 3.8;
+  const shape = outlineOf(table, portrait);
   const cx = width / 2;
   const gap = 4;
   let seatW = Math.max(60, Math.min(144, Math.min(width, height) * (portrait ? (count > 6 ? 0.22 : 0.25) : 0.22)));
@@ -284,7 +302,7 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
     const bottom = heroH / 2 + SEAT_EDGE;
     const b = (height - top - bottom) / 2;
     const ccy = top + b;
-    const path = superellipse(cx, ccy, a, b, n);
+    const path = outline(cx, ccy, a, b, shape);
     const seatBounds = [];
     for (let k = 0; k < count; k += 1) {
       const p = pointAt(path, (k * path.length) / count);
@@ -299,7 +317,7 @@ export function layoutTable(width, height, count, { hero = true, corners = 0 } =
         }
       }
     }
-    const result = { width, height, portrait, felt: { cx, cy: ccy, a, b, n }, seatW, seatH, seatBounds };
+    const result = { width, height, portrait, felt: { cx, cy: ccy, a, b, shape }, seatW, seatH, seatBounds };
     // A seat under a corner control: bring the top of the rail down a little
     // (up to a corner's height), then shrink the seats like any other clash.
     const covered = seatBounds.some((seat, k) => k > 0 && reserved.some((box) => overlaps(seat, box, 0)));

@@ -7,7 +7,7 @@ export default {
   'server.title': 'Server ruang',
   'server.address': 'Alamat server',
   'server.hint': 'Gunakan nama host atau URL HTTPS yang tepercaya. Kunci akun hanya berlaku di ruangnya masing-masing.',
-  'server.invalid': 'Masukkan alamat HTTPS tanpa jalur, kueri, fragmen, atau nama pengguna. Alamat loopback lokal boleh menggunakan HTTP.',
+  'server.invalid': 'Masukkan alamat HTTPS tanpa jalur, kueri, fragmen, atau nama pengguna. Alamat loopback dan jaringan pribadi boleh menggunakan HTTP.',
   'server.connect': 'Hubungkan',
   'server.reset': 'Hapus pilihan server',
   'server.current': 'Server yang dipilih',

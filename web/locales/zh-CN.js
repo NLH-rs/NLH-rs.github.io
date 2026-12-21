@@ -7,7 +7,7 @@ export default {
   'server.title': '房间服务器',
   'server.address': '服务器地址',
   'server.hint': '请使用可信的主机名或 HTTPS 地址。账户密钥仅适用于对应房间。',
-  'server.invalid': '请输入不含路径、查询参数、片段或用户名的 HTTPS 地址。本地回环地址可使用 HTTP。',
+  'server.invalid': '请输入不含路径、查询参数、片段或用户名的 HTTPS 地址。回环地址和专用网络地址可使用 HTTP。',
   'server.connect': '连接',
   'server.reset': '清除服务器选择',
   'server.current': '已选服务器',

@@ -21,7 +21,7 @@
 
 import { h, render, vars } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { roomLogo, roomSite } from '../core/room.js';
+import { room, roomArt, roomLogo, roomSite } from '../core/room.js';
 import { BET_WIDTH, feltPath, layoutTable } from '../poker/geometry.js';
 import { brandMark, ENGINE_NAME, roomName, roomTagline } from './brand.js';
 import { bump, centerOf, flip, fly, sweep } from './motion.js';
@@ -65,19 +65,29 @@ function gradient(tag, id, attributes, stops) {
   return el;
 }
 
+/** The room's artwork over the whole felt, stretched to its outline. It takes the place of the inner line. */
+function feltPrint({ cx, cy, a, b }, rail, inner, href) {
+  const clip = svgNode('clipPath', { id: 'felt-clip' });
+  clip.append(svgNode('path', { d: inner }));
+  const [rx, ry] = [a - rail * 0.5, b - rail * 0.5];
+  return [clip, svgNode('image', { href, x: String(cx - rx), y: String(cy - ry), width: String(rx * 2), height: String(ry * 2),
+    preserveAspectRatio: 'none', 'clip-path': 'url(#felt-clip)', class: 'felt-print' })];
+}
+
 /**
  * The felt: a wooden rail (lit from above: a body gradient, grain, a rim, a
  * bevel highlight on its outer edge and a soft lip where it meets the cushion)
  * around the felt with its velvet nap and an inner line. Drawn as vector
- * shapes once per size; every colour comes from tokens (css/table.css).
+ * shapes once per size; every colour comes from tokens (css/table.css). `art`
+ * is the room's print on the felt, if it has one.
  */
-function svgFelt(w, hgt, felt, rail) {
-  const { cx, cy, a, b, n } = felt;
-  const outer = feltPath(cx, cy, a + rail * 0.55, b + rail * 0.55, n);
-  const inner = feltPath(cx, cy, a - rail * 0.5, b - rail * 0.5, n);
-  const line = feltPath(cx, cy, (a - rail * 0.5) * 0.8, (b - rail * 0.5) * 0.74, n);
-  const lip = feltPath(cx, cy, a - rail * 0.5 + 1.5, b - rail * 0.5 + 1.5, n);
-  const edge = feltPath(cx, cy, a + rail * 1.1 - 0.6, b + rail * 1.1 - 0.6, n);
+function svgFelt(w, hgt, felt, rail, art) {
+  const { cx, cy, a, b, shape } = felt;
+  const outer = feltPath(cx, cy, a + rail * 0.55, b + rail * 0.55, shape);
+  const inner = feltPath(cx, cy, a - rail * 0.5, b - rail * 0.5, shape);
+  const line = feltPath(cx, cy, (a - rail * 0.5) * 0.8, (b - rail * 0.5) * 0.74, shape);
+  const lip = feltPath(cx, cy, a - rail * 0.5 + 1.5, b - rail * 0.5 + 1.5, shape);
+  const edge = feltPath(cx, cy, a + rail * 1.1 - 0.6, b + rail * 1.1 - 0.6, shape);
   const svg = svgNode('svg', { viewBox: `0 0 ${w} ${hgt}`, class: 'felt-svg' });
   const defs = svgNode('defs');
   defs.append(
@@ -95,13 +105,13 @@ function svgFelt(w, hgt, felt, rail) {
     svgNode('path', { d: outer, class: 'rail-rim', 'stroke-width': String(rail * 1.1 + 2) }),
     svgNode('path', { d: outer, class: 'rail', 'stroke-width': String(rail * 1.1) }),
     ...GRAIN.map(({ at, width, dash, tone }) =>
-      svgNode('path', { d: feltPath(cx, cy, a + at * rail, b + at * rail, n), class: `grain grain-${tone}`, 'stroke-width': String(width), 'stroke-dasharray': dash }),
+      svgNode('path', { d: feltPath(cx, cy, a + at * rail, b + at * rail, shape), class: `grain grain-${tone}`, 'stroke-width': String(width), 'stroke-dasharray': dash }),
     ),
     svgNode('path', { d: edge, class: 'rail-shine', 'stroke-width': String(Math.max(1, rail * 0.1)) }),
     svgNode('path', { d: lip, class: 'rail-lip', 'stroke-width': '2.2' }),
     svgNode('path', { d: inner, class: 'felt' }),
     svgNode('path', { d: inner, class: 'felt-nap' }),
-    svgNode('path', { d: line, class: 'felt-line' }),
+    ...(art ? feltPrint(felt, rail, inner, art) : [svgNode('path', { d: line, class: 'felt-line' })]),
   );
   return svg;
 }
@@ -112,7 +122,8 @@ function svgFelt(w, hgt, felt, rail) {
  */
 function feltBrand(felt, info) {
   const name = roomName();
-  const site = roomSite();
+  // A room named after its domain needs no second line.
+  const site = roomSite().toLowerCase() === name.trim().toLowerCase() ? '' : roomSite();
   const credit = name.trim().toUpperCase() === ENGINE_NAME ? roomTagline() : t('table.poweredBy', { name: ENGINE_NAME });
   const tag = info ?? credit;
   return h(
@@ -333,8 +344,9 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
     if (!s || w < 50 || hgt < 50) return;
     // Match the smaller floating controls used on short and narrow screens.
     const clearance = corners && (window.innerHeight <= 320 || window.innerWidth < 300) ? 38 : corners;
-    const nextGeoKey = `${w}x${hgt}:${s.count}:${Boolean(s.hero)}:${clearance}`;
-    if (nextGeoKey !== geoKey) geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners: clearance });
+    const { table } = room.layout;
+    const nextGeoKey = `${table}:${w}x${hgt}:${s.count}:${Boolean(s.hero)}:${clearance}`;
+    if (nextGeoKey !== geoKey) geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners: clearance, table });
     const { felt, board } = geo;
     const count = Math.min(s.count, geo.seats.length);
 
@@ -348,10 +360,11 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
 
     // The wooden rail, a little wider than the seats' rail line needs: 4.4% of the short side, 12 to 26 px.
     const rail = Math.max(12, Math.min(26, Math.min(w, hgt) * 0.044));
-    const nextFelt = `${w},${hgt},${felt.cx},${felt.cy},${felt.a},${felt.b},${felt.n},${rail}`;
+    const art = roomArt('table');
+    const nextFelt = `${geoKey},${rail},${art}`;
     if (nextFelt !== feltKey) {
       feltKey = nextFelt;
-      render(feltSvg, svgFelt(w, hgt, felt, rail));
+      render(feltSvg, svgFelt(w, hgt, felt, rail, art));
     }
 
     // The skeleton (or anything else) a screen put in the centre is replaced once.

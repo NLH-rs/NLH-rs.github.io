@@ -7,7 +7,7 @@ export default {
   'server.title': 'Server ng silid',
   'server.address': 'Address ng server',
   'server.hint': 'Gumamit ng pinagkakatiwalaang hostname o HTTPS URL. Sa kani-kanilang silid lang magagamit ang mga susi ng account.',
-  'server.invalid': 'Magpasok ng HTTPS address na walang path, query, fragment o username. Puwedeng gumamit ng HTTP para sa lokal na loopback.',
+  'server.invalid': 'Magpasok ng HTTPS address na walang path, query, fragment o username. Puwedeng gumamit ng HTTP para sa mga address na loopback at pribadong network.',
   'server.connect': 'Kumonekta',
   'server.reset': 'Alisin ang napiling server',
   'server.current': 'Napiling server',

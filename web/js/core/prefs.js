@@ -1,9 +1,11 @@
-// Display preferences, stored locally. theme-init.js applies theme, deck,
-// felt and accent to <html> before the first paint. A visitor who never chose
-// a theme, felt or accent gets the room's defaults (`[room.theme]`).
+// Display preferences, stored locally. theme-init.js applies theme and deck
+// to <html> before the first paint. A visitor who never chose a theme, felt or
+// accent gets the room's defaults (`[room.theme]`). Felt and accent repaint the
+// room itself, so they are kept per room: a pick in one never recolours another.
 
 import { Emitter } from './emitter.js';
 import { applyRoomTheme, hasRoomFelt, room, roomChanged } from './room.js';
+import { roomKey } from './server.js';
 
 const root = document.documentElement;
 const systemLight = window.matchMedia('(prefers-color-scheme: light)');
@@ -50,9 +52,14 @@ function fallback(key) {
   return DEFAULTS[key];
 }
 
+const PER_ROOM = new Set(['felt', 'accent']);
+/** Where a choice is stored; null while no room is selected. */
+const storageKey = (key) => (PER_ROOM.has(key) ? roomKey(key) : `nlh.${key}`);
+
 function read(key) {
   try {
-    const raw = localStorage.getItem(`nlh.${key}`);
+    const at = storageKey(key);
+    const raw = at && localStorage.getItem(at);
     if (raw === null) return fallback(key);
     if (key === 'accent') return isAccent(raw) ? raw.toLowerCase() : null;
     if (typeof DEFAULTS[key] === 'boolean') return raw === 'true';
@@ -66,8 +73,10 @@ function read(key) {
 function write(key, value) {
   try {
     // An unset choice (null) goes back to the room's default.
-    if (value === null) localStorage.removeItem(`nlh.${key}`);
-    else localStorage.setItem(`nlh.${key}`, String(value));
+    const at = storageKey(key);
+    if (!at) return;
+    if (value === null) localStorage.removeItem(at);
+    else localStorage.setItem(at, String(value));
   } catch {
     // Storage unavailable: the choice lasts until reload.
   }

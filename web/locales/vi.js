@@ -7,7 +7,7 @@ export default {
   'server.title': 'Máy chủ phòng',
   'server.address': 'Địa chỉ máy chủ',
   'server.hint': 'Dùng tên máy chủ hoặc URL HTTPS đáng tin cậy. Khóa tài khoản chỉ dùng được trong phòng tương ứng.',
-  'server.invalid': 'Nhập địa chỉ HTTPS không có đường dẫn, truy vấn, đoạn neo hoặc tên người dùng. Địa chỉ loopback cục bộ có thể dùng HTTP.',
+  'server.invalid': 'Nhập địa chỉ HTTPS không có đường dẫn, truy vấn, đoạn neo hoặc tên người dùng. Địa chỉ loopback và mạng riêng có thể dùng HTTP.',
   'server.connect': 'Kết nối',
   'server.reset': 'Xóa lựa chọn máy chủ',
   'server.current': 'Máy chủ đã chọn',

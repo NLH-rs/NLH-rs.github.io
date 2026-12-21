@@ -1,6 +1,7 @@
 // The room's identity and look, from the server's `[room]` section
-// (`GET /v1/room`): name, tagline, description, logo, links, theme colours,
-// fonts, default theme and felt, and an optional same-origin stylesheet.
+// (`GET /v1/room`): name, copy, logo, links, artwork, fonts, the arrangement of
+// the screens (room-layout.js), theme colours and design tokens
+// (room-design.js), and an optional same-origin stylesheet.
 //
 // The last answer is kept in localStorage so the next visit paints with the
 // room's look at once. Colours are applied as CSS custom properties through the CSSOM, which
@@ -11,6 +12,9 @@ import { Emitter } from './emitter.js';
 import { readableOn } from './contrast.js';
 import { setRoomCopy } from './room-copy.js';
 import { applyRoomDesign } from './room-design.js';
+import { applyRoomFonts } from './room-fonts.js';
+import { applyRoomLayout, normalizeLayout } from './room-layout.js';
+import { setHome } from './router.js';
 import { API_ORIGIN, crossOrigin, roomKey } from './server.js';
 
 const KEY = roomKey('branding');
@@ -28,7 +32,10 @@ export const DEFAULT_ROOM = Object.freeze({
   website: null,
   links: [],
   locales: {},
-  theme: { default: null, felt: null, font: null, font_display: null, dark: {}, light: {} },
+  art: {},
+  fonts: [],
+  layout: normalizeLayout(),
+  theme: { default: null, felt: null, font: null, font_display: null, font_mono: null, shadow: 'offset', heading_case: 'none', dark: {}, light: {} },
   stylesheet: null,
   // Server features: voice and video chat at the tables (`[voice]`).
   voice: { enabled: false, real_money: false },
@@ -37,15 +44,20 @@ export const DEFAULT_ROOM = Object.freeze({
 /** Theme keys from the server mapped to the CSS custom properties they set. */
 const TOKENS = {
   ink: ['--ink'],
+  paper: ['--paper'],
+  outline: ['--outline'],
   accent: ['--accent-src'],
   accent_hi: ['--accent-hi'],
   accent_lo: ['--accent-lo'],
   accent_text: ['--accent-text'],
   on_accent: ['--on-accent'],
   bg: ['--bg'],
-  floor: ['--floor-a'],
-  floor_edge: ['--floor-b'],
   surface: ['--surface-solid'],
+  surface_3: ['--surface-3'],
+  nav: ['--nav-bg'],
+  on_nav: ['--nav-fg'],
+  hero: ['--hero'],
+  on_hero: ['--on-hero'],
   text: ['--text'],
   text_2: ['--text-2'],
   muted: ['--muted'],
@@ -54,8 +66,19 @@ const TOKENS = {
   warn: ['--warn'],
   danger: ['--danger'],
   info: ['--info'],
+  win: ['--win'],
+  fold: ['--act-fold'],
+  call: ['--act-call'],
+  card_face: ['--card-face'],
+  card_back: ['--card-back', '--card-back-alt'],
+  suit_black: ['--suit-s'],
+  suit_red: ['--suit-h'],
+  felt_line: ['--felt-chalk'],
   rail: ['--rail-mid'],
+  rail_hi: ['--rail-hi'],
   rail_edge: ['--rail-lo'],
+  rail_lip: ['--rail-lip'],
+  rail_stitch: ['--rail-stitch'],
 };
 const FELT_TOKENS = { felt_hi: '--felt-hi', felt_mid: '--felt-mid', felt_lo: '--felt-lo' };
 
@@ -75,12 +98,13 @@ function read() {
 function normalize(value) {
   const theme = { ...DEFAULT_ROOM.theme, ...(value.theme ?? {}) };
   const money_mode = ['play', 'real', 'both'].includes(value.money_mode) ? value.money_mode : null;
-  return { ...DEFAULT_ROOM, ...value, money_mode, voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, dark: { ...(theme.dark ?? {}) }, light: { ...(theme.light ?? {}) } }, links: Array.isArray(value.links) ? value.links : [] };
+  return { ...DEFAULT_ROOM, ...value, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, dark: { ...(theme.dark ?? {}) }, light: { ...(theme.light ?? {}) } }, links: Array.isArray(value.links) ? value.links : [] };
 }
 
 /** The current room (cached, then the server's). */
 export const room = read();
 setRoomCopy(room.locales);
+setHome(room.layout.home);
 
 /** The site name for the felt: the configured one or the host serving the client. */
 export const roomSite = () => room.website || (API_ORIGIN ? new URL(API_ORIGIN).host : '');
@@ -130,10 +154,11 @@ export function applyRoomTheme(theme, felt, accent = null) {
   // A configured surface also tints the translucent panels built from it.
   if (colors.surface) {
     style.setProperty('--surface', `color-mix(in srgb, ${colors.surface} 86%, transparent)`);
-    style.setProperty('--surface-2', `color-mix(in srgb, ${colors.surface} 82%, var(--text) 8%)`);
+    style.setProperty('--surface-2', colors.surface_2 ?? `color-mix(in srgb, ${colors.surface} 82%, var(--text) 8%)`);
   } else {
     style.removeProperty('--surface');
-    style.removeProperty('--surface-2');
+    if (colors.surface_2) style.setProperty('--surface-2', colors.surface_2);
+    else style.removeProperty('--surface-2');
   }
   // The room's felt colours apply only while the room felt is chosen.
   const feltColors = { ...room.theme.dark, ...room.theme.light, ...colors };
@@ -147,10 +172,43 @@ export function applyRoomTheme(theme, felt, accent = null) {
     if (room.theme.font_display) style.setProperty(prop, room.theme.font_display);
     else style.removeProperty(prop);
   }
+  if (room.theme.font_mono) style.setProperty('--mono', room.theme.font_mono);
+  else style.removeProperty('--mono');
 }
 
-/** Favicon and the room's stylesheet (the title and description are `meta.js`). */
+/** Artwork the room may replace, by its key in `[room.art]`. */
+const ART = ['cash', 'tournaments', 'benchmarks', 'navigation', 'pattern', 'card_back'];
+const SHADOWS = ['offset', 'soft', 'glow', 'none'];
+const HEADING_CASES = { upper: 'uppercase', lower: 'lowercase' };
+
+/** The room's artwork for `key` as a URL, or null for the client's own. */
+export const roomArt = (key) => safeAsset(room.art[key], true);
+
+/** What does not depend on the visitor's theme: arrangement, artwork, fonts, shadows and heading case. */
+function applyRoomLook() {
+  const root = document.documentElement;
+  applyRoomLayout(root, room.layout);
+  root.dataset.roomShadow = SHADOWS.includes(room.theme.shadow) ? room.theme.shadow : SHADOWS[0];
+  for (const key of ART) {
+    const url = roomArt(key);
+    const name = key.replace('_', '-');
+    root.toggleAttribute(`data-art-${name}`, url !== null);
+    if (url) root.style.setProperty(`--art-${name}`, `url(${JSON.stringify(url)})`);
+    else root.style.removeProperty(`--art-${name}`);
+  }
+  const heading = HEADING_CASES[room.theme.heading_case];
+  if (heading) root.style.setProperty('--heading-case', heading);
+  else root.style.removeProperty('--heading-case');
+  root.toggleAttribute('data-room-headline', Boolean(room.theme.font_display));
+  applyRoomFonts(room.fonts.flatMap(({ family, src, weight }) => {
+    const url = safeAsset(src, false);
+    return url && typeof family === 'string' ? [{ family, url, weight: String(weight ?? 400) }] : [];
+  }));
+}
+
+/** Everything outside the screens: the look, the favicon and the room's stylesheet (the title and description are `meta.js`). */
 export function applyRoomDocument() {
+  applyRoomLook();
   const logo = safeAsset(room.logo, true);
   const icon = document.querySelector('link[rel="icon"]');
   if (icon) {
@@ -188,6 +246,7 @@ export async function loadRoom({ signal } = {}) {
   const changed = JSON.stringify(next) !== JSON.stringify(room);
   Object.assign(room, next);
   setRoomCopy(room.locales);
+  setHome(room.layout.home);
   try {
     if (KEY) localStorage.setItem(KEY, JSON.stringify(next));
   } catch {

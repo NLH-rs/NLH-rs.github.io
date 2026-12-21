@@ -7,7 +7,7 @@ export default {
   'server.title': 'Serveur de la salle',
   'server.address': 'Adresse du serveur',
   'server.hint': 'Utilisez un nom d’hôte ou une URL HTTPS de confiance. Les clés de compte sont propres à chaque salle.',
-  'server.invalid': 'Saisissez une adresse HTTPS sans chemin, requête, fragment ni nom d’utilisateur. HTTP est autorisé pour les adresses de boucle locale.',
+  'server.invalid': 'Saisissez une adresse HTTPS sans chemin, requête, fragment ni nom d’utilisateur. HTTP est autorisé pour les adresses de boucle locale et de réseau privé.',
   'server.connect': 'Se connecter',
   'server.reset': 'Effacer le choix du serveur',
   'server.current': 'Serveur sélectionné',

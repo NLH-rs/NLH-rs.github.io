@@ -5,6 +5,13 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-22
+
+- Let a room transform the client from its server, on any site: its own artwork, fonts, home screen, navigation (top bar or side rail), headers, lists, leaderboard podium, model ranking, table outline, felt print, card faces, card backs and complete palettes. All of it is validated data; a remote room can't run scripts or styles here.
+- Accept private network addresses such as `?server=192.168.1.20:34567` over HTTP. Public hosts still need HTTPS.
+- Save the felt and accent choice per room.
+- Title games by their own name in rooms with a single currency.
+
 ## [0.31.1] - 2026-12-21
 
 - Set up ZCode in `~/nlh/poker`, matching the NLH name.

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Node } from './dom-fixture.mjs';
 
 test('the declared room mode takes precedence over the catalogue and visitor preferences', async (t) => {
   globalThis.location = new URL('https://room.example/');
   const write = (_, __, url) => { location.href = new URL(url, location); };
   globalThis.history = { pushState: write, replaceState: write };
   globalThis.document = Object.assign(new EventTarget(), {
-    documentElement: {}, querySelector: () => null, getElementById: () => null,
+    documentElement: new Node('html'), querySelector: () => null, getElementById: () => null,
   });
   const prefix = 'nlh.room@https%3A%2F%2Froom.example.';
   const key = `${prefix}playMoney.guest`;

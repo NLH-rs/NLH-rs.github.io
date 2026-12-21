@@ -1,4 +1,4 @@
-// Applies the saved theme, deck, felt, accent colour and language before the first paint (no flash).
+// Applies the saved theme, deck and language before the first paint (no flash).
 // Kept tiny and classic-script so it runs before the modules load. The app
 // applies room defaults once it has resolved the server and its scoped cache.
 (function () {
@@ -14,15 +14,8 @@
   if (theme !== 'light' && theme !== 'dark') {
     theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   }
-  var felt = read('felt');
-  var felts = ['emerald', 'sapphire', 'burgundy', 'graphite', 'room'];
   root.dataset.theme = theme;
   root.dataset.deck = read('deck') === 'four' ? 'four' : 'two';
-  root.dataset.felt = felts.indexOf(felt) >= 0 ? felt : 'emerald';
-  // The visitor's own accent colour, if they picked one (`--accent-src` is the
-  // one input every other accent shade derives from; see css/tokens.css).
-  var accent = read('accent');
-  if (accent && /^#[0-9a-f]{6}$/i.test(accent)) root.style.setProperty('--accent-src', accent);
   // The saved language: <html lang dir> are right at once (no left-to-right flash in Persian
   // or Urdu) and its messages start downloading while the app's modules load. js/core/i18n.js
   // does the rest, and negotiates a language for a visitor who never chose one. The codes

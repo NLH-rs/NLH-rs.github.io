@@ -29,6 +29,7 @@
      --elev-3  5px 5px         overlays and lifted surfaces: modals, menus, trays,
                                panes, popovers, a hovered ticket
    Pressing an element moves it by its own offset and drops it to --elev-0.
+   A room may cast them soft, as a glow or not at all (data-room-shadow).
 
    COLOUR. Everything accent-coloured derives from --accent-src (the room's
    colour or the visitor's pick); see ACCENT below. Fixed colours exist only as
@@ -76,6 +77,9 @@
 
   --headline: "Arial Black", "Helvetica Neue", system-ui, sans-serif;
   --font-display: var(--headline);
+  /* The built-in headline face is wide and heavy and needs tight tracking; a room's own face does not. */
+  --headline-track: -.055em;
+  --heading-case: none;
   --ink: #151619;
   --paper: #fff8e7;
   --scrim: rgb(0 0 0 / .6);
@@ -125,6 +129,18 @@
 }
 
 [dir="rtl"] { --dir: -1; }
+[data-room-headline] { --headline-track: -.025em; }
+[data-room-shadow="soft"] {
+  --elev-1: 0 1px calc(3 * var(--raise-control)) color-mix(in srgb, var(--outline) 22%, transparent);
+  --elev-2: 0 calc(var(--raise-surface) / 2) calc(4 * var(--raise-surface)) color-mix(in srgb, var(--outline) 14%, transparent);
+  --elev-3: 0 var(--raise-overlay) calc(6 * var(--raise-overlay)) color-mix(in srgb, var(--outline) 28%, transparent);
+}
+[data-room-shadow="glow"] {
+  --elev-1: 0 0 calc(4 * var(--raise-control)) color-mix(in srgb, var(--accent) 45%, transparent);
+  --elev-2: 0 0 calc(5 * var(--raise-surface)) color-mix(in srgb, var(--accent) 26%, transparent);
+  --elev-3: 0 0 calc(7 * var(--raise-overlay)) color-mix(in srgb, var(--accent) 38%, transparent);
+}
+[data-room-shadow="none"] { --elev-1: var(--elev-0); --elev-2: var(--elev-0); --elev-3: var(--elev-0); }
 /* Scripts that join their letters cannot take the heavy Latin headline face. */
 :root:lang(fa), :root:lang(ur), :root:lang(bn), :root:lang(hi) { --headline: var(--font); }
 :root:lang(fa), :root:lang(ur), :root:lang(hi), :root:lang(bn) { --track: 0em; }
@@ -228,6 +244,13 @@
   --halo: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
   --halo-danger: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
   --ring: var(--text);
+  /* The main navigation and the screen headers: surfaces a room may colour on their own. */
+  --nav-bg: var(--surface);
+  --nav-fg: var(--text);
+  --nav-hover: color-mix(in srgb, var(--nav-fg) 10%, var(--nav-bg));
+  --nav-line: color-mix(in srgb, var(--nav-fg) 28%, var(--nav-bg));
+  --hero: var(--fill);
+  --on-hero: var(--on-accent);
   --glass: var(--surface);
   --glass-hi: transparent;
   --tip-bg: var(--text);
@@ -265,9 +288,9 @@
   --tint-sky: #c1dbff;
   /* The table's fold and call buttons. */
   --act-fold: #ffb8a9;
-  --act-fold-hover: #ff9e8e;
+  --act-fold-hover: color-mix(in oklab, var(--act-fold) 86%, var(--danger));
   --act-call: #98e8c7;
-  --act-call-hover: #75dfb6;
+  --act-call-hover: color-mix(in oklab, var(--act-call) 80%, var(--ok));
   /* A highlighted note card. */
   --note-bg: #fff0af;
   /* The QR code keeps its own black on white so every scanner reads it. */
@@ -320,5 +343,5 @@
 [data-felt="graphite"], .felt-graphite { --felt-hi: #545d6d; --felt-mid: #3a404c; --felt-lo: #22262e; }
 
 /* Suit colours. Four-colour deck: clubs green, diamonds blue. */
-:root { --suit-s: #15151a; --suit-h: #c8212f; --suit-c: #15151a; --suit-d: #c8212f; }
+:root { --suit-s: #15151a; --suit-h: #c8212f; --suit-c: var(--suit-s); --suit-d: var(--suit-h); }
 [data-deck="four"] { --suit-c: #1d7a3a; --suit-d: #1f5fc4; }
