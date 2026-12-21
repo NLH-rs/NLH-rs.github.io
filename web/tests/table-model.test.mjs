@@ -4,7 +4,7 @@ import test from 'node:test';
 globalThis.document = { documentElement: {} };
 globalThis.location = new URL('https://room.example/');
 globalThis.localStorage = { getItem: () => null };
-const { tableModel, occupant, isHero, myTurn, wagers } = await import('../js/poker/table-model.js');
+const { tableModel, occupant, isHero, myTurn, seatName, wagers } = await import('../js/poker/table-model.js');
 
 const first = {
   tournament: 'cup', names: { a: 'Ann', b: 'Bo' }, revision: 1,
@@ -53,4 +53,19 @@ test('street actions and collected chips come from the authoritative hand', () =
   assert.deepEqual([...tableModel(turn, model).actions], [[0, 'call']]);
   turn.table.hand.actions.push({ seat: 1, kind: 'all_in', street: 'turn' });
   assert.deepEqual([...tableModel(turn, model).actions], [[1, 'allin']]);
+});
+
+test('live table names follow the current published alias, without caching it', () => {
+  const view = structuredClone(first);
+  const seat = view.table.seats[0];
+  assert.equal(seatName(tableModel(view), 0), 'Ann');
+  Object.assign(seat, { agent: true, agent_alias: 'Model A' });
+  const playing = tableModel(view);
+  assert.equal(seatName(playing, 0), 'Model A');
+  seat.agent_alias = 'Model B';
+  assert.equal(seatName(tableModel(view, playing), 0), 'Model B');
+  delete seat.agent_alias;
+  assert.equal(seatName(tableModel(view, playing), 0), 'Ann');
+  Object.assign(seat, { agent: false, agent_alias: 'Model B' });
+  assert.equal(seatName(tableModel(view, playing), 0), 'Ann');
 });

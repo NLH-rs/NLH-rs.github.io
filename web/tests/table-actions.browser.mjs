@@ -6,7 +6,7 @@ import { withBrowser } from './browser-fixture.mjs';
 
 const tables = new Map();
 
-function view(id, { actor, revision, leaving, seated, live }) {
+function view(id, { actor, revision, leaving, seated, live, started }) {
   const config = { seats: 2, small_blind: 5, big_blind: 10, min_buy_in: 100, max_buy_in: 5000 };
   const seats = [
     seated ? { player: 'hero', stack: 5000, in_hand: live, leaving } : null,
@@ -15,10 +15,10 @@ function view(id, { actor, revision, leaving, seated, live }) {
   return {
     id, revision, game: 'g1', asset: 'play', name: 'Play table',
     names: { hero: 'Hero', other: 'A very long opponent name' },
-    turn_deadline: live ? Date.now() + 30000 : null,
+    turn_deadline: live ? started + 33000 : null,
     table: {
       config, seats, button: 0, you: seated ? 0 : null, hand_live: live,
-      hand_number: live ? 1 : 2, turn_started_at: live ? Date.now() - 3000 : null,
+      hand_number: live ? 1 : 2, turn_started_at: live ? started : null,
       hand: live ? {
         ...config, players: seats.map(seat => ({ occupied: Boolean(seat), stack: 5000, street_bet: 0 })),
         actor, street: 'flop', finished: false, board: [12, 23, 40], pot: 80, current_bet: 0,
@@ -37,6 +37,7 @@ function api(path, req) {
       assert.equal(req.method, 'POST');
       state.revision++;
       state.actor = 1;
+      state.started = Date.now();
       state.leaving = state.live;
       state.seated = state.live;
     }
@@ -190,7 +191,7 @@ async function checkSizes({ origin, call, run, wait }, viewports) {
     };
     const open = async (live, leaving = false) => {
       const id = `00000000-0000-4000-8000-${String(width * 10000 + height * 10 + Number(live) + Number(leaving)).padStart(12, '0')}`;
-      tables.set(id, { actor: 0, revision: 1, leaving, seated: true, live });
+      tables.set(id, { actor: 0, revision: 1, leaving, seated: true, live, started: Date.now() - 3000 });
       const url = `${origin}/table/${id}?lang=${language}`;
       await call('Page.navigate', { url });
       for (let i = 0; i < 80 && await run('location.href') !== url; i++) await delay(50);

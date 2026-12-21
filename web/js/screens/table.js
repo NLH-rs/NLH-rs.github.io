@@ -26,7 +26,7 @@ import { card, cardSlot } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { handLabel } from '../poker/handrank.js';
 import { boardMark, describePhase, handFull, holeMark, lastPhase, runSequence, schedule, stateAt } from '../poker/showdown.js';
-import { isHero, myTurn, occupant, playerOf, tableModel, turnKey, turnTime, wagers } from '../poker/table-model.js';
+import { isHero, myTurn, occupant, playerOf, seatName, tableModel, turnKey, turnTime, wagers } from '../poker/table-model.js';
 import { isRecentTableEvent, showdownSound, tableSoundCues, tournamentSoundCues, turnClockSound } from '../poker/table-sounds.js';
 import { roomName } from '../ui/brand.js';
 import { button, iconButton, setButton } from '../ui/button.js';
@@ -83,7 +83,7 @@ const seatCountdown = (ms, compact) => compact && ms < 60_000
   ? String(Math.ceil(Math.max(0, ms) / 1000)) : countdown(ms);
 const nameOf = (m, seat) => {
   const s = occupant(m, seat);
-  return s ? m.names[s.player] ?? s.name ?? t(s.gone ? 'table.leftPlayer' : 'common.player') : '';
+  return s ? seatName(m, seat) ?? t(s.gone ? 'table.leftPlayer' : 'common.player') : '';
 };
 
 // ----- screen ----------------------------------------------------------------------------
@@ -516,7 +516,7 @@ export function mountTable(root, route) {
       handLabel: label,
       timer,
       clock: timer && !hero ? seatCountdown(deadline - api.serverNow(), spot.h < 49) : null,
-      onOpen: (event) => openPlayer(s.player, name, event.currentTarget, { agent: Boolean(s.agent), seat: t('table.stack', { amount: fmt(stack) }) }),
+      onOpen: (event) => openPlayer(s.player, m.names[s.player] ?? s.name ?? name, event.currentTarget, { agent: Boolean(s.agent), seat: t('table.stack', { amount: fmt(stack) }) }),
       video: voice?.videoFor(s.player) ?? null,
       voice: voiceOf(s.player),
       speaking: speaking.has(s.player),
@@ -525,6 +525,7 @@ export function mountTable(root, route) {
         paintSpotlight();
       },
       agent: Boolean(s.agent),
+      agentAlias: Boolean(s.agent && s.agent_alias),
     });
   }
 

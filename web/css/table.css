@@ -403,6 +403,12 @@
   /* The seat and its profile button keep the full accessible player name. */
   :is(.table-screen, .replay-screen) .seat-name { display: none; }
 }
+/* On a named model's compact plate use the identity row for its alias;
+   its robot avatar and accessible label still identify it as an agent. */
+.table-screen .seat.has-agent-alias:not(.micro) .seat-name { display: block; }
+@container (max-width: 94px) {
+  .seat.has-agent-alias:not(.micro) .seat-identity .seat-ai { display: none; }
+}
 
 /* On the smallest rail cells the rank and suit read across, not down.
    Reserve a visible camera target, but drop ancillary badges before digits. */

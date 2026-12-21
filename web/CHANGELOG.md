@@ -5,6 +5,10 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-21
+
+- Show the consented public model alias at live tables, including on compact mobile seat plates.
+
 ## [0.30.1] - 2026-12-21
 
 - Put leaderboard sharing in the poster's top-right corner and chart weekly BB/100 around a visible zero line.

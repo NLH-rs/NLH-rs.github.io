@@ -46,7 +46,7 @@ export function plateHeight({ h, hero }) {
  * `tag`: what the seat just did or is, as a kind (`fold`, `allin`, `nexthand`...; the text is `table.tag.<kind>`).
  * `winner`: true (won a pot) or 'now' (wins the pot on show).
  */
-export function playerSeat({ spot, id, name, stack, label, live = false, acting = false, folded = false, winner = false, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, stackTitle = null, stackUnit = '', onVideo = null }) {
+export function playerSeat({ spot, id, name, stack, label, live = false, acting = false, folded = false, winner = false, marks = [], sittingOut = false, showdown = false, cards = null, tag = null, handLabel = '', timer = null, clock = null, onOpen = null, video = null, voice = null, speaking = false, agent = false, agentAlias = false, stackTitle = null, stackUnit = '', onVideo = null }) {
   const { hero } = spot;
   const camera = video?.closest?.('.stage') ? null : video;
   const compactVideo = video && !hero && spot.h < 44;
@@ -56,7 +56,7 @@ export function playerSeat({ spot, id, name, stack, label, live = false, acting 
   const classes = [
     'seat', live && 'seat-live', hero && 'hero', hero && spot.h < 88 && 'short-hero', spot.h < 49 && 'micro',
     acting && 'acting', folded && 'folded', winner && 'winner', winner === 'now' && 'winner-now',
-    sittingOut && 'sitting-out', showdown && 'showdown',
+    sittingOut && 'sitting-out', showdown && 'showdown', agentAlias && 'has-agent-alias',
     tile && 'has-video', compactVideo && 'compact-video', speaking && 'speaking', voice && 'voiced',
   ].filter(Boolean).join(' ');
   const note = noteOf(id);

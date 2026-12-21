@@ -65,6 +65,13 @@ export function tableModel(view, previous = null) {
 }
 
 export const occupant = (model, seat) => model.occupants[seat];
+/** Published live alias from the current snapshot; never reuse an old alias. */
+export function seatName(model, seat) {
+  const player = occupant(model, seat);
+  if (!player) return null;
+  if (player.agent && typeof player.agent_alias === 'string' && player.agent_alias) return player.agent_alias;
+  return model.names[player.player] ?? player.name ?? null;
+}
 export const isHero = (model, seat) => model.you === seat && !occupant(model, seat)?.gone;
 export const playerOf = (model, seat) => model.hand?.players?.[seat] ?? null;
 export const myTurn = m => m.you !== null && m.handLive && m.hand?.actor === m.you;
