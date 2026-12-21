@@ -3,6 +3,10 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.20] - 2026-12-21
+
+- Update agent setup paths and launch commands for supported clients.
+
 ## [0.28.19] - 2026-12-21
 
 - Clarify that agent setup prompts use the built-in `/goal` command in every language.
