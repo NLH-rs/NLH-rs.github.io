@@ -1,9 +1,17 @@
 /* Leaderboard: the poster header and chip filters follow Cash and Tournaments. */
-.poster-leaderboard { position: relative; background-image: url(../art/leaderboard.svg); }
+.poster-leaderboard { position: relative; background-image: url(../art/leaderboard.svg); box-shadow: none; border-color: transparent; }
 .poster-leaderboard .rank-share {
   position: absolute; inset-block-start: 10px; right: 10px;
   width: var(--h-sm); height: var(--h-sm);
 }
+.poster-leaderboard .rank-share.btn {
+  --btn-icon: 19px; --btn-bg-hover: transparent; --ring: currentColor;
+  background: none; border-color: transparent; box-shadow: none; color: var(--on-accent);
+}
+.poster-leaderboard .rank-share.btn:active:not(:disabled) { background: none; }
+.poster-leaderboard .rank-share.btn:hover:not(:disabled) > svg { transform: scale(1.1); }
+.poster-leaderboard .totals { column-gap: 16px; }
+.poster-leaderboard .totals .metric { border: 0; padding-inline: 0; }
 [dir="rtl"] .poster-leaderboard .poster-type { margin-right: calc(var(--h-sm) + 12px); }
 @media (max-width: 650px) {
   .poster-leaderboard .poster-type { max-width: calc(100% - var(--h-sm) - 12px); }
@@ -26,7 +34,7 @@
 /* Dates and minimum hands: a caption over each value, in the same box as the search field. */
 .rank-field {
   position: relative; display: grid; align-content: center; gap: 1px; flex: 1 1 140px; min-width: 0; box-sizing: border-box;
-  padding: 6px 12px; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-btn); min-height: var(--h);
+  padding: 6px 12px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-btn); min-height: var(--h);
 }
 /* The placeholder is the same box with two bones of text height, so the row is as tall as the loaded one. */
 .rank-field-sk .sk { height: 1.2em; }
@@ -50,7 +58,7 @@
   .rank-dates.catalog-tools:not(#x) .view-switch { width: auto; grid-column: span 1; grid-row: auto; }
 }
 
-/* Results: bordered rows like the hand lists, with a placeholder of identical rows. */
+/* A little space and a surface change separate rows without dark frames. */
 .rank-results { display: grid; min-width: 0; }
 .rank-results > * { grid-area: 1 / 1; min-width: 0; }
 .rank-sheet { display: grid; gap: 14px; align-content: start; }
@@ -64,12 +72,11 @@
   padding: 10px 14px;
   border-radius: var(--r-sm);
   background: var(--surface-solid);
-  border: 1px solid var(--ink);
-  box-shadow: 1px 2px var(--ink);
   font-variant-numeric: tabular-nums;
-  transition: border-color .2s, background .2s;
+  transition: background .2s;
 }
-a.rank-row:hover, a.rank-row:focus-visible { background: var(--sel-bg); border-color: var(--line-strong); }
+a.rank-row:hover, a.rank-row:focus-visible { background: var(--sel-bg); }
+a.rank-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 a.rank-row:hover .rank-player bdi { text-decoration: underline; }
 .rank-player, .rank-pages { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rank-player { font-weight: 750; }

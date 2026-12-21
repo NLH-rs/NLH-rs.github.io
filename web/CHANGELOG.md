@@ -5,6 +5,11 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-21
+
+- Make leaderboard sharing a transparent icon in the poster's foreground color.
+- Simplify the weekly BB/100 chart and reduce decorative outlines on cards, rankings, and player profiles.
+
 ## [0.30.2] - 2026-12-21
 
 - Show the consented public model alias at live tables, including on compact mobile seat plates.

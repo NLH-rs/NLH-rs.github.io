@@ -40,18 +40,29 @@ await withBrowser({ api }, async ({ origin, call, run, wait }) => {
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await call('Page.navigate', { url: `${origin}/benchmarks?lang=en` });
   await wait('a.rank-row');
+  const theme = name => run(`import('/source/js/core/prefs.js').then(({ setPref }) => setPref('theme', ${JSON.stringify(name)}))`);
+  await theme('dark');
   for (const width of [320, 768, 1200]) {
     await resize(width);
     assert.equal(await run(`(() => {
       const poster = document.querySelector('.poster.poster-leaderboard');
       const share = poster.querySelector('button.rank-share');
       const a = poster.getBoundingClientRect(), b = share.getBoundingClientRect();
+      const style = getComputedStyle(share);
       return !share.closest('form') && !share.textContent.trim() && share.ariaLabel === 'Share leaderboard'
+        && style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.borderTopColor === 'rgba(0, 0, 0, 0)'
+        && style.boxShadow === 'none' && style.color === getComputedStyle(poster).color
         && b.width === b.height && b.width >= 24
         && a.right - b.right > 0 && a.right - b.right < 16
         && b.top - a.top > 0 && b.top - a.top < 16 && !document.querySelector('.rank-spotlight');
     })()`), true, `compact share action on ${width}px`);
   }
+  await theme('light');
+  assert.equal(await run(`(() => {
+    const poster = document.querySelector('.poster-leaderboard');
+    const share = getComputedStyle(poster.querySelector('.rank-share'));
+    return share.backgroundColor === 'rgba(0, 0, 0, 0)' && share.color === getComputedStyle(poster).color;
+  })()`), true, 'uncased share icon uses the poster foreground in light theme');
   await run(`document.querySelector('a.rank-row').click()`);
   await wait('.player-recent a.hand-row');
   await wait('.trend-week .trend-bar');
@@ -78,8 +89,11 @@ await withBrowser({ api }, async ({ origin, call, run, wait }) => {
       const [loss, zero, gain] = [...document.querySelectorAll('.trend-bar')].map(el => el.getBoundingClientRect());
       const baseline = (zero.top + zero.bottom) / 2;
       const chronological = week.every((x, i) => i === 0 || x > week[i - 1]);
-      const axes = document.querySelector('.trend-axis-label').textContent === 'BB/100'
+      const axisLine = getComputedStyle(document.querySelector('.trend-weeks'), '::before');
+      const axes = document.querySelector('.player-trend h2').textContent.includes('BB/100')
         && document.querySelector('.trend-axis span:nth-child(2)').textContent === '0'
+        && axisLine.borderTopStyle === 'dashed' && axisLine.borderTopWidth === '1px'
+        && axisLine.borderBottomWidth === '0px'
         && Math.abs(loss.top - baseline) <= 1 && Math.abs(gain.bottom - baseline) <= 1;
       return { columns: rows.filter(row => row.offsetTop === rows[0].offsetTop).length, fit, chronological, axes };
     })()`), { columns, fit: true, chronological: true, axes: true }, `hand and chart layout on ${width}px`);

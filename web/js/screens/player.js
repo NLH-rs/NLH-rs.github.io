@@ -140,7 +140,6 @@ function trendChart(weeks) {
   // Default to the most recent measured week, not an empty trailing window.
   select(Math.max(0, points.findLastIndex(({ rate }) => rate !== null)));
   return h('div', { class: 'trend-chart' },
-    h('div', { class: 'trend-axis-label', 'aria-hidden': 'true', dir: 'ltr' }, 'BB/100'),
     h('div', { class: 'trend-plot', dir: 'ltr' },
       h('div', { class: 'trend-axis', 'aria-hidden': 'true' },
         [limit, 0, -limit].map(tick => h('span', null, signedRate(tick)))),

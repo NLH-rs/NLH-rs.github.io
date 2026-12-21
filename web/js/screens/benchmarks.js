@@ -220,7 +220,7 @@ export function mountBenchmarks(host, { params }) {
 
   const total = h('div', { class: 'totals', role: 'status' }, totalsSkeleton());
   const shareButton = iconButton({
-    label: t('benchmark.share'), icon: 'share', variant: 'secondary', size: 'sm', class: 'rank-share',
+    label: t('benchmark.share'), icon: 'share', size: 'sm', class: 'rank-share',
     disabled: true, 'aria-haspopup': 'dialog', onclick: share,
   });
   let shareDialog = null;

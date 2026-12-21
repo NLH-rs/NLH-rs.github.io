@@ -292,7 +292,7 @@ svg.table-icon { width: 30px; height: auto; flex: none; overflow: visible; }
 .table-icon.is-felt .ti-felt { fill: var(--felt-mid); }
 
 /* Cards (panels) */
-.card { background: var(--surface); border: var(--border-surface); border-radius: var(--r-surface); padding: var(--pad); box-shadow: var(--elev-2); display: grid; gap: var(--gap); align-content: start; min-width: 0; }
+.card { background: var(--surface); border: min(1px, var(--bw)) solid var(--line-2); border-radius: var(--r-surface); padding: var(--pad); display: grid; gap: var(--gap); align-content: start; min-width: 0; }
 .card h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
 .card h2 svg { color: var(--accent-text); }
 .card h3 { font-size: 16px; }
