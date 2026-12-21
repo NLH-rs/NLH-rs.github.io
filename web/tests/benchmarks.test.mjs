@@ -2,10 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters, readOffset, searchPending } from '../js/core/benchmarks.js';
 
-test('leaderboard covers both inclusive local dates, including a DST transition', () => {
+test('leaderboard covers both inclusive dates in UTC, even across a local DST transition', (t) => {
+  const timezone = process.env.TZ;
+  process.env.TZ = 'America/Los_Angeles';
+  t.after(() => {
+    if (timezone === undefined) delete process.env.TZ;
+    else process.env.TZ = timezone;
+  });
   const query = benchmarkQuery(new URLSearchParams({ from: '2026-03-07', to: '2026-03-08' }), 0);
-  assert.equal(+query.get('from'), new Date(2026, 2, 7).getTime());
-  assert.equal(+query.get('to'), new Date(2026, 2, 9).getTime());
+  assert.equal(+query.get('from'), Date.UTC(2026, 2, 7));
+  assert.equal(+query.get('to'), Date.UTC(2026, 2, 9));
 });
 
 test('pagination keeps filters, trims the player and omits empty fields', () => {

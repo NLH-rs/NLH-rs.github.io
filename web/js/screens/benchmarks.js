@@ -3,33 +3,44 @@ import { benchmarkPath, benchmarkQuery, FILTER_DEFAULTS, PAGE_SIZE, readFilters,
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber } from '../core/format.js';
 import { t } from '../core/i18n.js';
-import { go, href, replaceRoute, routePath } from '../core/router.js';
+import { go, href, replaceRoute, routePath, shareRoute } from '../core/router.js';
 import { allAssets, assetsChanged } from '../core/store.js';
 import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { roomTagline } from '../ui/brand.js';
 import { button, iconButton } from '../ui/button.js';
 import { avatar, chips, emptyState, errorText, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
+import { rankPlayback } from '../ui/rank-playback.js';
+import { openShare, shareExports } from '../ui/share.js';
 
 const signed = n => fmtNumber(n, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// A model's benchmark ID identifies its alias, never a profile. Older rooms
+// don't send the optional owner ID, so their model rows stay unlinked.
+const profilePath = (player, models) => {
+  const id = models ? player.player_id : player.id;
+  return id ? href('player', id) : null;
+};
 
 // One row, loaded or not. The placeholder uses the same markup and classes, so
 // the page keeps its shape when the players arrive.
 function rankRow(rank, p, { models = false, agent = false } = {}) {
   const metric = (label, value) => h('span', { class: 'rank-metric' }, h('small', null, label), value);
   const bone = (width = '') => sk('line', `rank-bone ${width}`);
+  const profile = p && profilePath(p, models);
+  const owner = profile && models ? t('benchmark.ownerStats') : null;
   const body = [
     h('span', { class: 'rank-player' }, h('b', null, fmtInt(rank)), p ? avatar(p.name, p.id, '', { agent }) : sk('circle', 'rank-avatar'),
-      p ? h('bdi', { title: models ? p.id : null }, p.name) : bone('w-60')),
+      p ? h('bdi', { title: models ? p.id : null }, p.name) : bone('w-60'),
+      owner ? h('span', { class: 'rank-owner' }, icon('profile'), h('span', { class: 'sr-only' }, owner)) : null),
     metric('BB/100', p ? h('strong', { dir: 'ltr' }, signed(p.bb_per_100)) : bone('w-50')),
     metric(t('benchmark.hands'), p ? h('span', null, fmtInt(p.hands)) : bone('w-50')),
     metric(t('benchmark.net'), p ? h('bdi', { dir: 'ltr' }, signed(p.net_bb)) : bone('w-50')),
     metric(t('benchmark.last'), p ? h('span', null, fmtDateTime(p.last_played)) : bone('w-80')),
   ];
-  // In Models, `id` is a public benchmark UUID, not a player profile ID.
-  const row = p && !models
-    ? h('a', { class: 'rank-row', href: href('player', p.id) }, body)
+  const row = profile
+    ? h('a', { class: 'rank-row', href: profile, title: owner }, body)
     : h('div', { class: 'rank-row', 'aria-hidden': p ? null : 'true' }, body);
   return h('li', null, row);
 }
@@ -78,10 +89,34 @@ function placeholder(offset) {
     pager(offset, 0, null, 0));
 }
 
-function results({ players, total }, offset, path, mode) {
+function spotlight(players, offset, mode) {
+  const models = mode === 'key';
+  const max = Math.max(1, ...players.map(p => Math.abs(p.bb_per_100)));
+  return rankPlayback({
+    players, offset,
+    paintRank(p, rank) {
+      const profile = profilePath(p, models);
+      const sign = p.bb_per_100 < 0 ? 'negative' : 'positive';
+      return [
+        h('div', { class: 'rank-spotlight-player' },
+          avatar(p.name, p.id, '', { agent: models || mode === 'agent' }),
+          h('div', { class: 'rank-spotlight-name' },
+            h('bdi', { class: 'muted small', dir: 'ltr' }, `#${rank}`),
+            profile ? h('a', { href: profile, title: models ? t('benchmark.ownerStats') : null }, h('bdi', null, p.name)) : h('bdi', null, p.name))),
+        h('div', { class: 'rank-spotlight-score' }, h('strong', { dir: 'ltr' }, signed(p.bb_per_100)), ' BB/100'),
+        h('div', { class: 'rank-spotlight-bar', 'aria-hidden': 'true' },
+          h('span', { class: sign, vars: { score: `${Math.abs(p.bb_per_100) / max * 50}%` } })),
+        h('bdi', { class: 'muted small', dir: 'ltr' }, `±${fmtNumber(max, { maximumFractionDigits: 2 })} BB/100`),
+      ];
+    },
+  });
+}
+
+function results({ players, total }, offset, path, mode, visual) {
   const models = mode === 'key';
   if (!total) return h('div', { class: 'rank-sheet' }, emptyState({ iconName: 'trophy', title: models ? t('benchmark.emptyModels') : t('benchmark.empty') }));
   return h('div', { class: 'rank-sheet' },
+    visual?.el,
     h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, { models, agent: models || mode === 'agent' }))),
     pager(offset, total, path, players.length));
 }
@@ -141,7 +176,8 @@ export function mountBenchmarks(host, { params }) {
   const field = (name, label, props) => {
     const input = h('input', { name, id: `rank-${name}`, class: 'input', value: filters[name], ...props });
     syncs.push(() => { input.value = filters[name]; });
-    return h('label', { class: `rank-field rank-field-${name}`, for: `rank-${name}` }, h('span', null, label), input);
+    const unit = props.type === 'date' ? h('bdi', { dir: 'ltr' }, '(UTC)') : null;
+    return h('label', { class: `rank-field rank-field-${name}`, for: `rank-${name}` }, h('span', null, label, unit ? ' ' : null, unit), input);
   };
   const assetStrip = h('div', { class: 'network-strip' });
   const modeTag = h('span', { class: 'mode-tag' }, t('network.play'));
@@ -204,9 +240,36 @@ export function mountBenchmarks(host, { params }) {
     return Object.fromEntries(['player', 'from', 'to', 'min_hands'].map(name => [name, data.get(name) ?? '']));
   }
 
-  const total = h('div', { class: 'totals' }, totalsSkeleton());
-  const output = h('section', { class: 'rank-results', 'aria-live': 'polite' });
-  render(host, h('div', { class: 'catalog benchmarks' }, poster(total, modeTag), form, output));
+  const total = h('div', { class: 'totals', role: 'status' }, totalsSkeleton());
+  const shareButton = button({
+    label: t('benchmark.share'), icon: 'share', collapse: false, size: 'sm',
+    disabled: true, 'aria-haspopup': 'dialog', onclick: share,
+  });
+  let shareDialog = null;
+  let sharedQuery = null;
+  let visual = null;
+  function share() {
+    if (!sharedQuery || shareDialog) return;
+    visual?.pause();
+    const current = path(offset);
+    const separator = current.includes('?') ? '&' : '?';
+    shareDialog = openShare({
+      title: t('benchmark.share'), subtitle: t('benchmark.shareFilters'),
+      url: shareRoute(`${current}${separator}mode=${playMoney() ? 'play' : 'real'}`),
+      exports: shareExports('/benchmarks', sharedQuery, ['png', 'svg']),
+      opener: shareButton, onClose: () => { shareDialog = null; },
+    });
+  }
+  function resetOutput() {
+    visual?.pause();
+    visual = null;
+    shareDialog?.close();
+    sharedQuery = null;
+    shareButton.disabled = true;
+  }
+  const output = h('section', { class: 'rank-results' });
+  render(host, h('div', { class: 'catalog benchmarks' }, poster(total, modeTag), form,
+    h('div', { class: 'rank-actions' }, shareButton), output));
 
   const { from, to } = form.elements;
   function validate() {
@@ -255,6 +318,8 @@ export function mountBenchmarks(host, { params }) {
   async function load(query = queryFor()) {
     const mine = ++latest;
     lastQuery = query.toString();
+    let exportedQuery = query;
+    resetOutput();
     render(total, totalsSkeleton());
     if (!output.querySelector('.is-loading')) show(placeholder(offset));
     try {
@@ -268,6 +333,7 @@ export function mountBenchmarks(host, { params }) {
         const compatible = new URLSearchParams(query);
         compatible.delete('money');
         compatible.set('asset', asset);
+        exportedQuery = compatible;
         return fetchBenchmarks(compatible);
       });
       if (!active || mine !== latest) return;
@@ -277,11 +343,14 @@ export function mountBenchmarks(host, { params }) {
         load();
       } else {
         render(total, h('span', { class: 'metric' }, h('small', null, models() ? t('benchmark.models') : t('tournament.players')), h('b', null, fmtInt(data.total))));
-        show(results(data, offset, path, filters.players));
+        sharedQuery = exportedQuery;
+        shareButton.disabled = false;
+        visual = data.players.length ? spotlight(data.players, offset, filters.players) : null;
+        show(results(data, offset, path, filters.players, visual));
       }
     } catch (error) {
       if (!active || mine !== latest) return;
-      render(output, h('div', { class: 'rank-sheet' }, errorText(error), button({ label: t('common.tryAgain'), icon: 'refresh', onclick: () => load() })));
+      render(output, h('div', { class: 'rank-sheet' }, h('p', { role: 'status' }, errorText(error)), button({ label: t('common.tryAgain'), icon: 'refresh', onclick: () => load() })));
     }
   }
   function refresh() {
@@ -292,6 +361,7 @@ export function mountBenchmarks(host, { params }) {
     else {
       ++latest;
       lastQuery = null;
+      resetOutput();
       fading?.remove();
       render(total);
       render(output);
@@ -321,6 +391,6 @@ export function mountBenchmarks(host, { params }) {
       refresh();
       return true;
     },
-    destroy() { active = false; offMode(); offAssets(); },
+    destroy() { active = false; resetOutput(); offMode(); offAssets(); },
   };
 }

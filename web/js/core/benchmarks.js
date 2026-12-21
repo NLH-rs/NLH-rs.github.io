@@ -1,14 +1,16 @@
 export const PAGE_SIZE = 25;
 
-// The date picker uses local calendar days, just like the displayed timestamps.
-// Advance by a calendar day, not 24 hours: DST days may be shorter or longer.
+// Shared filters use UTC calendar dates so a URL and its preview describe the
+// same range for every viewer. The API's upper bound is exclusive.
+const utcDay = value => new Date(`${value}T00:00:00Z`);
+
 export function benchmarkQuery(filters, offset) {
   const query = new URLSearchParams({ limit: PAGE_SIZE, offset });
   for (const [key, value] of filters) {
     if (!value.trim()) continue;
     if (key === 'from' || key === 'to') {
-      const date = new Date(`${value}T00:00:00`);
-      if (key === 'to') date.setDate(date.getDate() + 1);
+      const date = utcDay(value);
+      if (key === 'to') date.setUTCDate(date.getUTCDate() + 1);
       query.set(key, Math.max(0, date.getTime()));
     } else query.set(API_KEYS[key] ?? key, value.trim());
   }
@@ -36,8 +38,8 @@ const uint = (value) => {
 };
 const calendarDay = (value) => {
   if (!/^\d{4}-\d\d-\d\d$/.test(value) || value < '1970-01-01') return false;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isFinite(date.getTime()) && date.getDate() === Number(value.slice(-2));
+  const date = utcDay(value);
+  return Number.isFinite(date.getTime()) && date.getUTCDate() === Number(value.slice(-2));
 };
 
 function filterValue(key, value) {

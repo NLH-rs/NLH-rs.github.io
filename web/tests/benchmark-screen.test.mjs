@@ -65,6 +65,7 @@ test('benchmarks shares the room preference and restores applied controls from b
   const queries = [];
   const players = [{ id: 'alice', name: 'Alice', bb_per_100: 1, hands: 10, net_bb: 5, last_played: 0 }];
   const model = { ...players[0], id: 'bd0eefa4-16f7-4d0b-b46e-bc58c08d684e', name: 'Model One' };
+  let owner = null;
   t.mock.method(globalThis, 'fetch', async (url) => {
     const parsed = new URL(url);
     assert.equal(parsed.origin, preset);
@@ -75,6 +76,12 @@ test('benchmarks shares the room preference and restores applied controls from b
       return Response.json({ error: 'invalid_query', message: 'unknown field `money`' }, { status: 400 });
     }
     if (parsed.searchParams.get('mode') === 'key') {
+      if (owner && !parsed.searchParams.has('player')) {
+        return Response.json({ total: 40, players: [
+          { ...model, player_id: owner },
+          { ...model, id: 'other-model', name: 'Model Two', bb_per_100: -0.5 },
+        ] });
+      }
       const match = !parsed.searchParams.has('player') || [model.name, model.id].includes(parsed.searchParams.get('player'));
       return Response.json({ total: +match, players: match ? [model] : [] });
     }
@@ -254,4 +261,57 @@ test('benchmarks shares the room preference and restores applied controls from b
   go('/benchmarks?mode=play');
   await tick();
   assert.equal(last('money'), 'play', 'never retries with mixed results on a legacy server');
+
+  legacy = false;
+  owner = '7c877136-29f5-43ab-9c5c-0b12c4f38ed9';
+  const filters = 'players=key&kind=cash&asset=training&from=2026-03-07&to=2026-03-08&min_hands=200&sort=net_bb&order=asc&offset=25';
+  go(`/benchmarks?${filters}`);
+  await tick();
+  const rows = host.querySelectorAll('.rank-row');
+  assert.equal(new URL(rows[0].getAttribute('href')).pathname, `/player/${owner}`);
+  assert.equal(rows[0].querySelector('bdi').getAttribute('title'), model.id, 'the searchable model ID is unchanged');
+  assert.equal(rows[1].tag, 'div', 'never use a model ID as a profile ID');
+
+  const visual = host.querySelector('.rank-spotlight');
+  const slider = visual.querySelector('input');
+  const transport = visual.querySelector('.rank-spotlight-controls').querySelectorAll('button');
+  assert.equal(slider.getAttribute('aria-valuetext'), '#26: Model One');
+  assert.equal(transport[0].getAttribute('aria-disabled'), 'true');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  transport[1].click();
+  t.mock.timers.tick(1900);
+  assert.equal(slider.getAttribute('aria-valuetext'), '#27: Model Two');
+  assert.equal(transport[2].getAttribute('aria-disabled'), 'true');
+  transport[1].click();
+  assert.equal(slider.value, '0', 'replay starts at the first row of the current page');
+  slider.value = '1';
+  slider.dispatchEvent(new Event('input'));
+  t.mock.timers.tick(1900);
+  assert.equal(slider.value, '1', 'scrubbing cancels autoplay');
+
+  search.value = 'not applied';
+  const shareButton = host.querySelector('.rank-actions').querySelector('button');
+  shareButton.click();
+  const dialog = document.body.querySelector('dialog');
+  const url = new URL(dialog.querySelector('input').value);
+  assert.equal(url.origin, 'https://client.example');
+  assert.equal(url.search, `?${filters}&mode=play`, 'only applied filters enter the share link');
+  const pictures = dialog.querySelectorAll('a');
+  assert.deepEqual(pictures.map(a => new URL(a.getAttribute('href')).pathname), ['/benchmarks.png', '/benchmarks.svg']);
+  for (const picture of pictures) {
+    const image = new URL(picture.getAttribute('href'));
+    assert.equal(image.origin, preset, 'public exports come from the selected room');
+    assert.equal(image.searchParams.get('lang'), 'en');
+    image.searchParams.delete('lang');
+    assert.deepEqual(Object.fromEntries(image.searchParams), Object.fromEntries(queries.at(-1)));
+  }
+  const copied = [];
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => copied.push(text) } });
+  t.after(() => { delete navigator.clipboard; });
+  dialog.querySelector('.share-actions').querySelector('button').click();
+  await tick();
+  assert.deepEqual(copied, [url.href]);
+  assert.equal(dialog.querySelector('.share-status').textContent, 'Link copied.');
+  go('/benchmarks?mode=play');
+  assert.equal(document.body.querySelector('dialog'), undefined, 'navigation closes stale shares');
 });

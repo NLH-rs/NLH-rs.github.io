@@ -208,32 +208,46 @@ export function agentsCard() {
     const alias = text(k.benchmark_label ?? '');
     const nameField = field({ label: t('agents.privateKeyName'), control: name });
     const aliasField = field({ label: t('agents.benchmarkLabel'), control: alias });
+    const profileInput = typeof k.benchmark_profile === 'boolean'
+      ? h('input', { type: 'checkbox', name: 'benchmark_profile', checked: Boolean(k.benchmark_label && k.benchmark_profile) })
+      : null;
+    const profile = profileInput ? h('label', { class: 'ak-profile-opt-in' }, profileInput, t('agents.linkBenchmarkProfile')) : null;
+    function showPublication(checked) {
+      aliasField.el.hidden = alias.disabled = !checked;
+      if (profile) {
+        profile.hidden = profileInput.disabled = !checked;
+        if (!checked) profileInput.checked = false;
+      }
+    }
     const publication = toggle({
       label: t('agents.publishBenchmark'),
       checked: Boolean(k.benchmark_label),
       hint: t('agents.publishBenchmarkHelp'),
-      onChange: (checked) => {
-        aliasField.el.hidden = alias.disabled = !checked;
-      },
+      onChange: showPublication,
     });
-    aliasField.el.hidden = alias.disabled = !k.benchmark_label;
+    showPublication(Boolean(k.benchmark_label));
     const save = button({ type: 'submit', label: t('agents.saveKey'), variant: 'primary', collapse: false });
     const cancel = button({ label: t('common.cancel'), variant: 'secondary', collapse: false, onclick: () => {
       name.value = k.name;
       alias.value = k.benchmark_label ?? '';
       publication.querySelector('input').checked = Boolean(k.benchmark_label);
-      aliasField.el.hidden = alias.disabled = !k.benchmark_label;
+      if (profileInput) profileInput.checked = Boolean(k.benchmark_label && k.benchmark_profile);
+      showPublication(Boolean(k.benchmark_label));
       nameField.msg.clear();
       form.hidden = true;
       edit.setAttribute('aria-expanded', 'false');
       edit.focus();
     } });
-    const controls = h('fieldset', { class: 'ak-edit-controls' }, nameField.el, publication, aliasField.el, h('div', { class: 'ak-actions' }, save, cancel));
+    const controls = h('fieldset', { class: 'ak-edit-controls' }, nameField.el, publication, aliasField.el, profile, h('div', { class: 'ak-actions' }, save, cancel));
     const form = h('form', { class: 'ak-edit', id: `edit-key-${k.id}`, hidden: true }, controls);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       busy(save, async () => {
         const body = { name: name.value.trim(), benchmark_label: alias.disabled ? null : alias.value.trim() };
+        if (profileInput) {
+          const linked = Boolean(body.benchmark_label && profileInput.checked);
+          if (linked !== k.benchmark_profile) body.benchmark_profile = linked;
+        }
         controls.disabled = true;
         try {
           const updated = await api.patch(`/v1/me/agent-keys/${encodeURIComponent(k.id)}`, body);

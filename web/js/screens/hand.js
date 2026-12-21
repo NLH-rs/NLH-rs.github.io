@@ -13,8 +13,7 @@ import { fmtInt, fmtRelative, fmtWhen, money } from '../core/format.js';
 import { setMeta } from '../core/meta.js';
 import { notesChanged } from '../core/players.js';
 import { prefs, prefsChanged, setPref } from '../core/prefs.js';
-import { hasNavigated, href, linkHref } from '../core/router.js';
-import { publicRoute } from '../core/server.js';
+import { hasNavigated, href, linkHref, shareRoute } from '../core/router.js';
 import { session } from '../core/session.js';
 import { assetById } from '../core/store.js';
 import { card, cardSlot, cardText } from '../poker/cards.js';
@@ -23,12 +22,13 @@ import { boardMark, buildResult, describePhase, handFull, holeMark, runSequence,
 import { direction, listFormat, t } from '../core/i18n.js';
 import { buildReplay, holeCards, replayFlips } from '../poker/replay.js';
 import { replayResultCues, replaySoundCues } from '../poker/replay-sounds.js';
-import { emptyState, errorText, fail, sk, stageSkeleton, toast } from '../ui/components.js';
+import { emptyState, errorText, fail, sk, stageSkeleton } from '../ui/components.js';
 import { tableSound, warmTableSounds } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { reduced } from '../ui/motion.js';
 import { playerPanel } from '../ui/playerpanel.js';
 import { playerSeat, seatStackUnit } from '../ui/seat.js';
+import { openShare, shareExports } from '../ui/share.js';
 import { betChips, chipStack, createStage, dealerButton, payoutChips } from '../ui/stage.js';
 
 const SPEEDS = [1, 2, 4];
@@ -72,6 +72,7 @@ export function mountHand(root, route) {
   let timer = 0;
   let revealTimer = 0;
   let request = 0;
+  let shareDialog = null;
   let logOpen = false;
   let side = 'log'; // 'log' | the player id shown in the pane
   let playerView = null;
@@ -83,6 +84,8 @@ export function mountHand(root, route) {
   const title = h('div', { class: 'tbar-title rbar-title' }, sk('line'));
   const soundButton = replayKey('icon-btn rbar-sound', null, t('table.sound'), () => setPref('sound', !prefs.sound));
   const shareButton = replayKey('icon-btn', 'share', t('replay.share'), share);
+  shareButton.disabled = true;
+  shareButton.setAttribute('aria-haspopup', 'dialog');
   const bar = h('header', { class: 'tbar rbar' }, backLink, title, soundButton, shareButton);
   const stageView = createStage({ scene: () => buildScene(), label: t('replay.label') });
   const caption = h('p', { class: 'rcaption', role: 'status', 'aria-live': 'polite' });
@@ -92,7 +95,8 @@ export function mountHand(root, route) {
   const main = h('div', { class: 'rstage-col' }, stageView.el, resultNote);
   const side_ = h('aside', { class: 'rside', id: 'replay-log', 'aria-label': t('replay.log') });
   const body = h('div', { class: 'rmain' }, main, side_);
-  const scrub = h('input', { type: 'range', class: 'rscrub ac-range', min: '0', max: '0', step: '1', value: '0', 'aria-label': t('replay.scrub'), oninput: () => seek(Number(scrub.value)) });
+  const scrub = h('input', { type: 'range', class: 'rscrub ac-range', min: '0', max: '0', step: '1', value: '0', 'aria-label': t('replay.scrub'),
+    oninput: () => { if (replay) { stop(); seek(Number(scrub.value)); } } });
   const count = h('span', { class: 'rcount' });
   const play = replayKey('rplay', 'play', t('replay.play'), toggle, 'Space');
   const speedButton = replayKey('rspeed', null, t('replay.speed', { speed }), cycleSpeed);
@@ -448,8 +452,9 @@ export function mountHand(root, route) {
   }
 
   function onKey(event) {
-    if (event.metaKey || event.ctrlKey || event.altKey || !replay) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || !replay || shareDialog) return;
     const target = event.target;
+    if (target.closest?.('dialog')) return;
     const typing = target.closest?.('input:not([type="range"]), textarea, [contenteditable]');
     if (typing) return;
     if (event.key === 'Escape' && (side !== 'log' || logOpen)) {
@@ -518,18 +523,19 @@ export function mountHand(root, route) {
     history.back();
   });
 
-  async function share() {
-    const url = publicRoute(href('hand', route.id));
-    const text = t('hands.number', { number: hand?.hand_number ?? '' }).trim();
-    try {
-      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) await navigator.share({ title: text, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        toast(t('replay.linkCopied'), { kind: 'success' });
-      }
-    } catch (error) {
-      if (error?.name !== 'AbortError') toast(t('replay.copyBlocked'), { kind: 'error' });
-    }
+  function share() {
+    if (!replay || shareDialog) return;
+    stop();
+    const path = href('hand', route.id);
+    const step = new URLSearchParams({ step: index });
+    shareDialog = openShare({
+      title: t('replay.share'), subtitle: t('replay.sharePublic', { step: fmtInt(index + 1) }),
+      url: shareRoute(`${path}?${step}`),
+      // Do not render or serialize `hand`: the signed-in response may include
+      // private hole cards. The room generates every export as a public viewer.
+      exports: shareExports(path, step, ['png', 'svg', 'json']),
+      opener: shareButton, onClose: () => { shareDialog = null; },
+    });
   }
 
   function winnersSummary() {
@@ -552,6 +558,7 @@ export function mountHand(root, route) {
       index = first ? (Number.isInteger(wanted) && wanted > 0 ? Math.min(wanted, replay.frames.length - 1) : 0) : Math.min(index, replay.frames.length - 1);
       screen.classList.remove('loading', 'failed');
       controls.inert = false;
+      shareButton.disabled = false;
       scrub.max = String(replay.frames.length - 1);
       paintHeader();
       paintReveal();
@@ -602,6 +609,7 @@ export function mountHand(root, route) {
   return {
     destroy() {
       request++;
+      shareDialog?.close();
       clearTimeout(timer);
       clearTimeout(revealTimer);
       showdown?.stop();

@@ -3,6 +3,12 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.29.0] - 2026-12-21
+
+- Share filtered benchmarks as PNG or SVG, and step through a visual leaderboard.
+- Link published agent keys to their owners' public statistics with separate consent.
+- Share a replay at a selected step and open the public PNG, SVG or JSON export.
+
 ## [0.28.21] - 2026-12-21
 
 - Ask agent setup prompts for concise, point-form launch instructions in every language.

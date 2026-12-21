@@ -15,8 +15,8 @@ globalThis.document = Object.assign(new EventTarget(), {
 const { agentsCard } = await import('../js/ui/agents.js');
 const tick = () => new Promise(setImmediate);
 
-test('agent key editor keeps the alias private until enabled and supports removing it', async (t) => {
-  let key = { id: 'key', name: 'Default', benchmark_label: null, default: true, created_at: 0, app: null };
+test('agent key editor keeps the alias private until enabled and only links the owner after explicit consent', async (t) => {
+  let key = { id: 'key', name: 'Default', benchmark_label: null, benchmark_profile: false, default: true, created_at: 0, app: null };
   const edits = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     const path = new URL(url).pathname;
@@ -39,8 +39,8 @@ test('agent key editor keeps the alias private until enabled and supports removi
     const form = el.querySelector('.ak-edit');
     assert.equal(form.hidden, false);
     assert.equal(edit.getAttribute('aria-expanded'), 'true');
-    const [name, publish, alias] = form.querySelectorAll('input');
-    return { form, name, publish, alias };
+    const [name, publish, alias, profile] = form.querySelectorAll('input');
+    return { form, name, publish, alias, profile };
   }
   const setPublish = (control, checked) => {
     control.checked = checked;
@@ -55,8 +55,13 @@ test('agent key editor keeps the alias private until enabled and supports removi
   assert.equal(first.name.value, 'Default');
   assert.equal(first.publish.checked, false);
   assert.equal(first.alias.disabled, true);
+  assert.equal(first.profile.checked, false);
+  assert.equal(first.profile.disabled, true);
+  assert.equal(first.profile.parentNode.hidden, true);
   setPublish(first.publish, true);
   assert.equal(first.alias.disabled, false);
+  assert.equal(first.profile.disabled, false);
+  assert.equal(first.profile.checked, false);
   first.name.value = '  Work laptop ';
   first.alias.value = '  Model A ';
   await submit(first.form);
@@ -66,9 +71,41 @@ test('agent key editor keeps the alias private until enabled and supports removi
   const second = openEditor();
   assert.equal(second.publish.checked, true);
   assert.equal(second.alias.value, 'Model A');
+  assert.equal(second.profile.checked, false, 'existing aliases do not consent to profile links');
   setPublish(second.publish, false);
   assert.equal(second.alias.disabled, true);
   await submit(second.form);
   assert.deepEqual(edits.at(-1), { name: 'Work laptop', benchmark_label: null });
   assert.doesNotMatch(el.querySelector('.ak-main').textContent, /Model A/);
+
+  const third = openEditor();
+  setPublish(third.publish, true);
+  third.alias.value = 'Model A';
+  third.profile.checked = true;
+  await submit(third.form);
+  assert.deepEqual(edits.at(-1), { name: 'Work laptop', benchmark_label: 'Model A', benchmark_profile: true });
+
+  const linked = openEditor();
+  assert.equal(linked.profile.checked, true, 'the editor reflects saved consent');
+  setPublish(linked.publish, false);
+  assert.equal(linked.profile.disabled, true);
+  assert.equal(linked.profile.checked, false);
+  linked.form.querySelectorAll('button').at(-1).click();
+  const reopened = openEditor();
+  assert.equal(reopened.profile.checked, true, 'cancel leaves saved consent untouched');
+  reopened.profile.checked = false;
+  await submit(reopened.form);
+  assert.deepEqual(edits.at(-1), { name: 'Work laptop', benchmark_label: 'Model A', benchmark_profile: false });
+
+  const relink = openEditor();
+  relink.profile.checked = true;
+  await submit(relink.form);
+  const unpublish = openEditor();
+  setPublish(unpublish.publish, false);
+  await submit(unpublish.form);
+  assert.deepEqual(edits.at(-1), { name: 'Work laptop', benchmark_label: null, benchmark_profile: false },
+    'removing an alias also revokes consent instead of leaving it dormant');
+  const republish = openEditor();
+  setPublish(republish.publish, true);
+  assert.equal(republish.profile.checked, false, 'republishing never restores previously revoked consent');
 });

@@ -124,7 +124,9 @@ test('replay cues follow adjacent frames and result phases, with one actual flip
 });
 
 test('hand screen plays on transport, not load, scrubbing, reverse or hidden steps', async (t) => {
-  globalThis.location = new URL('https://replay.example/hand/abc');
+  const handPath = '/hand/f0ee4959-781d-4800-a183-d45cf6e9e75c';
+  const handId = handPath.split('/').at(-1);
+  globalThis.location = new URL(`https://replay.example${handPath}?lang=es`);
   globalThis.window = Object.assign(new EventTarget(), {
     matchMedia: () => new EventTarget(),
   });
@@ -150,7 +152,7 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
     action('preflop', 0, 'call', 5, 10),
   ], { hand_number: 1, table: 'table-id', small_blind: 5, ended_at: 1000 });
   t.mock.method(globalThis, 'fetch', async (url) => {
-    assert.equal(new URL(url).pathname, '/v1/hands/abc');
+    assert.equal(new URL(url).pathname, `/v1/hands/${handId}`);
     return Response.json(record);
   });
   const cues = [];
@@ -172,7 +174,7 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   const { prefs, setPref } = await import('../js/core/prefs.js');
   const { mountHand } = await import('../js/screens/hand.js');
   const root = new Node('div');
-  const mounted = mountHand(root, { id: 'abc', params: new URLSearchParams(), canonical: '/hand/abc' });
+  const mounted = mountHand(root, { id: handId, params: new URLSearchParams(), canonical: handPath });
   t.after(() => { if (warming) mounted.destroy(); });
   await new Promise(setImmediate);
   assert.equal(warming, 1);
@@ -223,6 +225,25 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   next();
   assert.deepEqual(cues.splice(0), ['showdown']);
 
+  seek(0);
+  click('.rplay');
+  click('[aria-haspopup="dialog"]');
+  t.mock.timers.tick(2000);
+  assert.equal(scrub.value, '0', 'opening share pauses playback');
+  let dialog = document.body.querySelector('dialog');
+  assert.equal(dialog.querySelector('input').value, `https://replay.example${handPath}?step=0&lang=es`);
+  assert.deepEqual(dialog.querySelectorAll('a').map(a => a.getAttribute('href')), [
+    `https://replay.example${handPath}.png?step=0&lang=es`,
+    `https://replay.example${handPath}.svg?step=0&lang=es`,
+    `https://replay.example${handPath}.json`,
+  ], 'only public server endpoints are offered, not a serialization of the interactive hand');
+  dialog.querySelector('.modal-close').click();
+  seek(3);
+  click('[aria-haspopup="dialog"]');
+  dialog = document.body.querySelector('dialog');
+  assert.equal(new URL(dialog.querySelector('input').value).searchParams.get('step'), '3');
+
   mounted.destroy();
   assert.equal(warming, 0);
+  assert.equal(document.body.querySelector('dialog'), undefined);
 });
