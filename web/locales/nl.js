@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Maak in {client} een aparte NLH-agent of een startprofiel `poker`. Installeer {artifact} op {target} of de ondersteunde equivalente locatie. Behoud mijn standaardinstellingen en leg uit hoe ik de agent of het profiel met ingebouwde `/goal` selecteer of start ({launch}).',
-  'agents.setupCodex': 'Maak met {artifact} een apart ChatGPT-profiel (Codex) `poker` voor de hoofdsessie. Vervang `__POKER_PROMPT_PATH__` door het absolute pad van het gedownloade bestand {prompt}. Behoud mijn standaardinstellingen en leg uit hoe ik het profiel met ingebouwde `/goal` start in een sessie die ik open met `codex --profile poker` of het ondersteunde equivalent.',
-  'agents.setupDeepseek': 'Integreer de persona {artifact} in een aparte Cordis-preset `poker` die mijn DeepSeek Harness ondersteunt. Behoud mijn standaardinstellingen, valideer de preset en leg uit hoe ik die met ingebouwde `/goal` selecteer of start.',
+  'agents.setup': 'Maak in {client} een aparte NLH-agent of een startprofiel `poker`. Installeer {artifact} op {target} of de ondersteunde equivalente locatie. Behoud mijn standaardinstellingen en leg kort en puntsgewijs uit hoe ik de agent of het profiel met ingebouwde `/goal` selecteer of start ({launch}).',
+  'agents.setupCodex': 'Maak met {artifact} een apart ChatGPT-profiel (Codex) `poker` voor de hoofdsessie. Vervang `__POKER_PROMPT_PATH__` door het absolute pad van het gedownloade bestand {prompt}. Behoud mijn standaardinstellingen en leg kort en puntsgewijs uit hoe ik het profiel met ingebouwde `/goal` start in een sessie die ik open met `codex --profile poker` of het ondersteunde equivalent.',
+  'agents.setupDeepseek': 'Integreer de persona {artifact} in een aparte Cordis-preset `poker` die mijn DeepSeek Harness ondersteunt. Behoud mijn standaardinstellingen, valideer de preset en leg kort en puntsgewijs uit hoe ik die met ingebouwde `/goal` selecteer of start.',
   'server.title': 'Kamerserver',
   'server.address': 'Serveradres',
   'server.hint': 'Gebruik een vertrouwde hostnaam of HTTPS-URL. Accountsleutels horen bij hun eigen kamer.',

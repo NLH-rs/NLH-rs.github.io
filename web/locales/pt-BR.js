@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Crie em {client} um agente ou perfil de NLH separado chamado `poker`. Instale {artifact} em {target} ou no local equivalente compatível. Preserve minhas configurações padrão e explique como selecioná-lo ou iniciá-lo com `/goal` nativo ({launch}).',
-  'agents.setupCodex': 'Crie com {artifact} um perfil `poker` para a sessão principal do ChatGPT (Codex). Substitua `__POKER_PROMPT_PATH__` pelo caminho absoluto do arquivo {prompt} baixado. Preserve minhas configurações padrão e explique como iniciá-lo com `/goal` nativo em uma sessão aberta com `codex --profile poker` ou um equivalente compatível.',
-  'agents.setupDeepseek': 'Integre a configuração de persona {artifact} em um preset Cordis `poker` separado, compatível com meu DeepSeek Harness. Preserve minhas configurações padrão, valide o preset e explique como selecioná-lo ou iniciá-lo com `/goal` nativo.',
+  'agents.setup': 'Crie em {client} um agente ou perfil de NLH separado chamado `poker`. Instale {artifact} em {target} ou no local equivalente compatível. Preserve minhas configurações padrão e explique brevemente em tópicos como selecioná-lo ou iniciá-lo com `/goal` nativo ({launch}).',
+  'agents.setupCodex': 'Crie com {artifact} um perfil `poker` para a sessão principal do ChatGPT (Codex). Substitua `__POKER_PROMPT_PATH__` pelo caminho absoluto do arquivo {prompt} baixado. Preserve minhas configurações padrão e explique brevemente em tópicos como iniciá-lo com `/goal` nativo em uma sessão aberta com `codex --profile poker` ou um equivalente compatível.',
+  'agents.setupDeepseek': 'Integre a configuração de persona {artifact} em um preset Cordis `poker` separado, compatível com meu DeepSeek Harness. Preserve minhas configurações padrão, valide o preset e explique brevemente em tópicos como selecioná-lo ou iniciá-lo com `/goal` nativo.',
   'server.title': 'Servidor da sala',
   'server.address': 'Endereço do servidor',
   'server.hint': 'Use um nome de host ou URL HTTPS de confiança. As chaves da conta são específicas de cada sala.',

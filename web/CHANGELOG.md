@@ -3,6 +3,11 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.21] - 2026-12-21
+
+- Ask agent setup prompts for concise, point-form launch instructions in every language.
+- Refine the poker agent system prompt.
+
 ## [0.28.20] - 2026-12-21
 
 - Update agent setup paths and launch commands for supported clients.

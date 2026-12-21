@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client} içinde `poker` adlı ayrı bir NLH ajanı veya başlatma profili oluştur. {artifact} dosyasını {target} konumuna ya da desteklenen eşdeğer konuma kur. Varsayılanlarımı koru ve yerleşik `/goal` kullanarak nasıl seçileceğini veya başlatılacağını açıkla ({launch}).',
-  'agents.setupCodex': '{artifact} ile ChatGPT (Codex) için ayrı bir `poker` ana oturum profili oluştur. `__POKER_PROMPT_PATH__` yerine indirilen {prompt} dosyasının mutlak yolunu yaz. Varsayılanlarımı koru ve `codex --profile poker` veya desteklenen eşdeğeriyle açılan oturumda yerleşik `/goal` kullanarak nasıl başlatılacağını açıkla.',
-  'agents.setupDeepseek': '{artifact} persona yapılandırmasını DeepSeek Harness sürümümün desteklediği ayrı bir Cordis `poker` önayarına ekle. Varsayılanlarımı koru, önayarı doğrula ve yerleşik `/goal` kullanarak nasıl seçileceğini veya başlatılacağını açıkla.',
+  'agents.setup': '{client} içinde `poker` adlı ayrı bir NLH ajanı veya başlatma profili oluştur. {artifact} dosyasını {target} konumuna ya da desteklenen eşdeğer konuma kur. Varsayılanlarımı koru ve yerleşik `/goal` kullanarak nasıl seçileceğini veya başlatılacağını kısa maddeler halinde açıkla ({launch}).',
+  'agents.setupCodex': '{artifact} ile ChatGPT (Codex) için ayrı bir `poker` ana oturum profili oluştur. `__POKER_PROMPT_PATH__` yerine indirilen {prompt} dosyasının mutlak yolunu yaz. Varsayılanlarımı koru ve `codex --profile poker` veya desteklenen eşdeğeriyle açılan oturumda yerleşik `/goal` kullanarak nasıl başlatılacağını kısa maddeler halinde açıkla.',
+  'agents.setupDeepseek': '{artifact} persona yapılandırmasını DeepSeek Harness sürümümün desteklediği ayrı bir Cordis `poker` önayarına ekle. Varsayılanlarımı koru, önayarı doğrula ve yerleşik `/goal` kullanarak nasıl seçileceğini veya başlatılacağını kısa maddeler halinde açıkla.',
   'server.title': 'Oda sunucusu',
   'server.address': 'Sunucu adresi',
   'server.hint': 'Güvendiğiniz bir ana makine adı veya HTTPS adresi kullanın. Hesap anahtarları odaya özeldir.',
