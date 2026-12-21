@@ -19,8 +19,8 @@
 //   ...attrs  any other attribute or listener (`onclick`, `disabled`, `aria-*`, `class`, ...)
 //   extra     further arguments are appended as children (a badge)
 //
-// `setButton(el, { icon, label, detail })` repaints one (a copy button turns into a
-// check). The CSS is in css/base.css (`.btn`), the tooltips in tooltip.js.
+// `setButton(el, { icon, label, detail })` repaints one (a copy button's icon turns
+// into a check). The CSS is in css/base.css (`.btn`), the tooltips in tooltip.js.
 
 import { h } from '../core/dom.js';
 import { icon as iconSvg } from './icons.js';

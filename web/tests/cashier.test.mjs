@@ -6,7 +6,9 @@ import { Node } from './dom-fixture.mjs';
 const storage = new Map([['nlh.room@https%3A%2F%2Froom.test.session', JSON.stringify({ token: 'test-member', id: 'member' })]]);
 const toasts = new Node('div');
 globalThis.Node = Node;
-globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
+globalThis.window = Object.assign(new EventTarget(), {
+  matchMedia: () => new EventTarget(), setTimeout, clearTimeout, setInterval, clearInterval,
+});
 globalThis.history = { replaceState() {} };
 globalThis.location = new URL('https://room.test/cashier/balances');
 globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
@@ -410,8 +412,11 @@ test('transfer pages share a searchable picker but keep network guidance, action
   root.querySelector('.copy').click();
   await tick();
   assert.deepEqual(writes, [destination]);
-  assert.equal(root.querySelector('.copy').textContent, t('common.copied'));
+  assert.equal(root.querySelector('.copy').classList.contains('done'), true);
+  assert.equal(root.querySelector('.copy').textContent, t('cashier.copyAddress'), 'the label and width stay');
+  assert.equal(document.body.querySelector('.announcer').textContent, t('common.copied'));
   ctx.mock.timers.tick(2000);
+  assert.equal(root.querySelector('.copy').classList.contains('done'), false);
   assert.equal(root.querySelector('.copy').textContent, t('cashier.copyAddress'));
   account.value.me.balances[optimismUsdc.id] = 31;
   account.changed.emit(account.value);
@@ -481,14 +486,17 @@ test('generic deposit dialog uses one badged asset strip and copies the full add
   assert.equal(copy.getAttribute('aria-label'), t('cashier.copyAddress'));
   copy.click();
   await tick();
-  assert.equal(root.querySelector('.deposit-feedback').textContent, t('common.copyBlocked'));
+  assert.equal(document.body.querySelector('.tip').textContent, t('common.copyBlocked'), 'the bubble takes no room');
+  assert.equal(document.body.querySelector('.announcer').textContent, t('common.copyBlocked'));
   copy.click();
   await tick();
   assert.deepEqual(writes, [destination, destination]);
-  assert.equal(root.querySelector('.deposit-feedback').textContent, '');
-  assert.equal(copy.getAttribute('aria-label'), t('common.copied'));
-  assert.ok(root.querySelector('.dp-info').querySelectorAll('.sr-only').some((node) => node.textContent === t('common.copied')));
+  assert.equal(copy.classList.contains('done'), true);
+  assert.equal(document.body.querySelector('.tip').open, false);
+  assert.equal(document.body.querySelector('.announcer').textContent, t('common.copied'));
+  assert.equal(copy.getAttribute('aria-label'), t('cashier.copyAddress'));
   ctx.mock.timers.tick(2000);
+  assert.equal(copy.classList.contains('done'), false);
   assert.equal(copy.getAttribute('aria-label'), t('cashier.copyAddress'));
 });
 

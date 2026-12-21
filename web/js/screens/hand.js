@@ -538,13 +538,14 @@ export function mountHand(root, route) {
     function links() {
       const query = visualQuery(step);
       return {
+        layout: shareLayout,
         url: shareRoute(`${path}?${query}`),
         // The room renders exports as a public viewer, never from the signed-in hand data.
         exports: shareExports(path, query, ['png', 'svg', 'json']),
       };
     }
     const options = h('fieldset', { class: 'replay-share-layout' },
-      h('legend', null, t('replay.shareLayout')),
+      h('legend', { class: 'sr-only' }, t('replay.shareLayout')),
       SHARE_LAYOUTS.map(([layout, label]) => h('label', null,
         h('input', { type: 'radio', name: 'replay-share-layout', value: layout, checked: layout === shareLayout,
           onchange: (event) => {
@@ -553,6 +554,7 @@ export function mountHand(root, route) {
             shareDialog.updateLinks(links());
             paintMeta();
           } }),
+        h('span', { class: 'share-shape', 'data-layout': layout, 'aria-hidden': 'true' }),
         t(label))));
     shareDialog = openShare({
       title: t('replay.share'), subtitle: t('replay.sharePublic', { step: fmtInt(step + 1) }),

@@ -9,7 +9,8 @@ import { button, iconButton, setButton } from './button.js';
 import { assetChainLogo, chainLogo } from './chains.js';
 import { icon } from './icons.js';
 import { navigateChoices } from './navigation.js';
-import { infoTip } from './tooltip.js';
+import { announce, notice } from './notice.js';
+import { hideTip, infoTip } from './tooltip.js';
 
 // ----- toasts --------------------------------------------------------------------
 
@@ -753,24 +754,51 @@ export function confirmButton({ label, confirmLabel, onConfirm, icon: iconName, 
   return el;
 }
 
-/** A copy button: copies `text` (or what a function returns) and shows a check for a moment. */
-export function copyButton(text, label = t('common.copy'), options = {}) {
+/** How long a copy button keeps its check mark. */
+const COPIED_MS = 1800;
+const copyResets = new WeakMap();
+
+/**
+ * The one copy button: copies `text` (or what a function returns). Success turns the icon
+ * into a check for a moment; the label and the size never change, and nothing is added to
+ * the page. A blocked copy is explained in the tooltip bubble, after `onBlocked` (select the text).
+ */
+export function copyButton(text, label = t('common.copy'), { onBlocked, ...options } = {}) {
   const el = button({ variant: 'ghost', ...options, label, icon: 'copy', class: `copy ${options.class ?? ''}`.trim() });
+  let attempt = 0;
+  let timer = 0;
+  function reset() {
+    attempt += 1;
+    clearTimeout(timer);
+    hideTip(el);
+    if (!el.classList.contains('done')) return;
+    el.classList.remove('done');
+    setButton(el, { icon: 'copy' });
+    announce(el, '');
+  }
+  copyResets.set(el, reset);
   el.addEventListener('click', async () => {
+    reset();
+    const mine = attempt;
+    announce(el, '');
     try {
       await navigator.clipboard.writeText(typeof text === 'function' ? text() : text);
+      if (mine !== attempt) return;
       el.classList.add('done');
-      setButton(el, { icon: 'check', label: t('common.copied') });
-      setTimeout(() => {
-        el.classList.remove('done');
-        setButton(el, { icon: 'copy', label });
-      }, 1600);
+      setButton(el, { icon: 'check' });
+      announce(el, t('common.copied'));
+      timer = setTimeout(reset, COPIED_MS);
     } catch {
-      toast(t('common.copyBlocked'), { kind: 'error' });
+      if (mine !== attempt) return;
+      onBlocked?.();
+      notice(el, t('common.copyBlocked'));
     }
   });
   return el;
 }
+
+/** Takes the check off at once: what the button copies has changed. */
+export const resetCopy = (el) => copyResets.get(el)?.();
 
 // ----- status and headings -------------------------------------------------------------
 

@@ -13,7 +13,7 @@ const html = (await readFile(new URL('index.html', dir), 'utf8'))
   .replaceAll('/%BASE%', '/source').replace('%MODULEPRELOAD%', '');
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
-function clientServer(api, mode) {
+function clientServer(api, mode, exported) {
   return createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     if (path.startsWith('/v1/')) {
@@ -21,6 +21,7 @@ function clientServer(api, mode) {
       return res.end(JSON.stringify(await api(path, req, res)));
     }
     if (!path.startsWith('/source/')) {
+      if (await exported?.(req, res)) return;
       if (!req.headers.accept?.includes('text/html')) return res.writeHead(404).end();
       res.setHeader('Content-Type', 'text/html');
       return res.end(html);
@@ -76,8 +77,8 @@ async function controls(socket) {
   return { call, run, wait };
 }
 
-export async function withBrowser({ api, mode = 'hosted' }, check) {
-  const server = clientServer(api, mode);
+export async function withBrowser({ api, mode = 'hosted', exported }, check) {
+  const server = clientServer(api, mode, exported);
   const profile = await mkdtemp(join(tmpdir(), 'nlh-browser-'));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

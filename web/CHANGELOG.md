@@ -5,6 +5,11 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-21
+
+- Preview the shared image in the leaderboard and replay share dialogs, with a retry when it cannot load. The link and its copy button share one row, and nothing moves while the preview loads or changes shape.
+- Confirm every copy with a check mark on the button alone. Labels and layout stay in place, and a blocked copy is explained in a tooltip.
+
 ## [0.30.3] - 2026-12-21
 
 - Make leaderboard sharing a transparent icon in the poster's foreground color.

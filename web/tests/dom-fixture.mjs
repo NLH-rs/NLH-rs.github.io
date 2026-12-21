@@ -53,6 +53,10 @@ export class Node extends EventTarget {
     this.parentNode = null;
   }
   showModal() { this.open = true; }
+  showPopover() { this.open = true; }
+  hidePopover() { this.open = false; }
+  matches(selector) { return selector === ':popover-open' && this.open === true; }
+  getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
   close() {
     if (!this.open) return;
     this.open = false;

@@ -97,9 +97,32 @@ dialog.modal[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--gap);
   min-height: 0; padding: var(--pad); overflow: hidden auto; overscroll-behavior: contain;
 }
-.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.share-status { margin: 0; }
-.share-status:not(:empty) { color: var(--muted); }
+/* The share dialog (js/ui/share.js). The stage keeps one size while the image loads, fails
+   or changes shape, so the controls under it never move. */
+.share-stage {
+  container-type: size; display: grid; place-items: center;
+  aspect-ratio: 1200 / 630; max-block-size: 44dvh; min-block-size: 130px; min-inline-size: 0; inline-size: 100%;
+}
+.share-modal:has(.replay-share-layout) .share-stage { aspect-ratio: 3 / 2; }
+.share-frame {
+  position: relative; display: grid; overflow: clip;
+  inline-size: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio);
+  border-radius: var(--r-control); box-shadow: 0 0 0 1px var(--line); outline: none;
+}
+.share-frame > :is(img, .share-bone) { grid-area: 1 / 1; display: block; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+.share-frame > img { transition: opacity .2s; }
+.share-frame[data-state="loading"] > img { opacity: 0; }
+.share-frame[data-state="failed"] {
+  inline-size: 100%; block-size: 100%; aspect-ratio: auto;
+  place-content: center; justify-items: center; gap: 10px; padding: 12px;
+  background: var(--surface-2); color: var(--muted); font-size: 14px; text-align: center;
+}
+.share-frame p { margin: 0; }
+.share-link { display: flex; gap: 8px; min-width: 0; }
+.share-link > .input { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.share-link > .btn { flex: none; }
+.share-actions, .share-exports { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-send { margin-inline-start: auto; }
 @keyframes modal-in { from { opacity: 0; translate: 0 12px; scale: .97; } }
 @keyframes modal-out { to { opacity: 0; translate: 0 12px; scale: .97; } }
 @keyframes modal-sheet-in { from { translate: 0 100%; } }

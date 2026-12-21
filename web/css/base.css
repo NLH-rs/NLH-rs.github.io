@@ -41,6 +41,8 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: var(--sp-2) 0; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 ::selection { background: var(--fill); color: var(--on-accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Spoken feedback (js/ui/notice.js): out of flow, so it cannot add a scroll pixel. */
+.announcer { position: fixed; inset-block-start: 0; inset-inline-start: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .mono { font-family: var(--mono); }
@@ -146,6 +148,9 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: var(--sp-2) 0; }
 }
 @media (prefers-reduced-motion: reduce) { .btn.is-busy::after { animation-duration: 1.6s; } }
 .btn.copy.done { color: var(--ok); }
+.btn.copy.done > svg.icon { animation: copy-done .18s var(--ease); }
+@keyframes copy-done { from { opacity: 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) { .btn.copy.done > svg.icon { animation: none; } }
 .btn-primary.copy.done { color: var(--on-accent); }
 /* The legacy icon button: only the replay's bar (js/screens/hand.js) still uses it; everything else is button({ iconOnly }). */
 .icon-btn { display: inline-grid; place-items: center; width: var(--h); height: var(--h); border-radius: var(--r-control); background: var(--surface); border: var(--border-control); color: var(--text); flex: none; transition: transform .12s var(--ease), border-color .2s, background .2s; }

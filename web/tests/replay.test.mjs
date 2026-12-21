@@ -292,7 +292,10 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value) => clipboard.push(value) } });
   t.after(() => descriptor ? Object.defineProperty(navigator, 'clipboard', descriptor) : delete navigator.clipboard);
-  dialog.querySelector('.share-actions').querySelector('button').click();
+  const picture = dialog.querySelector('img');
+  assert.equal(picture.getAttribute('src'), png.getAttribute('href'), 'the preview follows the orientation');
+  assert.deepEqual([picture.getAttribute('width'), picture.getAttribute('height')], ['720', '1280']);
+  dialog.querySelector('.copy').click();
   await new Promise(setImmediate);
   assert.deepEqual(clipboard, [link.value], 'copy uses the updated orientation');
   dialog.querySelector('.modal-close').click();

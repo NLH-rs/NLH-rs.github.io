@@ -56,8 +56,7 @@ function place(trigger) {
   bubble.style.setProperty('--tip-y', `${Math.round(y)}px`);
 }
 
-function show(trigger, sticky = false) {
-  const text = textOf(trigger);
+function show(trigger, sticky = false, text = textOf(trigger)) {
   if (!text) return;
   window.clearTimeout(hoverTimer);
   ensureBubble();
@@ -146,6 +145,14 @@ function install() {
 }
 
 if (typeof document !== 'undefined') install();
+
+/** Shows `text` beside `el` at once (a problem with what was just pressed), until the next press. */
+export const showTip = (el, text) => show(el, true, text);
+
+/** Closes the bubble that `showTip` opened for `el`. */
+export function hideTip(el) {
+  if (current?.trigger === el && current.sticky) hide();
+}
 
 /** Puts a tooltip on `el` (visual only: `el` keeps its own accessible name). */
 export function tip(el, text) {

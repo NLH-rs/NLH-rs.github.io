@@ -51,8 +51,6 @@
 .qr { display: block; width: 100%; height: auto; }
 .qr-bg { fill: var(--qr-bg); }
 .qr-fg { fill: var(--qr-fg); }
-.deposit-feedback { color: var(--danger); font-size: 14px; font-weight: 650; }
-.deposit-feedback:empty { display: none; }
 
 /* Deposit status: a pulsing dot beside the token while waiting (its tooltip explains),
    a line while a wallet payment is under way, then the result in place of the address. */
@@ -130,7 +128,6 @@
 .dp-address-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dp-address-tail { flex: none; white-space: nowrap; }
 .dp .deposit-address-row .copy, .dp .wallet-pay .btn { --btn-h: var(--h-sm); }
-.dp .deposit-feedback { margin-block-start: -4px; }
 .dp .deposit-status { min-height: 40px; }
 .dp > .empty { padding-block: 20px; }
 /* Too narrow for the code beside the text: stack them, the code first and centred. */
