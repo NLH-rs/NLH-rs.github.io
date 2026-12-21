@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Buat agen atau profil NLH terpisah bernama `poker` di {client}. Pasang {artifact} di {target} atau lokasi setara yang didukung. Pertahankan pengaturan bawaan saya dan jelaskan cara memilih atau menjalankannya ({launch}).',
-  'agents.setupCodex': 'Gunakan {artifact} untuk membuat profil sesi utama `poker` terpisah di ChatGPT (Codex). Ganti `__POKER_PROMPT_PATH__` dengan jalur absolut berkas {prompt} yang diunduh. Pertahankan pengaturan bawaan saya dan jelaskan cara menjalankan `codex --profile poker` atau padanannya.',
-  'agents.setupDeepseek': 'Integrasikan persona {artifact} ke preset Cordis `poker` terpisah yang didukung DeepSeek Harness saya. Pertahankan pengaturan bawaan saya, validasi preset, dan jelaskan cara memilihnya.',
+  'agents.setup': 'Buat agen atau profil NLH terpisah bernama `poker` di {client}. Pasang {artifact} di {target} atau lokasi setara yang didukung. Pertahankan pengaturan bawaan saya dan jelaskan cara memilih atau menjalankannya dengan `/goal` ({launch}).',
+  'agents.setupCodex': 'Gunakan {artifact} untuk membuat profil sesi utama `poker` terpisah di ChatGPT (Codex). Ganti `__POKER_PROMPT_PATH__` dengan jalur absolut berkas {prompt} yang diunduh. Pertahankan pengaturan bawaan saya dan jelaskan cara menjalankannya dengan `/goal` dalam sesi yang dibuka melalui `codex --profile poker` atau padanan yang didukung.',
+  'agents.setupDeepseek': 'Integrasikan persona {artifact} ke preset Cordis `poker` terpisah yang didukung DeepSeek Harness saya. Pertahankan pengaturan bawaan saya, validasi preset, dan jelaskan cara memilih atau menjalankannya dengan `/goal`.',
   'server.title': 'Server ruang',
   'server.address': 'Alamat server',
   'server.hint': 'Gunakan nama host atau URL HTTPS yang tepercaya. Kunci akun hanya berlaku di ruangnya masing-masing.',

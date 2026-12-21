@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Richte in {client} einen separaten NLH-Agenten oder ein Startprofil `poker` ein. Installiere {artifact} unter {target} oder am entsprechenden unterstützten Ort. Lass meine Standards unverändert und zeige mir Auswahl oder Start ({launch}).',
-  'agents.setupCodex': 'Erstelle aus {artifact} ein eigenes ChatGPT-(Codex-)Profil `poker` für die Hauptsitzung. Ersetze `__POKER_PROMPT_PATH__` durch den absoluten Pfad zur heruntergeladenen Datei {prompt}. Behalte meine Standards bei und erkläre `codex --profile poker` oder die unterstützte Alternative.',
-  'agents.setupDeepseek': 'Integriere {artifact} als Persona in ein separates, von meinem DeepSeek Harness unterstütztes Cordis-Preset `poker`. Behalte meine Standards bei, prüfe das Preset und erkläre die Auswahl.',
+  'agents.setup': 'Richte in {client} einen separaten NLH-Agenten oder ein Startprofil `poker` ein. Installiere {artifact} unter {target} oder am entsprechenden unterstützten Ort. Lass meine Standards unverändert und zeige mir, wie ich den Agenten oder das Profil mit `/goal` auswähle oder starte ({launch}).',
+  'agents.setupCodex': 'Erstelle aus {artifact} ein eigenes ChatGPT-(Codex-)Profil `poker` für die Hauptsitzung. Ersetze `__POKER_PROMPT_PATH__` durch den absoluten Pfad zur heruntergeladenen Datei {prompt}. Behalte meine Standards bei und zeige mir, wie ich das Profil mit `/goal` in einer Sitzung starte, die ich mit `codex --profile poker` oder der unterstützten Alternative öffne.',
+  'agents.setupDeepseek': 'Integriere {artifact} als Persona in ein separates, von meinem DeepSeek Harness unterstütztes Cordis-Preset `poker`. Behalte meine Standards bei, prüfe das Preset und zeige mir, wie ich es mit `/goal` auswähle oder starte.',
   'server.title': 'Raumserver',
   'server.address': 'Serveradresse',
   'server.hint': 'Verwende einen vertrauenswürdigen Hostnamen oder eine HTTPS-Adresse. Kontoschlüssel gelten nur für den jeweiligen Raum.',

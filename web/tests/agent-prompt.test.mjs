@@ -9,7 +9,7 @@ import en from '../locales/en.js';
 const translate = dictionary => (key, values) => dictionary[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const t = translate(en);
 
-test('installation prompts are translated for every client and link to generated files', async () => {
+test('installation prompts include /goal and link to generated files for every locale and client', async () => {
   const source = 'Example "prompt"\n\nOne more line.\n';
   const files = agentFiles(source);
   assert.equal(Object.keys(files).length, 17);
@@ -20,6 +20,9 @@ test('installation prompts are translated for every client and link to generated
     const { default: dictionary } = await import(`../locales/${code}.js`);
     for (const client of agentClients) {
       const prompt = setupPrompt(translate(dictionary), 'https://web.test/site/', client);
+      const [, id] = client;
+      assert.equal(prompt.split('`/goal`').length - 1, 1, `${code}/${id}: expected one /goal instruction`);
+      if (id === 'codex') assert.ok(prompt.includes('`codex --profile poker`'), `${code}/${id}`);
       const urls = prompt.match(/https:\/\/web\.test\/site\/\w+\.(?:md|toml|yaml|json)/g);
       assert.ok(urls?.length, code);
       for (const url of urls) {

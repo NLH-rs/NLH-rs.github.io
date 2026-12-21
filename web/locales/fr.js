@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Crée dans {client} un agent ou profil NLH distinct nommé `poker`. Installe {artifact} dans {target} ou à son équivalent pris en charge. Garde mes réglages par défaut et indique comment le sélectionner ou le lancer ({launch}).',
-  'agents.setupCodex': 'Crée à partir de {artifact} un profil de session principale `poker` pour ChatGPT (Codex). Remplace `__POKER_PROMPT_PATH__` par le chemin absolu du fichier {prompt} téléchargé. Garde mes réglages et explique le lancement avec `codex --profile poker` ou son équivalent.',
-  'agents.setupDeepseek': 'Intègre la persona {artifact} à un préréglage Cordis `poker` distinct, compatible avec mon DeepSeek Harness. Garde mes réglages, valide le préréglage et indique comment le sélectionner.',
+  'agents.setup': 'Crée dans {client} un agent ou profil NLH distinct nommé `poker`. Installe {artifact} dans {target} ou à son équivalent pris en charge. Garde mes réglages par défaut et indique comment le sélectionner ou le lancer avec `/goal` ({launch}).',
+  'agents.setupCodex': 'Crée à partir de {artifact} un profil de session principale `poker` pour ChatGPT (Codex). Remplace `__POKER_PROMPT_PATH__` par le chemin absolu du fichier {prompt} téléchargé. Garde mes réglages et explique comment le lancer avec `/goal` dans une session ouverte avec `codex --profile poker` ou son équivalent pris en charge.',
+  'agents.setupDeepseek': 'Intègre la persona {artifact} à un préréglage Cordis `poker` distinct, compatible avec mon DeepSeek Harness. Garde mes réglages, valide le préréglage et indique comment le sélectionner ou le lancer avec `/goal`.',
   'server.title': 'Serveur de la salle',
   'server.address': 'Adresse du serveur',
   'server.hint': 'Utilisez un nom d’hôte ou une URL HTTPS de confiance. Les clés de compte sont propres à chaque salle.',

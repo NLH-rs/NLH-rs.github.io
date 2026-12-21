@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client} に NLH 専用のエージェントまたは起動プロファイル `poker` を作成してください。{artifact} を {target} または対応する場所にインストールし、既定の設定は変更せず、選択または起動の方法を説明してください（{launch}）。',
-  'agents.setupCodex': '{artifact} から ChatGPT (Codex) のメインセッション用に独立した `poker` プロファイルを作成してください。`__POKER_PROMPT_PATH__` をダウンロードした {prompt} の絶対パスに置き換え、既定の設定は変更せず、`codex --profile poker` または相当する起動方法を説明してください。',
-  'agents.setupDeepseek': '{artifact} のペルソナ設定を、使用中の DeepSeek Harness が対応する独立した Cordis プリセット `poker` に統合してください。既定の設定を保ち、プリセットを検証して選択方法を説明してください。',
+  'agents.setup': '{client} に NLH 専用のエージェントまたは起動プロファイル `poker` を作成してください。{artifact} を {target} または対応する場所にインストールし、既定の設定は変更せず、`/goal` を使って選択または起動する方法を説明してください（{launch}）。',
+  'agents.setupCodex': '{artifact} から ChatGPT (Codex) のメインセッション用に独立した `poker` プロファイルを作成してください。`__POKER_PROMPT_PATH__` をダウンロードした {prompt} の絶対パスに置き換えてください。既定の設定は変更せず、`codex --profile poker` またはサポートされている同等の方法で開いたセッションで、`/goal` を使って起動する方法を説明してください。',
+  'agents.setupDeepseek': '{artifact} のペルソナ設定を、使用中の DeepSeek Harness が対応する独立した Cordis プリセット `poker` に統合してください。既定の設定を保ち、プリセットを検証したうえで、`/goal` を使って選択または起動する方法を説明してください。',
   'server.title': 'ルームサーバー',
   'server.address': 'サーバーアドレス',
   'server.hint': '信頼できるホスト名または HTTPS URL を使ってください。アカウントキーはルームごとに異なります。',
