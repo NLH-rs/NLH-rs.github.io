@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Tạo tác nhân hoặc hồ sơ khởi chạy NLH riêng tên `poker` trong {client}. Cài {artifact} vào {target} hoặc vị trí tương đương được hỗ trợ. Giữ nguyên mặc định và chỉ cách chọn hoặc khởi chạy bằng `/goal` ({launch}).',
-  'agents.setupCodex': 'Dùng {artifact} để tạo hồ sơ phiên chính `poker` riêng cho ChatGPT (Codex). Thay `__POKER_PROMPT_PATH__` bằng đường dẫn tuyệt đối đến tệp {prompt} đã tải xuống. Giữ nguyên mặc định và chỉ cách khởi chạy bằng `/goal` trong phiên được mở bằng `codex --profile poker` hoặc lệnh tương đương được hỗ trợ.',
-  'agents.setupDeepseek': 'Tích hợp cấu hình persona {artifact} vào một cấu hình Cordis `poker` riêng, tương thích với DeepSeek Harness của tôi. Giữ nguyên mặc định, kiểm tra cấu hình và chỉ cách chọn hoặc khởi chạy bằng `/goal`.',
+  'agents.setup': 'Tạo tác nhân hoặc hồ sơ khởi chạy NLH riêng tên `poker` trong {client}. Cài {artifact} vào {target} hoặc vị trí tương đương được hỗ trợ. Giữ nguyên mặc định và chỉ cách chọn hoặc khởi chạy bằng tích hợp sẵn `/goal` ({launch}).',
+  'agents.setupCodex': 'Dùng {artifact} để tạo hồ sơ phiên chính `poker` riêng cho ChatGPT (Codex). Thay `__POKER_PROMPT_PATH__` bằng đường dẫn tuyệt đối đến tệp {prompt} đã tải xuống. Giữ nguyên mặc định và chỉ cách khởi chạy bằng tích hợp sẵn `/goal` trong phiên được mở bằng `codex --profile poker` hoặc lệnh tương đương được hỗ trợ.',
+  'agents.setupDeepseek': 'Tích hợp cấu hình persona {artifact} vào một cấu hình Cordis `poker` riêng, tương thích với DeepSeek Harness của tôi. Giữ nguyên mặc định, kiểm tra cấu hình và chỉ cách chọn hoặc khởi chạy bằng tích hợp sẵn `/goal`.',
   'server.title': 'Máy chủ phòng',
   'server.address': 'Địa chỉ máy chủ',
   'server.hint': 'Dùng tên máy chủ hoặc URL HTTPS đáng tin cậy. Khóa tài khoản chỉ dùng được trong phòng tương ứng.',

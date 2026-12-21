@@ -4,9 +4,9 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Crea in {client} un agente o profilo di avvio NLH separato chiamato `poker`. Installa {artifact} in {target} o nel percorso equivalente supportato. Conserva le impostazioni predefinite e spiega come selezionarlo o avviarlo con `/goal` ({launch}).',
-  'agents.setupCodex': 'Crea da {artifact} un profilo `poker` per la sessione principale di ChatGPT (Codex). Sostituisci `__POKER_PROMPT_PATH__` con il percorso assoluto del file scaricato {prompt}. Conserva le impostazioni predefinite e spiega come avviarlo con `/goal` in una sessione aperta con `codex --profile poker` o un equivalente supportato.',
-  'agents.setupDeepseek': 'Integra la configurazione persona {artifact} in un preset Cordis `poker` separato compatibile con il mio DeepSeek Harness. Conserva le impostazioni predefinite, convalida il preset e spiega come selezionarlo o avviarlo con `/goal`.',
+  'agents.setup': 'Crea in {client} un agente o profilo di avvio NLH separato chiamato `poker`. Installa {artifact} in {target} o nel percorso equivalente supportato. Conserva le impostazioni predefinite e spiega come selezionarlo o avviarlo con `/goal` nativo ({launch}).',
+  'agents.setupCodex': 'Crea da {artifact} un profilo `poker` per la sessione principale di ChatGPT (Codex). Sostituisci `__POKER_PROMPT_PATH__` con il percorso assoluto del file scaricato {prompt}. Conserva le impostazioni predefinite e spiega come avviarlo con `/goal` nativo in una sessione aperta con `codex --profile poker` o un equivalente supportato.',
+  'agents.setupDeepseek': 'Integra la configurazione persona {artifact} in un preset Cordis `poker` separato compatibile con il mio DeepSeek Harness. Conserva le impostazioni predefinite, convalida il preset e spiega come selezionarlo o avviarlo con `/goal` nativo.',
   'server.title': 'Server della sala',
   'server.address': 'Indirizzo del server',
   'server.hint': 'Usa un nome host o un URL HTTPS affidabile. Le chiavi dell’account sono specifiche della sala.',

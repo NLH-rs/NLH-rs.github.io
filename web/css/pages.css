@@ -681,7 +681,7 @@
 .key-reveal .key-value { font: 650 15px/1.5 var(--mono); text-align: start; border-width: 2px; }
 .key-reveal .check { min-height: 44px; font-weight: 650; cursor: pointer; }
 .key-reveal .check input { flex: none; margin: 0; }
-.join .key-vault .key-value { min-block-size: 2lh; }
+.join .key-vault .key-value { text-align: center; }
 .join .key-reveal[aria-busy] .check { cursor: progress; }
 .join .key-reveal .check .sk-box { flex: none; width: 20px; height: 20px; }
 /* The invisible sizing item and its bone share one grid cell. */

@@ -3,6 +3,11 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.28.19] - 2026-12-21
+
+- Clarify that agent setup prompts use the built-in `/goal` command in every language.
+- Center the key display on the join page.
+
 ## [0.28.18] - 2026-12-21
 
 - Mention `/goal` in agent setup prompts across all languages.
