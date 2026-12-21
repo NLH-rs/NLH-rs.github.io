@@ -4,11 +4,11 @@
 import { serverNow } from '../core/api.js';
 import { h, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber, fmtPercent, shorten, tokenAmount } from '../core/format.js';
-import { dateFormat, t } from '../core/i18n.js';
+import { dateFormat, t, tRich } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { loadPlayer } from '../core/players.js';
 import { combineStats, segmentHands, tableSizes } from '../core/player-stats.js';
-import { WEEKS, weeklyPlayerResults } from '../core/player-trends.js';
+import { weeklyPlayerResults } from '../core/player-trends.js';
 import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { assetById } from '../core/store.js';
 import { href } from '../core/router.js';
@@ -105,24 +105,51 @@ function playerStats({ stats, segments }) {
     scope, board);
 }
 
-const trendBones = () => h('div', { class: 'trend-weeks', 'aria-hidden': 'true' }, Array.from({ length: WEEKS }, () =>
-  h('div', { class: 'trend-week' }, sk('line', 'w-70'), sk('line', 'trend-track'), sk('line', 'w-80 trend-value'))));
+const trendBones = () => h('div', { class: 'trend-chart', 'aria-hidden': 'true' },
+  sk('line', 'trend-plot-bone'), sk('line', 'w-50 trend-detail-bone'));
 
-function trendBars(weeks) {
+const signedRate = value => fmtNumber(value, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+
+function trendChart(weeks) {
   const dates = dateFormat({ month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const ticks = dateFormat({ month: 'numeric', day: 'numeric', timeZone: 'UTC' });
   const max = Math.max(1, ...weeks.map(({ rate }) => Math.abs(rate ?? 0)));
-  return h('ol', { class: 'trend-weeks', role: 'list' }, weeks.map(({ from, through, hands, rate }) =>
-    h('li', { class: 'trend-week' },
-      h('span', { class: 'trend-date' }, dates.formatRange(from, through)),
-      h('span', { class: 'trend-track', 'aria-hidden': 'true', dir: 'ltr' },
-        rate === null ? null : h('span', { class: `trend-bar ${rate < 0 ? 'loss' : rate > 0 ? 'gain' : 'even'}`,
-          vars: { length: `${Math.abs(rate) / max * 50}%` } })),
-      h('span', { class: 'trend-value' },
-        h('bdi', { dir: 'ltr' }, rate === null ? '—' : fmtNumber(rate, { maximumFractionDigits: 2, signDisplay: 'exceptZero' })),
-        h('small', null, t('player.page.handsPlayed', { count: hands }))))));
+  // Give both sides of zero the same scale, rounded up to a legible tick.
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const limit = [1, 2, 5, 10].find(n => max <= n * magnitude) * magnitude;
+  const details = h('div', { class: 'trend-detail', 'aria-hidden': 'true' });
+  const points = weeks.map(({ from, through, hands, rate }) => ({
+    rate, tick: ticks.format(from), range: ticks.formatRange(from, through), period: dates.formatRange(from, through),
+    sample: t('player.page.handsPlayed', { count: hands }),
+    value: rate === null ? '—' : `${signedRate(rate)} BB/100`,
+  }));
+  const buttons = points.map(({ rate, tick, range, sample, value }, i) => h('button', {
+    type: 'button', class: 'trend-point', 'aria-pressed': 'false',
+    'aria-label': `${range}, ${sample}${rate === null ? '' : `, ${value}`}`,
+    onclick: () => select(i),
+  },
+  h('span', { class: 'trend-track', 'aria-hidden': 'true' },
+    rate === null ? null : h('span', { class: `trend-bar ${rate < 0 ? 'loss' : rate > 0 ? 'gain' : 'even'}`,
+      vars: { length: `${Math.abs(rate) / limit * 50}%` } })),
+  h('span', { class: 'trend-date', 'aria-hidden': 'true' }, tick)));
+  function select(index) {
+    for (const [i, button] of buttons.entries()) button.setAttribute('aria-pressed', String(i === index));
+    const { period, sample, value } = points[index];
+    render(details, h('strong', null, period), h('span', null, sample), h('bdi', { dir: 'ltr' }, value));
+  }
+  // Default to the most recent measured week, not an empty trailing window.
+  select(Math.max(0, points.findLastIndex(({ rate }) => rate !== null)));
+  return h('div', { class: 'trend-chart' },
+    h('div', { class: 'trend-axis-label', 'aria-hidden': 'true', dir: 'ltr' }, 'BB/100'),
+    h('div', { class: 'trend-plot', dir: 'ltr' },
+      h('div', { class: 'trend-axis', 'aria-hidden': 'true' },
+        [limit, 0, -limit].map(tick => h('span', null, signedRate(tick)))),
+      h('ol', { class: 'trend-weeks', role: 'list' },
+        buttons.map(button => h('li', { class: 'trend-week' }, button)))),
+    details);
 }
 
-function playerTrend(player, money) {
+function playerTrend(player, money, benchmarkKey) {
   let alive = true;
   const status = h('p', { role: 'status', class: 'trend-status' });
   const body = h('div', { class: 'trend-body' });
@@ -133,11 +160,11 @@ function playerTrend(player, money) {
     status.textContent = t('common.loading');
     render(body, trendBones());
     try {
-      const weeks = await weeklyPlayerResults(player, money, serverNow());
+      const weeks = await weeklyPlayerResults(player, money, serverNow(), benchmarkKey);
       if (!alive) return;
       const hasHands = weeks.some(week => week.hands > 0);
       status.textContent = hasHands ? '' : t('player.trend.empty');
-      render(body, hasHands ? trendBars(weeks) : null);
+      render(body, hasHands ? trendChart(weeks) : null);
     } catch (error) {
       if (!alive) return;
       status.textContent = errorText(error);
@@ -177,6 +204,11 @@ export function loadingPlayer(own) {
 }
 
 export function mountPlayer(root, route) {
+  const key = route.params.get('benchmark_key');
+  const wholeProfile = (id, variant = 'secondary') => button({
+    label: t('player.page.wholeProfile'), icon: 'profile', variant, collapse: false, size: 'sm',
+    href: href('player', id), class: 'whole-profile-link',
+  });
   const page = h('div', { class: 'page player-page' });
   render(root, page);
   let note = null;
@@ -189,9 +221,10 @@ export function mountPlayer(root, route) {
   const open = () => {
     render(page, loadingPlayer(route.id === session.id));
 
-    loadPlayer(route.id).then(
+    loadPlayer(route.id, key).then(
       (player) => {
         if (!alive) return;
+        const { benchmark_key: benchmarkKey } = player;
         const own = player.id === session.id;
         note = own ? null : notePopup({ player: player.id, name: player.name });
         const statsSlot = h('div', { class: 'player-mode-stats' });
@@ -201,23 +234,29 @@ export function mountPlayer(root, route) {
           const money = playMoney() ? 'play' : 'real';
           const segments = (player.segments ?? []).filter(s => inMode(s.asset));
           trend?.destroy();
-          trend = segments.length ? playerTrend(player.id, money) : null;
+          trend = segments.length ? playerTrend(player.id, money, benchmarkKey) : null;
           render(statsSlot, trend?.el, segments.length ? playerStats({ stats: combineStats(segments), segments }) : null);
           statsSlot.hidden = !statsSlot.firstChild;
           list?.destroy();
-          list = handList({ player: player.id, money, empty: t('player.page.empty', { name: player.name }) });
+          list = handList({ player: player.id, benchmarkKey: benchmarkKey?.id, money,
+            empty: benchmarkKey ? t('player.page.benchmarkEmpty') : t('player.page.empty', { name: player.name }) });
           render(handsCard, cardTitle('history', t('player.page.recent')), list.el);
         };
         paintMode();
         offMode?.();
-        offMode = modeChanged.on(paintMode);
+        offMode = modeChanged.on((_play, nextRoute) => { if (!nextRoute) paintMode(); });
         render(
           page,
           h(
             'section',
             { class: 'card identity' },
             avatar(player.name, player.id, 'xl'),
-            h('div', null, h('h1', { dir: 'auto' }, player.name), h('p', { class: 'muted' }, t('player.page.memberSince', { date: fmtDateTime(player.created_at) })), h('p', { class: 'sample-size' }, t('player.page.handsPlayed', { count: player.hands_played }))),
+            h('div', null,
+              h('h1', { dir: 'auto' }, player.name),
+              h('p', { class: 'muted' }, t('player.page.memberSince', { date: fmtDateTime(player.created_at) })),
+              h('p', { class: 'sample-size' }, t('player.page.handsPlayed', { count: player.hands_played })),
+              benchmarkKey ? h('p', { class: 'stats-scope' }, h('b', null, tRich('player.page.benchmarkScope', { name: h('bdi', null, benchmarkKey.name) }))) : null,
+              benchmarkKey ? h('div', null, wholeProfile(player.id)) : null),
             // The note sits in the card's right column, where the own page has its profile button.
             own ? button({ label: t('player.page.openProfile'), icon: 'profile', variant: 'secondary', href: href('profile'), class: 'identity-action' }) : note.el,
           ),
@@ -229,8 +268,14 @@ export function mountPlayer(root, route) {
       (error) => {
         if (!alive) return;
         const missing = error.status === 404;
-        render(page, emptyState({ iconName: 'profile', title: t(missing ? 'player.page.notFound' : 'player.page.failed'), text: missing ? null : errorText(error), action: missing ? button({ label: t('common.backToLobby'), icon: 'cash', variant: 'primary', collapse: false, href: '/' }) : button({ label: t('common.tryAgain'), icon: 'refresh', variant: 'primary', collapse: false, onclick: open }) }));
-        if (missing) setMeta({ title: t('player.page.notFound'), noindex: true });
+        const scoped = key !== null;
+        const title = t(scoped ? 'player.page.benchmarkUnavailable' : missing ? 'player.page.notFound' : 'player.page.failed');
+        const retry = () => button({ label: t('common.tryAgain'), icon: 'refresh', variant: 'primary', collapse: false, onclick: open });
+        render(page, emptyState({ iconName: 'profile', title, text: missing ? null : errorText(error),
+          action: scoped ? [missing ? null : retry(), wholeProfile(route.id, missing ? 'primary' : 'secondary')]
+            : missing ? button({ label: t('common.backToLobby'), icon: 'cash', variant: 'primary', collapse: false, href: '/' }) : retry(),
+        }));
+        if (missing) setMeta({ title, noindex: true });
       },
     );
   };

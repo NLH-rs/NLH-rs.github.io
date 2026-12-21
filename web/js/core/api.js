@@ -96,15 +96,19 @@ export async function fetchAccount(options) {
   return { me, deposits, withdrawals };
 }
 
-/** Filters hand history by table, tournament or player, and by `money` ('play' or 'real'). `before` is a page cursor. */
-export function fetchHands({ table, tournament, player, money, before, limit = 20 } = {}) {
+/** Filters hand history by table, tournament or player, optionally by benchmark key and money. `before` is a page cursor. */
+export function fetchHands({ table, tournament, player, benchmarkKey, money, before, limit = 20 } = {}) {
   const query = new URLSearchParams({ limit: String(limit) });
   for (const [key, value] of Object.entries({ table, tournament, player, money, before })) if (value) query.set(key, value);
+  if (benchmarkKey != null) query.set('benchmark_key', benchmarkKey);
   return get(`/v1/hands?${query}`);
 }
 
 export const fetchHand = (id) => get(`/v1/hands/${encodeURIComponent(id)}`);
-export const fetchPlayer = (id) => get(`/v1/players/${encodeURIComponent(id)}`, { auth: false });
+export function fetchPlayer(id, benchmarkKey) {
+  const query = benchmarkKey == null ? '' : `?${new URLSearchParams({ benchmark_key: benchmarkKey })}`;
+  return get(`/v1/players/${encodeURIComponent(id)}${query}`, { auth: false });
+}
 export const fetchBenchmarks = (query) => get(`/v1/benchmarks?${query}`, { auth: false });
 export const fetchGame = (id) => get(`/v1/games/${encodeURIComponent(id)}`);
 

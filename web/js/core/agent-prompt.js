@@ -16,12 +16,15 @@ export const agentClients = [
   ['Kiro', 'kiro', '~/.kiro/agents/poker.json', 'kiro-cli chat --agent poker', 'kiro.json'],
 ];
 
+const goalCommand = text => `/goal ${text}`;
+
 export function setupPrompt(t, base, [client, id, target, launch, file = `${id}.md`]) {
   const fileUrl = (name) => `\`${new URL(name, base).href}\``;
   const artifact = fileUrl(file);
-  if (id === 'codex') return t('agents.setupCodex', { artifact, prompt: fileUrl('prompt.md') });
-  if (id === 'deepseek') return t('agents.setupDeepseek', { artifact });
-  return t('agents.setup', { client, artifact, target: `\`${target}\``, launch: `\`${launch}\`` });
+  const goal = goalCommand(`${t('agents.goalOpening')}…`);
+  if (id === 'codex') return t('agents.setupCodex', { artifact, goal, prompt: fileUrl('prompt.md') });
+  if (id === 'deepseek') return t('agents.setupDeepseek', { artifact, goal });
+  return t('agents.setup', { client, artifact, goal, target: `\`${target}\``, launch: `\`${launch}\`` });
 }
 
 export function promptDefaults(symbols, playSymbol = null) {
@@ -43,6 +46,8 @@ export function playPrompt(t, addresses, { token, limit } = {}) {
   // Quote shell metacharacters (e.g. the invitation's `?`) only in the curl argument.
   const { skill } = addresses;
   const args = { ...addresses, skill: /^[a-z\d:/._-]+$/i.test(skill) ? skill : `'${skill.replaceAll("'", "'\\''")}'` };
-  const play = limit ? `/goal ${t('agents.goal', { ...args, limit })}` : t('agents.play', args);
+  const play = limit
+    ? goalCommand(t('agents.goal', { ...args, opening: t('agents.goalOpening'), limit }))
+    : t('agents.play', args);
   return token ? `${play} ${t('agents.bearer', { token })}` : play;
 }

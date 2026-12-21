@@ -78,8 +78,19 @@ if (session.signedIn) loadNotes();
 
 const profiles = new Map();
 
-/** Caches a public player profile by ID or name for the page's lifetime. */
-export function loadPlayer(id) {
+/** Caches whole profiles by ID or name; scoped profiles recheck the owner's consent. */
+export function loadPlayer(id, benchmarkKey) {
+  if (benchmarkKey != null) {
+    return api.fetchPlayer(id, benchmarkKey).then(profile => {
+      // Older servers may silently ignore a query parameter. Never show their
+      // whole profile as scoped, and never put a scoped response in the cache.
+      const key = profile?.benchmark_key;
+      if (!benchmarkKey || typeof key?.id !== 'string' || key.id.toLowerCase() !== benchmarkKey.toLowerCase() || typeof key.name !== 'string') {
+        throw new api.ApiError(404, 'benchmark_scope_unavailable');
+      }
+      return profile;
+    });
+  }
   let entry = profiles.get(id);
   if (!entry) {
     entry = api.fetchPlayer(id);

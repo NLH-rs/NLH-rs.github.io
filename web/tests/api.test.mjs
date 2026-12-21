@@ -16,6 +16,15 @@ test('public leaderboard never sends the session token', async (t) => {
   assert.equal(options.headers.authorization, undefined);
 });
 
+test('a benchmark-scoped profile is still a public request', async (t) => {
+  api.setToken('session');
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  await api.fetchPlayer('Alice & Bob', 'bd0eefa4-16f7-4d0b-b46e-bc58c08d684e');
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.equal(url, `${API_ORIGIN}/v1/players/Alice%20%26%20Bob?benchmark_key=bd0eefa4-16f7-4d0b-b46e-bc58c08d684e`);
+  assert.equal(options.headers.authorization, undefined);
+});
+
 test('editing a key sends its owner token and preserves an explicit opt-out', async (t) => {
   api.setToken('owner');
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));

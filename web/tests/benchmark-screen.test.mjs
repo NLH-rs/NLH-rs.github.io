@@ -269,15 +269,18 @@ test('benchmarks shares the room preference and restores applied controls from b
   await tick();
   const rows = host.querySelectorAll('.rank-row');
   assert.equal(new URL(rows[0].getAttribute('href')).pathname, `/player/${owner}`);
+  assert.equal(new URL(rows[0].getAttribute('href')).searchParams.get('benchmark_key'), model.id);
   assert.equal(rows[0].querySelector('bdi').getAttribute('title'), model.id, 'the searchable model ID is unchanged');
   assert.equal(rows[1].tag, 'div', 'never use a model ID as a profile ID');
 
   assert.equal(host.querySelector('.rank-spotlight'), undefined);
 
   search.value = 'not applied';
-  const shareButton = host.querySelector('.poster-leaderboard').querySelector('.rank-actions').querySelector('button');
-  assert.equal(form.querySelector('.rank-actions'), undefined);
-  assert.equal(shareButton.classList.contains('btn-block'), false);
+  const shareButton = host.querySelector('.poster-leaderboard').querySelector('.rank-share');
+  assert.equal(form.querySelector('.rank-share'), undefined);
+  assert.equal(shareButton.classList.contains('btn-icon'), true);
+  assert.equal(shareButton.getAttribute('aria-label'), 'Share leaderboard');
+  assert.equal(shareButton.getAttribute('aria-haspopup'), 'dialog');
   shareButton.click();
   const dialog = document.body.querySelector('dialog');
   const url = new URL(dialog.querySelector('input').value);

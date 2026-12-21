@@ -145,7 +145,8 @@ export function mountHand(root, route) {
   const asset = () => assetById(hand?.asset);
   const fmt = (chips) => money(chips, asset(), { mode: prefs.amounts, bigBlind: hand?.big_blind ?? 0 });
   const fmtShort = (chips) => money(chips, asset(), { mode: prefs.amounts, bigBlind: hand?.big_blind ?? 0, compact: true });
-  const nameOf = (seat) => replay.seats.find((s) => s.seat === seat)?.name ?? t('common.player');
+  const replayName = (seat) => seat?.agent_alias || seat?.name || t('common.player');
+  const nameOf = (seat) => replayName(replay.seats.find((s) => s.seat === seat));
   const me = () => session.id;
 
   /** Who won what at the result, one line per pot winner (and uncalled chips back), from the server's pots. */
@@ -252,11 +253,11 @@ export function mountHand(root, route) {
         return playerSeat({
           spot,
           id: entry.player,
-          name: entry.name,
+          name: replayName(entry),
           stack: fmtShort(st.stack),
           stackTitle: t('amount.chips', { count: st.stack }),
           stackUnit: seatStackUnit(prefs.amounts, asset(), hand.big_blind),
-          label: listFormat({ style: 'narrow', type: 'unit' }).format([hero ? t('table.seat.you', { name: entry.name }) : entry.name, t('amount.chips', { count: st.stack }), tag ? t(`table.tag.${tag}`) : null].filter(Boolean)),
+          label: listFormat({ style: 'narrow', type: 'unit' }).format([hero ? t('table.seat.you', { name: replayName(entry) }) : replayName(entry), t('amount.chips', { count: st.stack }), tag ? t(`table.tag.${tag}`) : null].filter(Boolean)),
           acting: frame.actor === entry.seat && frame.kind === 'action' && !st.folded,
           folded: st.folded,
           winner: shown?.kind === 'now' ? 'now' : shown?.kind === 'won',

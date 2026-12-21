@@ -60,10 +60,10 @@ export function handRow(hand, focus, role) {
 }
 
 /**
- * `{ table | tournament | player, focus?, empty? }` -> `{ el, reload, destroy }`.
+ * `{ table | tournament | player, benchmarkKey?, money?, focus?, empty? }` -> `{ el, reload, destroy }`.
  * `focus` is a player id whose result each row shows instead of the winners.
  */
-export function handList({ table, tournament, player, money, focus = player, empty = t('hands.empty') }) {
+export function handList({ table, tournament, player, benchmarkKey, money, focus = player, empty = t('hands.empty') }) {
   const list = h('div', { class: 'hand-list', role: 'list', 'aria-live': 'polite' });
   const more = h('div', { class: 'hand-more' });
   const el = h('div', { class: 'hands' }, list, more);
@@ -85,7 +85,7 @@ export function handList({ table, tournament, player, money, focus = player, emp
       render(more, button({ label: t('hands.showMore'), icon: 'down', variant: 'secondary', block: true, class: 'is-busy', disabled: true }));
     }
     try {
-      const page = await api.fetchHands({ table, tournament, player, money, before: cursor, limit: PAGE });
+      const page = await api.fetchHands({ table, tournament, player, benchmarkKey, money, before: cursor, limit: PAGE });
       if (destroyed || mine !== generation) return;
       cursor = page.next;
       const rows = page.hands.map((x) => handRow(x, focus, 'listitem'));

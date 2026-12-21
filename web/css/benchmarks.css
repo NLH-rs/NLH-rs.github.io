@@ -1,5 +1,13 @@
 /* Leaderboard: the poster header and chip filters follow Cash and Tournaments. */
-.poster-leaderboard { background-image: url(../art/leaderboard.svg); }
+.poster-leaderboard { position: relative; background-image: url(../art/leaderboard.svg); }
+.poster-leaderboard .rank-share {
+  position: absolute; inset-block-start: 10px; right: 10px;
+  width: var(--h-sm); height: var(--h-sm);
+}
+[dir="rtl"] .poster-leaderboard .poster-type { margin-right: calc(var(--h-sm) + 12px); }
+@media (max-width: 650px) {
+  .poster-leaderboard .poster-type { max-width: calc(100% - var(--h-sm) - 12px); }
+}
 
 /* Filters reuse the Cash and Tournaments tool row, pickers, pickers and chip strips. */
 .rank-tools, .rank-dates { display: flex; flex-wrap: wrap; align-items: stretch; }
@@ -63,9 +71,6 @@
 }
 a.rank-row:hover, a.rank-row:focus-visible { background: var(--sel-bg); border-color: var(--line-strong); }
 a.rank-row:hover .rank-player bdi { text-decoration: underline; }
-.rank-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
-.rank-actions .btn { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: start; }
-.rank-share-sk { height: var(--h-sm); width: min(100%, 156px); }
 .rank-player, .rank-pages { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rank-player { font-weight: 750; }
 .rank-player bdi { min-width: 0; overflow-wrap: anywhere; }

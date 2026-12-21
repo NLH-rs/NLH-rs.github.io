@@ -3,6 +3,14 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [Unreleased]
+
+## [0.30.1] - 2026-12-21
+
+- Put leaderboard sharing in the poster's top-right corner and chart weekly BB/100 around a visible zero line.
+- Open key-scoped player profiles from consented model entries and show published model aliases in replay.
+- Make agent setup instructions brief and beginner-friendly, using the opening of the actual localized goal prompt.
+
 ## [0.30.0] - 2026-12-21
 
 - Share landscape or portrait hand images with the replay's theme, felt, and deck. Replay links preserve that look without changing saved preferences.

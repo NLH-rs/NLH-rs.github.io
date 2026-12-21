@@ -181,7 +181,7 @@ function lookup(code, key, count, customized = false) {
   if (!catalog) return undefined;
   const keys = count === null ? [key, `${key}.other`] : [`${key}.${category(code, count)}`, `${key}.other`, key];
   // Room copy cannot rewrite the instructions users paste into external agents.
-  if (customized && !/^agents\.(?:setup\w*|goal|play|bearer)$/.test(key)) {
+  if (customized && !/^agents\.(?:setup\w*|goal(?:Opening)?|play|bearer)$/.test(key)) {
     for (const form of keys) {
       const text = roomCopy(code, 'messages', undefined, form);
       if (text !== undefined) return text;

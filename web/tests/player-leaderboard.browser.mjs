@@ -29,7 +29,7 @@ function api(path, req) {
     if (!query.has('from')) return { players: [bench], total: 1 };
     assert.equal(query.get('player'), player);
     const daysAgo = Math.floor((now - Number(query.get('from'))) / 86_400_000);
-    const rate = daysAgo < 7 ? 12 : daysAgo < 14 ? 0 : daysAgo < 21 ? -6 : null;
+    const rate = daysAgo < 7 ? 12 : daysAgo < 14 ? 0 : daysAgo >= 21 && daysAgo < 28 ? -6 : null;
     return { players: rate === null || query.get('money') === 'real' ? [] : [{ ...bench, bb_per_100: rate }] };
   }
   return [];
@@ -43,23 +43,46 @@ await withBrowser({ api }, async ({ origin, call, run, wait }) => {
   for (const width of [320, 768, 1200]) {
     await resize(width);
     assert.equal(await run(`(() => {
-      const share = document.querySelector('.poster .rank-actions .btn');
-      return !share.closest('form') && share.offsetWidth < share.parentElement.clientWidth
-        && !document.querySelector('.rank-spotlight');
+      const poster = document.querySelector('.poster.poster-leaderboard');
+      const share = poster.querySelector('button.rank-share');
+      const a = poster.getBoundingClientRect(), b = share.getBoundingClientRect();
+      return !share.closest('form') && !share.textContent.trim() && share.ariaLabel === 'Share leaderboard'
+        && b.width === b.height && b.width >= 24
+        && a.right - b.right > 0 && a.right - b.right < 16
+        && b.top - a.top > 0 && b.top - a.top < 16 && !document.querySelector('.rank-spotlight');
     })()`), true, `compact share action on ${width}px`);
   }
   await run(`document.querySelector('a.rank-row').click()`);
   await wait('.player-recent a.hand-row');
   await wait('.trend-week .trend-bar');
-  assert.deepEqual(await run(`Array.from(document.querySelectorAll('.trend-value bdi'), el => el.textContent)`),
-    ['—', '—', '—', '-6', '0', '+12']);
+  assert.deepEqual(await run(`[...document.querySelectorAll('.trend-week')].map(el => el.querySelector('.trend-bar')?.classList[1] ?? null)`),
+    [null, null, 'loss', null, 'even', 'gain'], 'missing weeks have no mark, unlike a measured zero');
+  assert.match(await run(`document.querySelector('.trend-point[aria-pressed="true"]').ariaLabel`), /5 hands.*\+12 BB\/100$/);
+  assert.equal(await run(`(() => {
+    const zero = document.querySelector('.trend-bar.even').closest('button');
+    zero.focus();
+    return document.activeElement === zero;
+  })()`), true);
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+  assert.equal(await run(`document.querySelector('.trend-detail bdi').textContent`), '0 BB/100', 'keyboard can select a week');
+  await run(`document.querySelectorAll('.trend-point')[3].click()`);
+  assert.equal(await run(`document.querySelector('.trend-detail bdi').textContent`), '—', 'a gap is not labeled zero');
+  assert.match(await run(`document.querySelector('.trend-point[aria-pressed="true"]').ariaLabel`), /0 hands/);
   for (const [width, columns] of [[320, 1], [768, 2], [1200, 3]]) {
     await resize(width);
     assert.deepEqual(await run(`(() => {
       const rows = [...document.querySelectorAll('.player-recent a.hand-row')];
       const fit = [...rows, ...document.querySelectorAll('.trend-week')].every(el => el.scrollWidth <= el.clientWidth);
-      return { columns: rows.filter(row => row.offsetTop === rows[0].offsetTop).length, fit };
-    })()`), { columns, fit: true }, `hand and chart layout on ${width}px`);
+      const week = [...document.querySelectorAll('.trend-point')].map(el => el.getBoundingClientRect().x);
+      const [loss, zero, gain] = [...document.querySelectorAll('.trend-bar')].map(el => el.getBoundingClientRect());
+      const baseline = (zero.top + zero.bottom) / 2;
+      const chronological = week.every((x, i) => i === 0 || x > week[i - 1]);
+      const axes = document.querySelector('.trend-axis-label').textContent === 'BB/100'
+        && document.querySelector('.trend-axis span:nth-child(2)').textContent === '0'
+        && Math.abs(loss.top - baseline) <= 1 && Math.abs(gain.bottom - baseline) <= 1;
+      return { columns: rows.filter(row => row.offsetTop === rows[0].offsetTop).length, fit, chronological, axes };
+    })()`), { columns, fit: true, chronological: true, axes: true }, `hand and chart layout on ${width}px`);
   }
   await run(`import('/source/js/core/mode.js').then(mode => mode.setPlayMoney(false))`);
   await wait('.player-recent .empty');

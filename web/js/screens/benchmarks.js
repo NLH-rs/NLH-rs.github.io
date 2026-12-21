@@ -19,7 +19,9 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 // don't send the optional owner ID, so their model rows stay unlinked.
 const profilePath = (player, models) => {
   const id = models ? player.player_id : player.id;
-  return id ? href('player', id) : null;
+  if (!id || (models && !player.id)) return null;
+  const path = href('player', id);
+  return models ? `${path}?${new URLSearchParams({ benchmark_key: player.id })}` : path;
 };
 
 // One row, loaded or not. The placeholder uses the same markup and classes, so
@@ -52,8 +54,8 @@ const sortItems = (models = false) => [{ key: 'bb_per_100', label: 'BB/100', ico
   { key: 'name', label: models ? t('benchmark.modelAlias') : t('common.player'), icon: models ? 'key' : 'profile' }];
 
 const poster = (totals, share, modeTag = null) => h('header', { class: 'poster poster-leaderboard' },
-  h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')),
-    h('div', { class: 'rank-actions' }, totals, share)));
+  h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')), totals),
+  share);
 
 /**
  * The page before the room is known: the poster, the three filter rows and the
@@ -64,7 +66,7 @@ export function benchmarksSkeleton() {
   const field = name => h('div', { class: `rank-field rank-field-${name} rank-field-sk` }, sk('line', 'w-30'), sk('line', 'w-60 rank-value-sk'));
   const pick = (name, count) => sk('btn', `format-picker rank-picker-${count} rank-pick-${name}`);
   return h('div', { class: 'catalog benchmarks', role: 'status', 'aria-busy': 'true', 'aria-label': t('benchmark.loading') },
-    poster(h('div', { class: 'totals' }, totalsSkeleton()), sk('btn', 'rank-share-sk')),
+     poster(h('div', { class: 'totals' }, totalsSkeleton()), sk('btn', 'rank-share')),
     h('div', { class: 'rank-filters' },
       h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('players', 3), pick('kind', 3), pick('order', 2)),
       h('div', { class: 'rank-strips' },
@@ -217,8 +219,8 @@ export function mountBenchmarks(host, { params }) {
   }
 
   const total = h('div', { class: 'totals', role: 'status' }, totalsSkeleton());
-  const shareButton = button({
-    label: t('benchmark.share'), icon: 'share', collapse: false, size: 'sm',
+  const shareButton = iconButton({
+    label: t('benchmark.share'), icon: 'share', variant: 'secondary', size: 'sm', class: 'rank-share',
     disabled: true, 'aria-haspopup': 'dialog', onclick: share,
   });
   let shareDialog = null;
