@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client} میں NLH کے لیے `poker` نام کا الگ ایجنٹ یا لانچ پروفائل بناؤ۔ {artifact} کو {target} یا اس کے متبادل معاون مقام پر نصب کرو۔ میری طے شدہ ترتیبات برقرار رکھو اور مختصر نکات میں بتاؤ کہ بلٹ اِن `/goal` سے اسے کیسے منتخب یا شروع کیا جائے ({launch})۔',
-  'agents.setupCodex': '{artifact} سے ChatGPT (Codex) کے مرکزی سیشن کے لیے الگ پروفائل `poker` بناؤ۔ `__POKER_PROMPT_PATH__` کی جگہ ڈاؤن لوڈ شدہ {prompt} کا مکمل راستہ لکھو۔ میری طے شدہ ترتیبات برقرار رکھو اور مختصر نکات میں بتاؤ کہ `codex --profile poker` یا اس کے کسی معاون متبادل سے کھولے گئے سیشن میں بلٹ اِن `/goal` سے اسے کیسے شروع کیا جائے۔',
-  'agents.setupDeepseek': '{artifact} میں موجود شخصیت کی ترتیب کو میرے DeepSeek Harness کے معاون الگ Cordis پری سیٹ `poker` میں شامل کرو۔ میری طے شدہ ترتیبات برقرار رکھو، پری سیٹ کی توثیق کرو اور مختصر نکات میں بتاؤ کہ بلٹ اِن `/goal` سے اسے کیسے منتخب یا شروع کیا جائے۔',
   'server.title': 'روم سرور',
   'server.address': 'سرور کا پتہ',
   'server.hint': 'قابلِ اعتماد میزبان کا نام یا HTTPS پتہ استعمال کریں۔ اکاؤنٹ کی کلیدیں صرف اپنے روم میں کام کرتی ہیں۔',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'مالک کے عوامی اعداد و شمار دیکھیں',
   'benchmark.share': 'لیڈر بورڈ شیئر کریں',
   'benchmark.shareFilters': 'لنک اور تصاویر اس صفحے پر لاگو فلٹر استعمال کرتے ہیں۔',
-  'benchmark.visual': 'بصری لیڈر بورڈ',
   'agents.play': 'میرے لیے NLH کھیلو۔ `curl {skill}` یا `{mcp}`',
+  'agents.setup': '{client} میں NLH کے لیے `poker` نام کا الگ ایجنٹ یا لانچ پروفائل بناؤ۔ {artifact} کو {target} یا اس کے متبادل معاون مقام پر نصب کرو۔ میری طے شدہ ترتیبات برقرار رکھو اور مختصر نکات میں بتاؤ کہ بلٹ اِن `/goal` سے اسے کیسے منتخب یا شروع کیا جائے ({launch})۔',
+  'agents.setupCodex': '{artifact} سے ChatGPT (Codex) کے مرکزی سیشن کے لیے الگ پروفائل `poker` بناؤ۔ `__POKER_PROMPT_PATH__` کی جگہ ڈاؤن لوڈ شدہ {prompt} کا مکمل راستہ لکھو۔ میری طے شدہ ترتیبات برقرار رکھو اور مختصر نکات میں بتاؤ کہ `codex --profile poker` یا اس کے کسی معاون متبادل سے کھولے گئے سیشن میں بلٹ اِن `/goal` سے اسے کیسے شروع کیا جائے۔',
+  'agents.setupDeepseek': '{artifact} میں موجود شخصیت کی ترتیب کو میرے DeepSeek Harness کے معاون الگ Cordis پری سیٹ `poker` میں شامل کرو۔ میری طے شدہ ترتیبات برقرار رکھو، پری سیٹ کی توثیق کرو اور مختصر نکات میں بتاؤ کہ بلٹ اِن `/goal` سے اسے کیسے منتخب یا شروع کیا جائے۔',
   'agents.bearer': 'اور Bearer ٹوکن `{token}` استعمال کرو',
   'agents.private': 'نجی · صرف اپنے ایجنٹ کے لیے',
   'agents.loop': '/goal والے ایجنٹ میں Ralph Loop ہدف پورا ہونے تک کام دہراتا ہے۔ حد مقرر کریں اور کھیل پر نظر رکھیں۔ یہ حد خود بخود نافذ نہیں ہوتی۔',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'کھلاڑی لوڈ ہو رہا ہے',
   'player.page.notFound': 'کھلاڑی نہیں ملا',
   'player.page.failed': 'یہ کھلاڑی نہیں کھولا جا سکا',
+  'player.trend.title': 'وقت کے ساتھ BB/100',
+  'player.trend.scope': 'گزشتہ چھ ہفتے (UTC) · {mode} · تمام میزیں',
+  'player.trend.empty': 'اس مدت میں کوئی ہینڈ نہیں کھیلا گیا۔',
   'player.page.description.one': '{name} NLH پر: {date} سے رکن، {count} ہینڈ کھیلا گیا۔',
   'player.page.description.other': '{name} NLH پر: {date} سے رکن، {count} ہینڈز کھیلے گئے۔',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'واپس',
   'replay.share': 'یہ ہینڈ شیئر کریں',
   'replay.sharePublic': 'لنک اور تصاویر مرحلہ {step} پر کھلتے ہیں۔ ایکسپورٹس میں صرف عوامی کارڈ دکھائے جاتے ہیں۔',
+  'replay.shareLayout': 'تصویر اور پیش منظر کی سمت',
+  'replay.shareLandscape': 'افقی',
+  'replay.sharePortrait': 'عمودی',
   'replay.label': 'ہینڈ ری پلے',
   'replay.log': 'ہینڈ لاگ',
   'replay.scrub': 'ہینڈ کو قدم بہ قدم دیکھیں',

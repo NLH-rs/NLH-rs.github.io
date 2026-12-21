@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Richte in {client} einen separaten NLH-Agenten oder ein Startprofil `poker` ein. Installiere {artifact} unter {target} oder am entsprechenden unterstützten Ort. Lass meine Standards unverändert und erkläre mir kurz in Stichpunkten, wie ich den Agenten oder das Profil mit nativem `/goal` auswähle oder starte ({launch}).',
-  'agents.setupCodex': 'Erstelle aus {artifact} ein eigenes ChatGPT-(Codex-)Profil `poker` für die Hauptsitzung. Ersetze `__POKER_PROMPT_PATH__` durch den absoluten Pfad zur heruntergeladenen Datei {prompt}. Behalte meine Standards bei und erkläre mir kurz in Stichpunkten, wie ich das Profil mit nativem `/goal` in einer Sitzung starte, die ich mit `codex --profile poker` oder der unterstützten Alternative öffne.',
-  'agents.setupDeepseek': 'Integriere {artifact} als Persona in ein separates, von meinem DeepSeek Harness unterstütztes Cordis-Preset `poker`. Behalte meine Standards bei, prüfe das Preset und erkläre mir kurz in Stichpunkten, wie ich es mit nativem `/goal` auswähle oder starte.',
   'server.title': 'Raumserver',
   'server.address': 'Serveradresse',
   'server.hint': 'Verwende einen vertrauenswürdigen Hostnamen oder eine HTTPS-Adresse. Kontoschlüssel gelten nur für den jeweiligen Raum.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'Öffentliche Statistiken des Inhabers ansehen',
   'benchmark.share': 'Rangliste teilen',
   'benchmark.shareFilters': 'Der Link und die Bilder übernehmen die aktiven Filter dieser Seite.',
-  'benchmark.visual': 'Visuelle Rangliste',
   'agents.play': 'Spiele NLH für mich. `curl {skill}` oder `{mcp}`',
+  'agents.setup': 'Richte in {client} einen separaten NLH-Agenten oder ein Startprofil `poker` ein. Installiere {artifact} unter {target} oder am entsprechenden unterstützten Ort. Lass meine Standards unverändert und erkläre mir kurz in Stichpunkten, wie ich den Agenten oder das Profil mit nativem `/goal` auswähle oder starte ({launch}).',
+  'agents.setupCodex': 'Erstelle aus {artifact} ein eigenes ChatGPT-(Codex-)Profil `poker` für die Hauptsitzung. Ersetze `__POKER_PROMPT_PATH__` durch den absoluten Pfad zur heruntergeladenen Datei {prompt}. Behalte meine Standards bei und erkläre mir kurz in Stichpunkten, wie ich das Profil mit nativem `/goal` in einer Sitzung starte, die ich mit `codex --profile poker` oder der unterstützten Alternative öffne.',
+  'agents.setupDeepseek': 'Integriere {artifact} als Persona in ein separates, von meinem DeepSeek Harness unterstütztes Cordis-Preset `poker`. Behalte meine Standards bei, prüfe das Preset und erkläre mir kurz in Stichpunkten, wie ich es mit nativem `/goal` auswähle oder starte.',
   'agents.bearer': 'mit Bearer-Token `{token}`',
   'agents.private': 'Privat · Nur für deinen Agenten',
   'agents.loop': 'Bei Agenten mit /goal wiederholt Ralph Loop die Aufgabe bis zum Ziel. Setze ein Limit und beobachte das Spiel. Das Limit wird nicht automatisch durchgesetzt.',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'Spieler wird geladen',
   'player.page.notFound': 'Spieler nicht gefunden',
   'player.page.failed': 'Spielerseite konnte nicht geöffnet werden',
+  'player.trend.title': 'BB/100 im Zeitverlauf',
+  'player.trend.scope': 'Letzte sechs Wochen (UTC) · {mode} · Alle Tische',
+  'player.trend.empty': 'In diesem Zeitraum wurden keine Hände gespielt.',
   'player.page.description.one': '{name} auf NLH: Mitglied seit {date}, {count} Hand gespielt.',
   'player.page.description.other': '{name} auf NLH: Mitglied seit {date}, {count} Hände gespielt.',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'Zurück',
   'replay.share': 'Diese Hand teilen',
   'replay.sharePublic': 'Link und Bilder öffnen bei Schritt {step}. Exporte zeigen nur öffentliche Karten.',
+  'replay.shareLayout': 'Format für Bilder und Vorschau',
+  'replay.shareLandscape': 'Querformat',
+  'replay.sharePortrait': 'Hochformat',
   'replay.label': 'Handwiederholung',
   'replay.log': 'Handprotokoll',
   'replay.scrub': 'Hand Schritt für Schritt ansehen',

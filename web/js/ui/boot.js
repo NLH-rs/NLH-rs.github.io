@@ -3,6 +3,7 @@
 import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { invitedBy } from '../core/invitations.js';
+import { playMoney } from '../core/mode.js';
 import { session } from '../core/session.js';
 import { authorizeSkeleton } from '../screens/authorize.js';
 import { benchmarksSkeleton } from '../screens/benchmarks.js';
@@ -52,9 +53,11 @@ function skeletonFor(route) {
       return wrap('page tourney-page', block('tourney-hero', header), block('tourney-cta', action),
         block('tourney-tabs', tabs), block('tourney-body', payouts));
     }
-    case 'cashier':
-      return wrap('page cashier', block('cashier-head', h('h1', null, t('title.cashier')), block('cashier-tabs', tabs(4))),
+    case 'cashier': {
+      const play = playMoney();
+      return wrap('page cashier', block('cashier-head', h('h1', null, t('title.cashier')), block(`cashier-tabs${play ? ' is-play' : ''}`, tabs(play ? 1 : 4))),
         block('cashier-body', session.signedIn ? cashierSkeleton(route.tab, route.params.get('asset')) : guest()));
+    }
     case 'player':
       return wrap('page player-page', loadingPlayer(route.id === session.id));
     case 'profile': {

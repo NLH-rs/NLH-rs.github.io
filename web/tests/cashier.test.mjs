@@ -6,7 +6,7 @@ import { Node } from './dom-fixture.mjs';
 const storage = new Map([['nlh.room@https%3A%2F%2Froom.test.session', JSON.stringify({ token: 'test-member', id: 'member' })]]);
 const toasts = new Node('div');
 globalThis.Node = Node;
-globalThis.window = new EventTarget();
+globalThis.window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
 globalThis.history = { replaceState() {} };
 globalThis.location = new URL('https://room.test/cashier/balances');
 globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
@@ -18,6 +18,7 @@ globalThis.document = Object.assign(new EventTarget(), {
   getElementById: () => toasts,
 });
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 const { mountCashier, openDeposit, waitingText, withdrawLimits } = await import('../js/screens/cashier.js');
 const { playMoney, setPlayMoney, togglePlayMoney } = await import('../js/core/mode.js');
 const { parse, routeChanged } = await import('../js/core/router.js');
@@ -69,7 +70,7 @@ test('Balances switches the lobby mode, summary and rows in place', async (ctx) 
   account.value = { me: { balances: { usdc: 100 }, games: { tables: [{ asset: 'play' }] } } };
   const root = new Node('div');
   const screen = mountCashier(root, route('balances'));
-  ctx.after(() => screen.destroy());
+  ctx.after(() => { screen.destroy(); setPlayMoney(false); });
   assert.equal(root.querySelector('.practice'), undefined, 'the switch lives in the masthead');
   const row = () => root.querySelector('.bal-name')?.querySelector('strong').textContent;
   const inPlay = () => root.querySelectorAll('.stat')[1].querySelector('strong').textContent;
@@ -93,10 +94,12 @@ test('Balances switches the lobby mode, summary and rows in place', async (ctx) 
   assert.equal(storage.get('nlh.room@https%3A%2F%2Froom.test.playMoney.member'), 'true');
   assert.equal(row(), 'PLAY');
   assert.equal(inPlay(), '1');
-  assert.equal(root.querySelector('.bal-actions').children.length, 0);
+  assert.equal(root.querySelector('.bal-actions'), undefined, 'play rows have no action slot');
+  assert.deepEqual(root.querySelectorAll('[role="tab"]').map((tab) => tab.id), ['cashier-tab-balances']);
 
   togglePlayMoney();
   assert.equal(root.querySelectorAll('.bal-row').length, 2);
+  assert.equal(root.querySelectorAll('[role="tab"]').length, 4);
   togglePlayMoney();
   screen.update(route('balances'));
   assert.equal(playMoney(), true);
@@ -115,6 +118,7 @@ test('withdrawal payout actions keep their slots through loading, saving and for
     return Response.json({});
   });
   await loadAssets();
+  setPlayMoney(false);
   account.value = null;
   const root = new Node('div');
   const screen = mountCashier(root, route('withdraw', { asset: 'play' }));
@@ -196,6 +200,7 @@ test('a pending withdrawal says when it will be sent until that time has passed'
 test('the withdraw form caps the amount at what is unlocked and explains the rest', async (ctx) => {
   ctx.mock.method(globalThis, 'fetch', async () => Response.json([real, play]));
   await loadAssets();
+  setPlayMoney(false);
   account.value = { me: { balances: { usdc: 100 }, withdrawable: { usdc: 40 }, locked: { usdc: 60 } } };
   const root = new Node('div');
   const screen = mountCashier(root, route('withdraw', { asset: 'usdc' }));
@@ -222,10 +227,10 @@ test('the withdraw form caps the amount at what is unlocked and explains the res
   assert.doesNotMatch(root.textContent, new RegExp(t('cashier.lockedMax', { amount: '' }).trim()));
 });
 
-test('cashier tabs keep a labelled panel and handle guest and play-only routes', async (ctx) => {
+test('real-money cashier tabs keep a labelled panel and handle guest routes', async (ctx) => {
   ctx.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(new URL(url).pathname, '/v1/assets');
-    return Response.json([play]);
+    return Response.json([real]);
   });
   await loadAssets();
   account.value = { me: { balances: {} } };
@@ -256,11 +261,43 @@ test('cashier tabs keep a labelled panel and handle guest and play-only routes',
   session.adopt({ token: 'test-member', id: 'member' });
   assert.equal(panel.querySelector('h2').textContent, t('cashier.tab.history'));
   assert.equal(panel.querySelector('.empty').textContent, t('cashier.noTransactions'));
-  for (const [tab, key] of [['deposit', 'playOnlyDeposit'], ['withdraw', 'playOnlyWithdraw']]) {
+});
+
+test('Play money keeps only Balances, including transfer URLs and loading states', async (ctx) => {
+  ctx.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(new URL(url).pathname, '/v1/assets');
+    return Response.json([real, play]);
+  });
+  await loadAssets();
+  setPlayMoney(false);
+  account.value = null;
+  const root = new Node('div');
+  const screen = mountCashier(root, route('withdraw'));
+  ctx.after(() => { screen.destroy(); setPlayMoney(false); });
+  const panel = root.querySelector('[role="tabpanel"]');
+  assert.ok(panel.querySelector('.wd-fields'));
+  root.querySelector('[aria-selected="true"]').focus();
+  setPlayMoney(true);
+  const balances = root.querySelector('[aria-selected="true"]');
+  assert.equal(balances.id, 'cashier-tab-balances');
+  assert.equal(document.activeElement, balances);
+  assert.equal(panel.getAttribute('aria-labelledby'), balances.id);
+  for (const tab of ['deposit', 'withdraw', 'history']) {
     screen.update(route(tab));
-    assert.equal(panel.querySelector('h2').textContent, t(`cashier.tab.${tab}`));
-    assert.equal(panel.querySelector('.empty').textContent, t(`cashier.${key}`));
+    assert.deepEqual(root.querySelectorAll('[role="tab"]'), [balances]);
+    assert.equal(panel.dataset.tab, 'balances');
+    assert.ok(panel.querySelector('.balances-loading'));
+    assert.equal(panel.querySelector('.bal-actions'), undefined);
   }
+  const { bootSkeleton } = await import('../js/ui/boot.js');
+  const boot = bootSkeleton(route('deposit'));
+  assert.equal(boot.querySelector('.sk-tabs').children.length, 1);
+  assert.ok(boot.querySelector('.balances-loading'));
+  assert.equal(boot.querySelector('.bal-actions'), undefined);
+  account.value = { me: { balances: { play: 10 } } };
+  account.changed.emit(account.value);
+  assert.ok(panel.querySelector('.bal-row'));
+  assert.equal(panel.querySelector('.bal-actions'), undefined);
 });
 
 test('deposit retries in the same sheet and keeps targeted routes and dialogs on the requested network', async (ctx) => {

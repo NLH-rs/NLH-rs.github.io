@@ -17,41 +17,54 @@ export function shareExports(path, query, formats) {
   });
 }
 
-export function openShare({ title, subtitle, url, exports, opener, onClose }) {
+export function openShare({ title, subtitle, url, exports, options = null, opener, onClose }) {
   const link = h('input', {
     class: 'input', dir: 'ltr', type: 'url', readonly: true, value: url,
     'aria-label': t('share.link'), onfocus: () => link.select(),
   });
   const status = h('p', { class: 'share-status small', role: 'status' });
   const copy = async () => {
+    const value = link.value;
     try {
-      await navigator.clipboard.writeText(url);
-      status.textContent = t('replay.linkCopied');
+      await navigator.clipboard.writeText(value);
+      if (link.value === value) status.textContent = t('replay.linkCopied');
     } catch {
+      if (link.value !== value) return;
       link.focus();
       status.textContent = t('common.copyBlocked');
     }
   };
   const nativeShare = async () => {
     try {
-      await navigator.share({ title, url });
+      await navigator.share({ title, url: link.value });
     } catch (error) {
       if (error?.name !== 'AbortError') status.textContent = t('error.fallback');
     }
   };
-  return openModal({
+  const exportLinks = new Map(exports.map(({ format, href }) => [format, button({
+    label: format.toUpperCase(), href, target: '_blank', rel: 'noopener noreferrer', size: 'sm',
+  })]));
+  const modal = openModal({
     icon: 'share', title, subtitle, size: 'sm', opener, onClose,
     body: [
+      options,
       link,
       h('div', { class: 'share-actions' },
         button({ label: t('common.copy'), icon: 'copy', variant: 'primary', onclick: copy }),
         typeof navigator.share === 'function'
           ? button({ label: t('share.send'), icon: 'share', collapse: false, onclick: nativeShare }) : null),
       exports.length ? h('div', { class: 'share-actions', role: 'group', 'aria-label': t('share.exports') },
-        exports.map(({ format, href }) => button({
-          label: format.toUpperCase(), href, target: '_blank', rel: 'noopener noreferrer', size: 'sm',
-        }))) : null,
+        [...exportLinks.values()]) : null,
       status,
     ],
   });
+  return {
+    ...modal,
+    // Change destinations without replacing the picker, the focused control, or the export links.
+    updateLinks({ url, exports }) {
+      link.value = url;
+      status.textContent = '';
+      for (const { format, href } of exports) exportLinks.get(format)?.setAttribute('href', href);
+    },
+  };
 }

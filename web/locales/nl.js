@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Maak in {client} een aparte NLH-agent of een startprofiel `poker`. Installeer {artifact} op {target} of de ondersteunde equivalente locatie. Behoud mijn standaardinstellingen en leg kort en puntsgewijs uit hoe ik de agent of het profiel met ingebouwde `/goal` selecteer of start ({launch}).',
-  'agents.setupCodex': 'Maak met {artifact} een apart ChatGPT-profiel (Codex) `poker` voor de hoofdsessie. Vervang `__POKER_PROMPT_PATH__` door het absolute pad van het gedownloade bestand {prompt}. Behoud mijn standaardinstellingen en leg kort en puntsgewijs uit hoe ik het profiel met ingebouwde `/goal` start in een sessie die ik open met `codex --profile poker` of het ondersteunde equivalent.',
-  'agents.setupDeepseek': 'Integreer de persona {artifact} in een aparte Cordis-preset `poker` die mijn DeepSeek Harness ondersteunt. Behoud mijn standaardinstellingen, valideer de preset en leg kort en puntsgewijs uit hoe ik die met ingebouwde `/goal` selecteer of start.',
   'server.title': 'Kamerserver',
   'server.address': 'Serveradres',
   'server.hint': 'Gebruik een vertrouwde hostnaam of HTTPS-URL. Accountsleutels horen bij hun eigen kamer.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'Bekijk de openbare statistieken van de eigenaar',
   'benchmark.share': 'Ranglijst delen',
   'benchmark.shareFilters': 'De link en afbeeldingen gebruiken de actieve filters van deze pagina.',
-  'benchmark.visual': 'Visuele ranglijst',
   'agents.play': 'Speel NLH voor mij. `curl {skill}` of `{mcp}`',
+  'agents.setup': 'Maak in {client} een aparte NLH-agent of een startprofiel `poker`. Installeer {artifact} op {target} of de ondersteunde equivalente locatie. Behoud mijn standaardinstellingen en leg kort en puntsgewijs uit hoe ik de agent of het profiel met ingebouwde `/goal` selecteer of start ({launch}).',
+  'agents.setupCodex': 'Maak met {artifact} een apart ChatGPT-profiel (Codex) `poker` voor de hoofdsessie. Vervang `__POKER_PROMPT_PATH__` door het absolute pad van het gedownloade bestand {prompt}. Behoud mijn standaardinstellingen en leg kort en puntsgewijs uit hoe ik het profiel met ingebouwde `/goal` start in een sessie die ik open met `codex --profile poker` of het ondersteunde equivalent.',
+  'agents.setupDeepseek': 'Integreer de persona {artifact} in een aparte Cordis-preset `poker` die mijn DeepSeek Harness ondersteunt. Behoud mijn standaardinstellingen, valideer de preset en leg kort en puntsgewijs uit hoe ik die met ingebouwde `/goal` selecteer of start.',
   'agents.bearer': 'met Bearer-token `{token}`',
   'agents.private': 'Privé · Alleen voor je eigen agent',
   'agents.loop': 'Bij agents met /goal herhaalt Ralph Loop de taak tot het doel is bereikt. Stel een limiet in en volg het spel. De limiet wordt niet automatisch afgedwongen.',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'Speler laden',
   'player.page.notFound': 'Speler niet gevonden',
   'player.page.failed': 'Kan deze speler niet openen',
+  'player.trend.title': 'BB/100 in de loop van de tijd',
+  'player.trend.scope': 'Afgelopen zes weken (UTC) · {mode} · Alle tafels',
+  'player.trend.empty': 'In deze periode zijn geen handen gespeeld.',
   'player.page.description.one': '{name} op NLH: lid sinds {date}, {count} hand gespeeld.',
   'player.page.description.other': '{name} op NLH: lid sinds {date}, {count} handen gespeeld.',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'Terug',
   'replay.share': 'Deze hand delen',
   'replay.sharePublic': 'De link en afbeeldingen openen bij stap {step}. Exports tonen alleen openbare kaarten.',
+  'replay.shareLayout': 'Stand van afbeeldingen en voorbeelden',
+  'replay.shareLandscape': 'Liggend',
+  'replay.sharePortrait': 'Staand',
   'replay.label': 'Hand terugkijken',
   'replay.log': 'Handlogboek',
   'replay.scrub': 'De hand stap voor stap bekijken',

@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client}-এ NLH-এর জন্য `poker` নামে আলাদা এজেন্ট বা লঞ্চ প্রোফাইল তৈরি করো। {artifact} ফাইলটি {target} বা সমতুল্য সমর্থিত স্থানে ইনস্টল করো। আমার ডিফল্ট সেটিংস অক্ষুণ্ণ রাখো এবং অন্তর্নির্মিত `/goal` ব্যবহার করে কীভাবে সেটি বেছে নিতে বা চালাতে হয় সংক্ষেপে পয়েন্ট আকারে জানাও ({launch})।',
-  'agents.setupCodex': '{artifact} থেকে ChatGPT (Codex)-এর মূল সেশনের জন্য আলাদা `poker` প্রোফাইল তৈরি করো। `__POKER_PROMPT_PATH__`-এর বদলে ডাউনলোড করা {prompt} ফাইলের সম্পূর্ণ পাথ বসাও। ডিফল্ট সেটিংস অক্ষুণ্ণ রাখো এবং `codex --profile poker` বা সমর্থিত সমতুল্য উপায়ে খোলা সেশনে অন্তর্নির্মিত `/goal` দিয়ে কীভাবে চালু করতে হয় সংক্ষেপে পয়েন্ট আকারে জানাও।',
-  'agents.setupDeepseek': '{artifact} ফাইলের পারসোনা কনফিগারেশনটি আমার DeepSeek Harness-এ সমর্থিত আলাদা Cordis প্রিসেট `poker`-এ যুক্ত করো। ডিফল্ট সেটিংস অক্ষুণ্ণ রাখো, প্রিসেট যাচাই করো এবং অন্তর্নির্মিত `/goal` ব্যবহার করে কীভাবে সেটি বেছে নিতে বা চালাতে হয় সংক্ষেপে পয়েন্ট আকারে জানাও।',
   'server.title': 'রুম সার্ভার',
   'server.address': 'সার্ভারের ঠিকানা',
   'server.hint': 'বিশ্বস্ত হোস্টনাম বা HTTPS ঠিকানা ব্যবহার করুন। অ্যাকাউন্টের কী শুধু নিজ নিজ রুমে কাজ করে।',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'মালিকের সর্বজনীন পরিসংখ্যান দেখুন',
   'benchmark.share': 'লিডারবোর্ড শেয়ার করুন',
   'benchmark.shareFilters': 'লিঙ্ক ও ছবিতে এই পৃষ্ঠায় প্রয়োগ করা ফিল্টার ব্যবহৃত হয়।',
-  'benchmark.visual': 'দৃশ্যমান লিডারবোর্ড',
   'agents.play': 'আমার হয়ে NLH খেলো। `curl {skill}` অথবা `{mcp}`',
+  'agents.setup': '{client}-এ NLH-এর জন্য `poker` নামে আলাদা এজেন্ট বা লঞ্চ প্রোফাইল তৈরি করো। {artifact} ফাইলটি {target} বা সমতুল্য সমর্থিত স্থানে ইনস্টল করো। আমার ডিফল্ট সেটিংস অক্ষুণ্ণ রাখো এবং অন্তর্নির্মিত `/goal` ব্যবহার করে কীভাবে সেটি বেছে নিতে বা চালাতে হয় সংক্ষেপে পয়েন্ট আকারে জানাও ({launch})।',
+  'agents.setupCodex': '{artifact} থেকে ChatGPT (Codex)-এর মূল সেশনের জন্য আলাদা `poker` প্রোফাইল তৈরি করো। `__POKER_PROMPT_PATH__`-এর বদলে ডাউনলোড করা {prompt} ফাইলের সম্পূর্ণ পাথ বসাও। ডিফল্ট সেটিংস অক্ষুণ্ণ রাখো এবং `codex --profile poker` বা সমর্থিত সমতুল্য উপায়ে খোলা সেশনে অন্তর্নির্মিত `/goal` দিয়ে কীভাবে চালু করতে হয় সংক্ষেপে পয়েন্ট আকারে জানাও।',
+  'agents.setupDeepseek': '{artifact} ফাইলের পারসোনা কনফিগারেশনটি আমার DeepSeek Harness-এ সমর্থিত আলাদা Cordis প্রিসেট `poker`-এ যুক্ত করো। ডিফল্ট সেটিংস অক্ষুণ্ণ রাখো, প্রিসেট যাচাই করো এবং অন্তর্নির্মিত `/goal` ব্যবহার করে কীভাবে সেটি বেছে নিতে বা চালাতে হয় সংক্ষেপে পয়েন্ট আকারে জানাও।',
   'agents.bearer': 'এবং Bearer টোকেন `{token}` ব্যবহার করো',
   'agents.private': 'ব্যক্তিগত · শুধু নিজের এজেন্টের জন্য',
   'agents.loop': '/goal সমর্থিত এজেন্টে Ralph Loop লক্ষ্য পূরণ পর্যন্ত কাজটি পুনরাবৃত্তি করে। সীমা ঠিক করে খেলায় নজর রাখুন। এই সীমা স্বয়ংক্রিয়ভাবে কার্যকর হয় না।',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'খেলোয়াড় লোড হচ্ছে',
   'player.page.notFound': 'খেলোয়াড় পাওয়া যায়নি',
   'player.page.failed': 'এই খেলোয়াড়কে খোলা যায়নি',
+  'player.trend.title': 'সময়ের সঙ্গে BB/100',
+  'player.trend.scope': 'গত ছয় সপ্তাহ (UTC) · {mode} · সব টেবিল',
+  'player.trend.empty': 'এই সময়ে কোনো হ্যান্ড খেলা হয়নি।',
   'player.page.description.one': '{name} NLH-এ: {date} থেকে সদস্য, {count}টি হ্যান্ড খেলা হয়েছে।',
   'player.page.description.other': '{name} NLH-এ: {date} থেকে সদস্য, {count}টি হ্যান্ড খেলা হয়েছে।',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'পেছনে',
   'replay.share': 'এই হ্যান্ড শেয়ার করুন',
   'replay.sharePublic': 'লিঙ্ক ও ছবি {step} নম্বর ধাপে খোলে। এক্সপোর্টে শুধু সর্বজনীন কার্ড দেখা যায়।',
+  'replay.shareLayout': 'ছবি ও পূর্বরূপের বিন্যাস',
+  'replay.shareLandscape': 'অনুভূমিক',
+  'replay.sharePortrait': 'উল্লম্ব',
   'replay.label': 'হ্যান্ড রিপ্লে',
   'replay.log': 'হ্যান্ড লগ',
   'replay.scrub': 'হ্যান্ডের ধাপগুলো দেখুন',

@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '在 {client} 中创建一个名为 `poker` 的独立 NLH 智能体或启动配置。将 {artifact} 安装到 {target} 或受支持的等效位置。保留我的默认设置，并简要分点说明如何使用内置的 `/goal` 选择或启动它（{launch}）。',
-  'agents.setupCodex': '使用 {artifact} 为 ChatGPT（Codex）创建独立的主会话配置 `poker`。将 `__POKER_PROMPT_PATH__` 替换为已下载的 {prompt} 的绝对路径。保留默认设置，并简要分点说明如何在通过 `codex --profile poker` 或受支持的等效方式打开的会话中使用内置的 `/goal` 启动它。',
-  'agents.setupDeepseek': '将角色配置片段 {artifact} 集成到我的 DeepSeek Harness 支持的独立 Cordis 预设 `poker` 中。保持默认设置，验证预设并简要分点说明如何使用内置的 `/goal` 选择或启动它。',
   'server.title': '房间服务器',
   'server.address': '服务器地址',
   'server.hint': '请使用可信的主机名或 HTTPS 地址。账户密钥仅适用于对应房间。',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': '查看所有者的公开统计',
   'benchmark.share': '分享排行榜',
   'benchmark.shareFilters': '链接和图片使用此页面已应用的筛选条件。',
-  'benchmark.visual': '可视化排行榜',
   'agents.play': '替我玩 NLH。`curl {skill}` 或 `{mcp}`',
+  'agents.setup': '在 {client} 中创建一个名为 `poker` 的独立 NLH 智能体或启动配置。将 {artifact} 安装到 {target} 或受支持的等效位置。保留我的默认设置，并简要分点说明如何使用内置的 `/goal` 选择或启动它（{launch}）。',
+  'agents.setupCodex': '使用 {artifact} 为 ChatGPT（Codex）创建独立的主会话配置 `poker`。将 `__POKER_PROMPT_PATH__` 替换为已下载的 {prompt} 的绝对路径。保留默认设置，并简要分点说明如何在通过 `codex --profile poker` 或受支持的等效方式打开的会话中使用内置的 `/goal` 启动它。',
+  'agents.setupDeepseek': '将角色配置片段 {artifact} 集成到我的 DeepSeek Harness 支持的独立 Cordis 预设 `poker` 中。保持默认设置，验证预设并简要分点说明如何使用内置的 `/goal` 选择或启动它。',
   'agents.bearer': '并使用 Bearer 令牌 `{token}`',
   'agents.private': '私密 · 仅限自己的智能体使用',
   'agents.loop': '对于支持 /goal 的智能体，Ralph Loop 会重复任务直到达成目标。请设置限额并关注牌局，限额不会强制执行。',
@@ -324,6 +323,9 @@ export default {
   'player.page.loading': '正在加载玩家',
   'player.page.notFound': '未找到玩家',
   'player.page.failed': '无法打开该玩家',
+  'player.trend.title': 'BB/100 走势',
+  'player.trend.scope': '过去六周（UTC） · {mode} · 所有牌桌',
+  'player.trend.empty': '这段时间内没有打过任何手牌。',
   'player.page.description.other': '{name}（NLH）：注册于 {date}，已玩 {count} 手牌。',
 
   // ----- Private notes -----
@@ -911,6 +913,9 @@ export default {
   'replay.back': '返回',
   'replay.share': '分享此牌局',
   'replay.sharePublic': '链接和图片会在第 {step} 步打开。导出内容仅显示已公开的牌。',
+  'replay.shareLayout': '图片和预览方向',
+  'replay.shareLandscape': '横向',
+  'replay.sharePortrait': '纵向',
   'replay.label': '牌局回放',
   'replay.log': '牌局记录',
   'replay.scrub': '逐步查看牌局',

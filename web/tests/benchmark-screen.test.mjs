@@ -272,25 +272,12 @@ test('benchmarks shares the room preference and restores applied controls from b
   assert.equal(rows[0].querySelector('bdi').getAttribute('title'), model.id, 'the searchable model ID is unchanged');
   assert.equal(rows[1].tag, 'div', 'never use a model ID as a profile ID');
 
-  const visual = host.querySelector('.rank-spotlight');
-  const slider = visual.querySelector('input');
-  const transport = visual.querySelector('.rank-spotlight-controls').querySelectorAll('button');
-  assert.equal(slider.getAttribute('aria-valuetext'), '#26: Model One');
-  assert.equal(transport[0].getAttribute('aria-disabled'), 'true');
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  transport[1].click();
-  t.mock.timers.tick(1900);
-  assert.equal(slider.getAttribute('aria-valuetext'), '#27: Model Two');
-  assert.equal(transport[2].getAttribute('aria-disabled'), 'true');
-  transport[1].click();
-  assert.equal(slider.value, '0', 'replay starts at the first row of the current page');
-  slider.value = '1';
-  slider.dispatchEvent(new Event('input'));
-  t.mock.timers.tick(1900);
-  assert.equal(slider.value, '1', 'scrubbing cancels autoplay');
+  assert.equal(host.querySelector('.rank-spotlight'), undefined);
 
   search.value = 'not applied';
-  const shareButton = host.querySelector('.rank-actions').querySelector('button');
+  const shareButton = host.querySelector('.poster-leaderboard').querySelector('.rank-actions').querySelector('button');
+  assert.equal(form.querySelector('.rank-actions'), undefined);
+  assert.equal(shareButton.classList.contains('btn-block'), false);
   shareButton.click();
   const dialog = document.body.querySelector('dialog');
   const url = new URL(dialog.querySelector('input').value);

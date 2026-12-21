@@ -3,6 +3,12 @@
 Notable changes to the browser and native client. This client release uses the
 same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
+## [0.30.0] - 2026-12-21
+
+- Share landscape or portrait hand images with the replay's theme, felt, and deck. Replay links preserve that look without changing saved preferences.
+- Streamline the leaderboard, show weekly BB/100 on player profiles, and fit recent hands into a responsive grid.
+- Keep crypto transfers out of the Play Money cashier, align profile sign-out with other trailing controls, and let replay player details close without reopening the hand log.
+
 ## [0.29.0] - 2026-12-21
 
 - Share filtered benchmarks as PNG or SVG, and step through a visual leaderboard.

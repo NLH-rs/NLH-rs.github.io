@@ -284,7 +284,7 @@ async function checkSizes({ origin, call, run, wait }, viewports) {
     assert.deepEqual(await check('after immediate cash-out'), before);
     const handUrl = (await run('location.href')).replace('/table/', '/hand/');
     await call('Page.navigate', { url: handUrl });
-    await wait('.replay-screen:not(.loading) .rlog-item.current');
+    await wait('.replay-screen:not(.loading) .seat-plate');
     const replayGeometry = `(() => {
       const box = el => el.getBoundingClientRect().toJSON();
       return {
@@ -319,12 +319,12 @@ async function checkSizes({ origin, call, run, wait }, viewports) {
     await crowded(false, viewport);
     const press = key => run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)} }))`);
     await press(language === 'fa' ? 'ArrowLeft' : 'ArrowRight');
-    await wait('.rlog-item[data-step="1"].current [aria-current="step"]');
+    assert.equal(await run(`document.querySelector('.rscrub').value`), '1');
     await click('.rspeed');
     await click('.rplay');
     await wait('.replay-screen.playing');
     await click('.rplay');
-    if (await run(`!!document.querySelector('.rlog-toggle').offsetWidth`)) {
+    if (await run(`document.querySelector('.rlog-toggle').getAttribute('aria-expanded') === 'false'`)) {
       await click('.rlog-toggle');
       await wait('.rlog-toggle[aria-expanded="true"]');
     }
@@ -334,6 +334,29 @@ async function checkSizes({ origin, call, run, wait }, viewports) {
     await press('End');
     await wait('.kind-result.current');
     assert.deepEqual(await replayCheck(), initial);
+    if (width === 390 && height === 844 || width === 1440) {
+      const paneClosed = () => run(`(() => {
+        const pane = document.querySelector('.rside');
+        return getComputedStyle(pane).display === 'none' && !pane.querySelector('.player-panel, .rlog') &&
+          document.querySelector('.rlog-toggle').getAttribute('aria-expanded') === 'false';
+      })()`);
+      await click('.seat-plate');
+      await wait('.rside.open .player-panel');
+      await click('.pane-close');
+      assert.ok(await paneClosed(), `${viewport}: player close dismisses the whole pane`);
+      if (width === 1440) {
+        const closed = await replayCheck();
+        assert.ok(closed.stage.width > initial.stage.width, 'a closed desktop pane leaves no empty column');
+      }
+      await click('.seat-plate');
+      await click('.rside .pane-bar .btn-ghost');
+      await wait('.rside.open .rlog');
+      await click('.seat-plate');
+      await press('Escape');
+      assert.ok(await paneClosed(), `${viewport}: Escape closes instead of showing the log`);
+      await click('.rlog-toggle');
+      await wait('.rside.open .rlog');
+    }
     console.log(`PASS ${viewport}: fixed live and replay controls, responsive seats`);
   }
 }

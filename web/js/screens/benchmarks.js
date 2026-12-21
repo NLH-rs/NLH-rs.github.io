@@ -10,7 +10,6 @@ import { roomTagline } from '../ui/brand.js';
 import { button, iconButton } from '../ui/button.js';
 import { avatar, chips, emptyState, errorText, sk, tokenMark, totalsSkeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
-import { rankPlayback } from '../ui/rank-playback.js';
 import { openShare, shareExports } from '../ui/share.js';
 
 const signed = n => fmtNumber(n, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
@@ -52,8 +51,9 @@ const sortItems = (models = false) => [{ key: 'bb_per_100', label: 'BB/100', ico
   { key: 'hands', label: t('benchmark.hands'), icon: 'hash' }, { key: 'last_played', label: t('benchmark.last'), icon: 'clock' },
   { key: 'name', label: models ? t('benchmark.modelAlias') : t('common.player'), icon: models ? 'key' : 'profile' }];
 
-const poster = (totals, modeTag = null) => h('header', { class: 'poster poster-leaderboard' },
-  h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')), totals));
+const poster = (totals, share, modeTag = null) => h('header', { class: 'poster poster-leaderboard' },
+  h('div', { class: 'poster-type' }, h('p', null, roomTagline(), modeTag), h('h1', null, t('benchmark.title')),
+    h('div', { class: 'rank-actions' }, totals, share)));
 
 /**
  * The page before the room is known: the poster, the three filter rows and the
@@ -64,7 +64,7 @@ export function benchmarksSkeleton() {
   const field = name => h('div', { class: `rank-field rank-field-${name} rank-field-sk` }, sk('line', 'w-30'), sk('line', 'w-60 rank-value-sk'));
   const pick = (name, count) => sk('btn', `format-picker rank-picker-${count} rank-pick-${name}`);
   return h('div', { class: 'catalog benchmarks', role: 'status', 'aria-busy': 'true', 'aria-label': t('benchmark.loading') },
-    poster(h('div', { class: 'totals' }, totalsSkeleton())),
+    poster(h('div', { class: 'totals' }, totalsSkeleton()), sk('btn', 'rank-share-sk')),
     h('div', { class: 'rank-filters' },
       h('div', { class: 'catalog-tools rank-tools' }, sk('btn', 'search'), pick('players', 3), pick('kind', 3), pick('order', 2)),
       h('div', { class: 'rank-strips' },
@@ -89,34 +89,10 @@ function placeholder(offset) {
     pager(offset, 0, null, 0));
 }
 
-function spotlight(players, offset, mode) {
-  const models = mode === 'key';
-  const max = Math.max(1, ...players.map(p => Math.abs(p.bb_per_100)));
-  return rankPlayback({
-    players, offset,
-    paintRank(p, rank) {
-      const profile = profilePath(p, models);
-      const sign = p.bb_per_100 < 0 ? 'negative' : 'positive';
-      return [
-        h('div', { class: 'rank-spotlight-player' },
-          avatar(p.name, p.id, '', { agent: models || mode === 'agent' }),
-          h('div', { class: 'rank-spotlight-name' },
-            h('bdi', { class: 'muted small', dir: 'ltr' }, `#${rank}`),
-            profile ? h('a', { href: profile, title: models ? t('benchmark.ownerStats') : null }, h('bdi', null, p.name)) : h('bdi', null, p.name))),
-        h('div', { class: 'rank-spotlight-score' }, h('strong', { dir: 'ltr' }, signed(p.bb_per_100)), ' BB/100'),
-        h('div', { class: 'rank-spotlight-bar', 'aria-hidden': 'true' },
-          h('span', { class: sign, vars: { score: `${Math.abs(p.bb_per_100) / max * 50}%` } })),
-        h('bdi', { class: 'muted small', dir: 'ltr' }, `±${fmtNumber(max, { maximumFractionDigits: 2 })} BB/100`),
-      ];
-    },
-  });
-}
-
-function results({ players, total }, offset, path, mode, visual) {
+function results({ players, total }, offset, path, mode) {
   const models = mode === 'key';
   if (!total) return h('div', { class: 'rank-sheet' }, emptyState({ iconName: 'trophy', title: models ? t('benchmark.emptyModels') : t('benchmark.empty') }));
   return h('div', { class: 'rank-sheet' },
-    visual?.el,
     h('ol', { class: 'rank-list', start: offset + 1 }, players.map((p, i) => rankRow(offset + i + 1, p, { models, agent: models || mode === 'agent' }))),
     pager(offset, total, path, players.length));
 }
@@ -247,10 +223,8 @@ export function mountBenchmarks(host, { params }) {
   });
   let shareDialog = null;
   let sharedQuery = null;
-  let visual = null;
   function share() {
     if (!sharedQuery || shareDialog) return;
-    visual?.pause();
     const current = path(offset);
     const separator = current.includes('?') ? '&' : '?';
     shareDialog = openShare({
@@ -261,15 +235,12 @@ export function mountBenchmarks(host, { params }) {
     });
   }
   function resetOutput() {
-    visual?.pause();
-    visual = null;
     shareDialog?.close();
     sharedQuery = null;
     shareButton.disabled = true;
   }
   const output = h('section', { class: 'rank-results' });
-  render(host, h('div', { class: 'catalog benchmarks' }, poster(total, modeTag), form,
-    h('div', { class: 'rank-actions' }, shareButton), output));
+  render(host, h('div', { class: 'catalog benchmarks' }, poster(total, shareButton, modeTag), form, output));
 
   const { from, to } = form.elements;
   function validate() {
@@ -345,8 +316,7 @@ export function mountBenchmarks(host, { params }) {
         render(total, h('span', { class: 'metric' }, h('small', null, models() ? t('benchmark.models') : t('tournament.players')), h('b', null, fmtInt(data.total))));
         sharedQuery = exportedQuery;
         shareButton.disabled = false;
-        visual = data.players.length ? spotlight(data.players, offset, filters.players) : null;
-        show(results(data, offset, path, filters.players, visual));
+        show(results(data, offset, path, filters.players));
       }
     } catch (error) {
       if (!active || mine !== latest) return;

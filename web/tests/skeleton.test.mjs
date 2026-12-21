@@ -131,9 +131,11 @@ test('an account that holds nothing is expected to see the deposit panel', () =>
 
 test('text placeholders sit in the elements of the text, and the player page keeps its sections', () => {
   const page = loadingPlayer(false);
-  assert.deepEqual(kids(page).map(el => classes(el)[0]), ['card', 'card', 'card']);
+  assert.deepEqual(kids(page).map(el => classes(el)[0]), ['card', 'card', 'card', 'card']);
   assert.ok(classes(page.querySelector('.identity').querySelector('h1')).includes('sk-text'));
   assert.ok(page.querySelector('.identity').querySelector('h1').querySelector('.sk'));
   assert.equal(page.querySelectorAll('.player-metric').length, 10);
-  assert.equal(kids(page)[1].querySelector('h2').getAttribute('class'), 'sk-heading', 'the heading is the loaded card\'s own element');
+  assert.equal(page.querySelector('.player-scorecard').querySelector('h2').getAttribute('class'), 'sk-heading', 'the heading is the loaded card\'s own element');
+  assert.equal(page.querySelector('.player-trend').querySelectorAll('.trend-week').length, 6);
+  assert.ok(page.querySelector('.player-recent').querySelector('.hand-list'));
 });

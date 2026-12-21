@@ -8,7 +8,7 @@ import { defaultDepositChips } from '../core/deposit-wallet.js';
 import { h, keyed, render } from '../core/dom.js';
 import { assetLabel, baseAmount, compareText, fmtInt, fmtWhen, isOnchain, networkLabel, networkName, networkOf, PLAY_NETWORK, shorten, tokenAmount, tokenAmountPlain } from '../core/format.js';
 import { hasMessage, t } from '../core/i18n.js';
-import { inMode, modeChanged } from '../core/mode.js';
+import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { payoutChange, validDestination } from '../core/payout.js';
 import { go, href, routeChanged } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
@@ -31,7 +31,7 @@ const TABS = [
   { key: 'withdraw', icon: 'withdraw' },
   { key: 'history', icon: 'history' },
 ];
-const cashierTab = (key) => TABS.some((tab) => tab.key === key) ? key : 'balances';
+const cashierTab = (key) => !playMoney() && TABS.some((tab) => tab.key === key) ? key : 'balances';
 const OPEN = new Set(['pending', 'signed', 'broadcast']);
 const BALANCE_ROW_HEIGHT = 64;
 const statusText = (status) => (hasMessage(`cashier.status.${status}`) ? t(`cashier.status.${status}`) : status);
@@ -51,9 +51,6 @@ export function withdrawLimits(me, assetId) {
 const neededChips = (value) => (/^\d+$/.test(value ?? '') && Number.isSafeInteger(Number(value)) ? Number(value) : 0);
 
 export function mountCashier(root, route) {
-  let tab = cashierTab(route.tab);
-  let wanted = route.params.get('asset');
-  let needed = neededChips(route.params.get('chips'));
   let cleanup = [];
 
   const tabs = h('div', { class: 'cashier-tabs' });
@@ -62,12 +59,16 @@ export function mountCashier(root, route) {
   render(root, page);
 
   function paintTabs() {
-    const pending = (account.value?.withdrawals ?? []).filter((w) => OPEN.has(w.status)).length;
+    const play = playMoney();
+    const tab = cashierTab(route.tab);
+    const items = play ? TABS.slice(0, 1) : TABS;
+    const pending = play ? 0 : (account.value?.withdrawals ?? []).filter((w) => OPEN.has(w.status)).length;
+    tabs.classList.toggle('is-play', play);
     const restoreFocus = tabs.contains(document.activeElement);
-    const changed = keyed(tabs, `${tab}:${pending}`, () => {
-      const nav = segmented({ label: t('cashier.sections'), value: tab, items: TABS.map((tb) => ({ ...tb, label: t(`cashier.tab.${tb.key}`), badge: tb.key === 'history' && pending ? String(pending) : undefined })), onChange: (key) => go(href('cashier', key)) });
+    const changed = keyed(tabs, `${play}:${tab}:${pending}`, () => {
+      const nav = segmented({ label: t('cashier.sections'), value: tab, items: items.map((tb) => ({ ...tb, label: t(`cashier.tab.${tb.key}`), badge: tb.key === 'history' && pending ? String(pending) : undefined })), onChange: (key) => go(href('cashier', key)) });
       nav.querySelectorAll('[role="tab"]').forEach((el, i) => {
-        el.id = `cashier-tab-${TABS[i].key}`;
+        el.id = `cashier-tab-${items[i].key}`;
         el.setAttribute('aria-controls', body.id);
       });
       return nav;
@@ -79,6 +80,9 @@ export function mountCashier(root, route) {
   function paintBody() {
     for (const c of cleanup) c();
     cleanup = [];
+    const tab = cashierTab(route.tab);
+    const wanted = route.params.get('asset');
+    const needed = neededChips(route.params.get('chips'));
     body.dataset.tab = tab;
     if (!session.signedIn) {
       render(body, guestCard());
@@ -94,6 +98,13 @@ export function mountCashier(root, route) {
   }
 
   const offAccount = account.changed.on(paintTabs);
+  const offMode = modeChanged.on((_, destination) => {
+    if (destination) return; // The router will update or unmount this screen.
+    paintTabs();
+    // Loaded balances already update in place. Refresh account-loading
+    // geometry or swap out a transfer panel that is no longer available.
+    if (body.dataset.tab !== cashierTab(route.tab) || !account.value) paintBody();
+  });
   const offSession = sessionChanged.on(() => {
     paintTabs();
     paintBody();
@@ -104,9 +115,7 @@ export function mountCashier(root, route) {
   return {
     update(next) {
       if (next.name !== 'cashier') return false;
-      tab = cashierTab(next.tab);
-      wanted = next.params.get('asset');
-      needed = neededChips(next.params.get('chips'));
+      route = next;
       paintTabs();
       paintBody();
       return true;
@@ -114,6 +123,7 @@ export function mountCashier(root, route) {
     destroy() {
       for (const c of cleanup) c();
       offAccount();
+      offMode();
       offSession();
     },
   };
@@ -160,7 +170,7 @@ export function cashierSkeleton(tab, wanted, needed = 0) {
     const assets = allAssets();
     const visible = assets.filter((a) => inMode(a.id));
     const count = assets.length ? Math.min(5, visible.length) : 5;
-    const onchain = !assets.length || visible.some(isOnchain);
+    const onchain = !playMoney() && (!assets.length || visible.some(isOnchain));
     return skeleton(t('cashier.loadingBalances'), [
       h('div', { class: 'bal-summary' }, stat(), stat()),
       balancesToolsSkeleton(),
@@ -168,7 +178,7 @@ export function cashierSkeleton(tab, wanted, needed = 0) {
         h('div', { class: 'bal-row' }, sk('circle', 'sk-token-mark'),
           h('span', { class: 'bal-name' }, sk('line', 'w-40'), sk('line', 'w-60')),
           h('span', { class: 'bal-amount' }, sk('line'), sk('line', 'w-70')),
-          h('span', { class: 'bal-actions' }, onchain && [sk('square'), sk('square')])))),
+          onchain && h('span', { class: 'bal-actions' }, sk('square'), sk('square'))))),
     ], 'bal-layout balances-loading');
   }
   if (tab === 'deposit') return depositCard(depositSkeleton(wanted));
@@ -220,14 +230,12 @@ function paintBalances(body) {
         tokenMark(asset),
         h('span', { class: 'bal-name' }, h('strong', null, asset.symbol), h('small', null, networkLabel(asset))),
         tip(h('span', { class: 'bal-amount' }, h('strong', null, onchain ? tokenAmount(chipsHeld, asset) : fmtInt(chipsHeld)), h('small', null, onchain ? t('amount.chips', { count: chipsHeld }) : t('amount.playChips'))), t(onchain ? 'cashier.amountTip' : 'cashier.playTip')),
-        onchain
-          ? h(
-              'span',
-              { class: 'bal-actions' },
-              iconButton({ icon: 'deposit', label: t('cashier.depositAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', href: `${href('cashier', 'deposit')}?asset=${encodeURIComponent(asset.id)}` }),
-              iconButton({ icon: 'withdraw', label: t('cashier.withdrawAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', href: `${href('cashier', 'withdraw')}?asset=${encodeURIComponent(asset.id)}` }),
-            )
-          : h('span', { class: 'bal-actions' }),
+        onchain && h(
+          'span',
+          { class: 'bal-actions' },
+          iconButton({ icon: 'deposit', label: t('cashier.depositAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', href: `${href('cashier', 'deposit')}?asset=${encodeURIComponent(asset.id)}` }),
+          iconButton({ icon: 'withdraw', label: t('cashier.withdrawAsset', { asset: assetLabel(asset) }), variant: 'secondary', size: 'sm', href: `${href('cashier', 'withdraw')}?asset=${encodeURIComponent(asset.id)}` }),
+        ),
       );
     },
     empty: () => h('div', { class: 'cb-empty' }, t('combo.empty')),

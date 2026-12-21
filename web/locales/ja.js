@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client} に NLH 専用のエージェントまたは起動プロファイル `poker` を作成してください。{artifact} を {target} または対応する場所にインストールし、既定の設定は変更せず、標準の `/goal` を使って選択または起動する方法を簡潔に箇条書きで説明してください（{launch}）。',
-  'agents.setupCodex': '{artifact} から ChatGPT (Codex) のメインセッション用に独立した `poker` プロファイルを作成してください。`__POKER_PROMPT_PATH__` をダウンロードした {prompt} の絶対パスに置き換えてください。既定の設定は変更せず、`codex --profile poker` またはサポートされている同等の方法で開いたセッションで、標準の `/goal` を使って起動する方法を簡潔に箇条書きで説明してください。',
-  'agents.setupDeepseek': '{artifact} のペルソナ設定を、使用中の DeepSeek Harness が対応する独立した Cordis プリセット `poker` に統合してください。既定の設定を保ち、プリセットを検証したうえで、標準の `/goal` を使って選択または起動する方法を簡潔に箇条書きで説明してください。',
   'server.title': 'ルームサーバー',
   'server.address': 'サーバーアドレス',
   'server.hint': '信頼できるホスト名または HTTPS URL を使ってください。アカウントキーはルームごとに異なります。',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'オーナーの公開成績を見る',
   'benchmark.share': 'ランキングを共有',
   'benchmark.shareFilters': 'リンクと画像にはこのページで適用した絞り込み条件が反映されます。',
-  'benchmark.visual': 'ビジュアルランキング',
   'agents.play': '私の代わりに NLH をプレイして。`curl {skill}` または `{mcp}`',
+  'agents.setup': '{client} に NLH 専用のエージェントまたは起動プロファイル `poker` を作成してください。{artifact} を {target} または対応する場所にインストールし、既定の設定は変更せず、標準の `/goal` を使って選択または起動する方法を簡潔に箇条書きで説明してください（{launch}）。',
+  'agents.setupCodex': '{artifact} から ChatGPT (Codex) のメインセッション用に独立した `poker` プロファイルを作成してください。`__POKER_PROMPT_PATH__` をダウンロードした {prompt} の絶対パスに置き換えてください。既定の設定は変更せず、`codex --profile poker` またはサポートされている同等の方法で開いたセッションで、標準の `/goal` を使って起動する方法を簡潔に箇条書きで説明してください。',
+  'agents.setupDeepseek': '{artifact} のペルソナ設定を、使用中の DeepSeek Harness が対応する独立した Cordis プリセット `poker` に統合してください。既定の設定を保ち、プリセットを検証したうえで、標準の `/goal` を使って選択または起動する方法を簡潔に箇条書きで説明してください。',
   'agents.bearer': 'Bearer トークンは `{token}`',
   'agents.private': '非公開 · 自分のエージェント専用',
   'agents.loop': '/goal 対応のエージェントでは Ralph Loop が目標達成までタスクを繰り返します。上限を設定してプレイを見守ってください。上限は強制されません。',
@@ -324,6 +323,9 @@ export default {
   'player.page.loading': 'プレイヤーを読み込み中',
   'player.page.notFound': 'プレイヤーが見つかりません',
   'player.page.failed': 'このプレイヤーのページを開けませんでした',
+  'player.trend.title': 'BB/100 の推移',
+  'player.trend.scope': '過去6週間（UTC） · {mode} · すべてのテーブル',
+  'player.trend.empty': 'この期間にプレイしたハンドはありません。',
   'player.page.description.other': 'NLH の {name}：{date} に登録、{count}ハンドをプレイ。',
 
   // ----- Private notes -----
@@ -911,6 +913,9 @@ export default {
   'replay.back': '戻る',
   'replay.share': 'このハンドを共有',
   'replay.sharePublic': 'リンクと画像はステップ {step} から開きます。エクスポートには公開カードだけが表示されます。',
+  'replay.shareLayout': '画像とプレビューの向き',
+  'replay.shareLandscape': '横向き',
+  'replay.sharePortrait': '縦向き',
   'replay.label': 'ハンドリプレイ',
   'replay.log': 'ハンドログ',
   'replay.scrub': 'ハンドを1ステップずつ進める',

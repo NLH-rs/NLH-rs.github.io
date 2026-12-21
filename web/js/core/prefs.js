@@ -73,17 +73,41 @@ function write(key, value) {
   }
 }
 
+let preview = null;
+export const activeAccent = () => preview?.accent ?? prefs.accent;
+
 function apply() {
-  const theme = prefs.theme === 'system' ? (systemLight.matches ? 'light' : 'dark') : prefs.theme;
+  const choice = preview?.theme ?? prefs.theme;
+  const theme = choice === 'system' ? (systemLight.matches ? 'light' : 'dark') : choice;
+  const felt = preview?.felt ?? prefs.felt;
   root.dataset.theme = theme;
-  root.dataset.deck = prefs.deck;
-  root.dataset.felt = prefs.felt;
-  applyRoomTheme(theme, prefs.felt, prefs.accent);
+  root.dataset.deck = preview?.deck ?? prefs.deck;
+  root.dataset.felt = felt;
+  applyRoomTheme(theme, felt, activeAccent());
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
 }
 
 export const prefs = { ...Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, read(k)])) };
+
+/** Use a replay link's appearance until its screen unmounts, without saving it. */
+export function previewAppearance(params) {
+  const values = {};
+  for (const [key, choices] of Object.entries({ theme: ['light', 'dark'], felt: felts(), deck: CHOICES.deck })) {
+    const value = params.get(key);
+    if (choices.includes(value)) values[key] = value;
+  }
+  const accent = params.get('accent');
+  if (isAccent(accent)) values.accent = accent.toLowerCase();
+  if (!Object.keys(values).length) return () => {};
+  preview = values;
+  apply();
+  return () => {
+    if (preview !== values) return;
+    preview = null;
+    apply();
+  };
+}
 
 export function setPref(key, value) {
   prefs[key] = value;

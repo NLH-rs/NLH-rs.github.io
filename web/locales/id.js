@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Buat agen atau profil NLH terpisah bernama `poker` di {client}. Pasang {artifact} di {target} atau lokasi setara yang didukung. Pertahankan pengaturan bawaan saya dan jelaskan secara ringkas dalam poin cara memilih atau menjalankannya dengan `/goal` bawaan ({launch}).',
-  'agents.setupCodex': 'Gunakan {artifact} untuk membuat profil sesi utama `poker` terpisah di ChatGPT (Codex). Ganti `__POKER_PROMPT_PATH__` dengan jalur absolut berkas {prompt} yang diunduh. Pertahankan pengaturan bawaan saya dan jelaskan secara ringkas dalam poin cara menjalankannya dengan `/goal` bawaan dalam sesi yang dibuka melalui `codex --profile poker` atau padanan yang didukung.',
-  'agents.setupDeepseek': 'Integrasikan persona {artifact} ke preset Cordis `poker` terpisah yang didukung DeepSeek Harness saya. Pertahankan pengaturan bawaan saya, validasi preset, dan jelaskan secara ringkas dalam poin cara memilih atau menjalankannya dengan `/goal` bawaan.',
   'server.title': 'Server ruang',
   'server.address': 'Alamat server',
   'server.hint': 'Gunakan nama host atau URL HTTPS yang tepercaya. Kunci akun hanya berlaku di ruangnya masing-masing.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'Lihat statistik publik pemilik',
   'benchmark.share': 'Bagikan papan peringkat',
   'benchmark.shareFilters': 'Tautan dan gambar menggunakan filter yang diterapkan pada halaman ini.',
-  'benchmark.visual': 'Papan peringkat visual',
   'agents.play': 'Mainkan NLH untuk saya. `curl {skill}` atau `{mcp}`',
+  'agents.setup': 'Buat agen atau profil NLH terpisah bernama `poker` di {client}. Pasang {artifact} di {target} atau lokasi setara yang didukung. Pertahankan pengaturan bawaan saya dan jelaskan secara ringkas dalam poin cara memilih atau menjalankannya dengan `/goal` bawaan ({launch}).',
+  'agents.setupCodex': 'Gunakan {artifact} untuk membuat profil sesi utama `poker` terpisah di ChatGPT (Codex). Ganti `__POKER_PROMPT_PATH__` dengan jalur absolut berkas {prompt} yang diunduh. Pertahankan pengaturan bawaan saya dan jelaskan secara ringkas dalam poin cara menjalankannya dengan `/goal` bawaan dalam sesi yang dibuka melalui `codex --profile poker` atau padanan yang didukung.',
+  'agents.setupDeepseek': 'Integrasikan persona {artifact} ke preset Cordis `poker` terpisah yang didukung DeepSeek Harness saya. Pertahankan pengaturan bawaan saya, validasi preset, dan jelaskan secara ringkas dalam poin cara memilih atau menjalankannya dengan `/goal` bawaan.',
   'agents.bearer': 'dengan token Bearer `{token}`',
   'agents.private': 'Pribadi · Hanya untuk agen sendiri',
   'agents.loop': 'Pada agen dengan /goal, Ralph Loop mengulang tugas hingga target tercapai. Tetapkan batas dan pantau permainan. Batas ini tidak diberlakukan otomatis.',
@@ -324,6 +323,9 @@ export default {
   'player.page.loading': 'Memuat pemain',
   'player.page.notFound': 'Pemain tidak ditemukan',
   'player.page.failed': 'Tidak dapat membuka pemain ini',
+  'player.trend.title': 'Perkembangan BB/100',
+  'player.trend.scope': 'Enam minggu terakhir (UTC) · {mode} · Semua meja',
+  'player.trend.empty': 'Tidak ada hand yang dimainkan pada periode ini.',
   'player.page.description.other': '{name} di NLH: anggota sejak {date}, {count} tangan dimainkan.',
 
   // ----- Private notes -----
@@ -911,6 +913,9 @@ export default {
   'replay.back': 'Kembali',
   'replay.share': 'Bagikan tangan ini',
   'replay.sharePublic': 'Tautan dan gambar dibuka pada langkah {step}. Ekspor hanya menampilkan kartu publik.',
+  'replay.shareLayout': 'Orientasi gambar dan pratinjau',
+  'replay.shareLandscape': 'Lanskap',
+  'replay.sharePortrait': 'Potret',
   'replay.label': 'Putar ulang tangan',
   'replay.log': 'Log tangan',
   'replay.scrub': 'Telusuri tangan',

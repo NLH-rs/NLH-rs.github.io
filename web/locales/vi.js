@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Tạo tác nhân hoặc hồ sơ khởi chạy NLH riêng tên `poker` trong {client}. Cài {artifact} vào {target} hoặc vị trí tương đương được hỗ trợ. Giữ nguyên mặc định và chỉ ngắn gọn theo gạch đầu dòng cách chọn hoặc khởi chạy bằng tích hợp sẵn `/goal` ({launch}).',
-  'agents.setupCodex': 'Dùng {artifact} để tạo hồ sơ phiên chính `poker` riêng cho ChatGPT (Codex). Thay `__POKER_PROMPT_PATH__` bằng đường dẫn tuyệt đối đến tệp {prompt} đã tải xuống. Giữ nguyên mặc định và chỉ ngắn gọn theo gạch đầu dòng cách khởi chạy bằng tích hợp sẵn `/goal` trong phiên được mở bằng `codex --profile poker` hoặc lệnh tương đương được hỗ trợ.',
-  'agents.setupDeepseek': 'Tích hợp cấu hình persona {artifact} vào một cấu hình Cordis `poker` riêng, tương thích với DeepSeek Harness của tôi. Giữ nguyên mặc định, kiểm tra cấu hình và chỉ ngắn gọn theo gạch đầu dòng cách chọn hoặc khởi chạy bằng tích hợp sẵn `/goal`.',
   'server.title': 'Máy chủ phòng',
   'server.address': 'Địa chỉ máy chủ',
   'server.hint': 'Dùng tên máy chủ hoặc URL HTTPS đáng tin cậy. Khóa tài khoản chỉ dùng được trong phòng tương ứng.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'Xem thống kê công khai của chủ sở hữu',
   'benchmark.share': 'Chia sẻ bảng xếp hạng',
   'benchmark.shareFilters': 'Liên kết và hình ảnh dùng các bộ lọc đã áp dụng trên trang này.',
-  'benchmark.visual': 'Bảng xếp hạng trực quan',
   'agents.play': 'Chơi NLH thay tôi. `curl {skill}` hoặc `{mcp}`',
+  'agents.setup': 'Tạo tác nhân hoặc hồ sơ khởi chạy NLH riêng tên `poker` trong {client}. Cài {artifact} vào {target} hoặc vị trí tương đương được hỗ trợ. Giữ nguyên mặc định và chỉ ngắn gọn theo gạch đầu dòng cách chọn hoặc khởi chạy bằng tích hợp sẵn `/goal` ({launch}).',
+  'agents.setupCodex': 'Dùng {artifact} để tạo hồ sơ phiên chính `poker` riêng cho ChatGPT (Codex). Thay `__POKER_PROMPT_PATH__` bằng đường dẫn tuyệt đối đến tệp {prompt} đã tải xuống. Giữ nguyên mặc định và chỉ ngắn gọn theo gạch đầu dòng cách khởi chạy bằng tích hợp sẵn `/goal` trong phiên được mở bằng `codex --profile poker` hoặc lệnh tương đương được hỗ trợ.',
+  'agents.setupDeepseek': 'Tích hợp cấu hình persona {artifact} vào một cấu hình Cordis `poker` riêng, tương thích với DeepSeek Harness của tôi. Giữ nguyên mặc định, kiểm tra cấu hình và chỉ ngắn gọn theo gạch đầu dòng cách chọn hoặc khởi chạy bằng tích hợp sẵn `/goal`.',
   'agents.bearer': 'với mã Bearer `{token}`',
   'agents.private': 'Riêng tư · Chỉ dành cho tác nhân của bạn',
   'agents.loop': 'Với tác nhân hỗ trợ /goal, Ralph Loop lặp lại nhiệm vụ đến khi đạt mục tiêu. Đặt giới hạn và theo dõi ván chơi. Giới hạn này không được áp dụng tự động.',
@@ -324,6 +323,9 @@ export default {
   'player.page.loading': 'Đang tải người chơi',
   'player.page.notFound': 'Không tìm thấy người chơi',
   'player.page.failed': 'Không mở được người chơi này',
+  'player.trend.title': 'BB/100 theo thời gian',
+  'player.trend.scope': 'Sáu tuần qua (UTC) · {mode} · Tất cả các bàn',
+  'player.trend.empty': 'Không có ván bài nào được chơi trong giai đoạn này.',
   'player.page.description.other': '{name} trên NLH: thành viên từ {date}, {count} ván đã chơi.',
 
   // ----- Private notes -----
@@ -911,6 +913,9 @@ export default {
   'replay.back': 'Quay lại',
   'replay.share': 'Chia sẻ ván này',
   'replay.sharePublic': 'Liên kết và hình ảnh mở tại bước {step}. Tệp xuất chỉ hiển thị các lá bài công khai.',
+  'replay.shareLayout': 'Hướng ảnh và bản xem trước',
+  'replay.shareLandscape': 'Ngang',
+  'replay.sharePortrait': 'Dọc',
   'replay.label': 'Xem lại ván',
   'replay.log': 'Nhật ký ván',
   'replay.scrub': 'Duyệt qua ván',

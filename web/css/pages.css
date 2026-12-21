@@ -369,6 +369,7 @@
 }
 .cashier-tabs .segmented [role="tab"] { min-height: var(--cashier-tab-h, var(--h)); font-weight: 800; }
 .cashier-tabs [role="tab"] svg { flex: none; }
+.cashier-tabs.is-play :is(.segmented, .sk-tabs) { grid-template-columns: minmax(0, 1fr); }
 .cashier :is(.cashier-body, .bal-layout, .card, .deposit-content),
 .deposit-modal :is(.card, .deposit-content) { gap: clamp(14px, 2vw, 24px); }
 .cashier-body, .bal-layout, .deposit-content { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); }

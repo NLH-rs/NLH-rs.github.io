@@ -8,7 +8,8 @@ import { room } from './room.js';
 import { roomCopy } from './room-copy.js';
 import { hashRouting } from './server.js';
 
-let current = { title: null, description: null, path: null, noindex: false };
+let current = { title: null, description: null, path: null, image: null, noindex: false };
+const defaultImages = new WeakMap();
 
 function tag(selector, create) {
   let el = document.head.querySelector(selector);
@@ -35,7 +36,7 @@ function paintAlternates(path) {
 }
 
 function paint() {
-  const { title, description, path, noindex } = current;
+  const { title, description, path, image, noindex } = current;
   const name = roomCopy(locale(), 'name', room.name);
   const tagline = roomCopy(locale(), 'tagline', room.tagline);
   document.title = title ? `${title} | ${name}` : tagline ? `${name} | ${tagline}` : name;
@@ -43,6 +44,10 @@ function paint() {
   for (const field of ['title', 'description']) {
     const value = field === 'title' ? document.title : document.querySelector('meta[name="description"]').content;
     for (const meta of document.querySelectorAll(`meta[property="og:${field}"],meta[name="twitter:${field}"]`)) meta.content = value;
+  }
+  for (const meta of document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]')) {
+    if (!defaultImages.has(meta)) defaultImages.set(meta, meta.content);
+    meta.content = image ?? defaultImages.get(meta);
   }
   const canonical = tag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }));
   if (path) canonical.setAttribute('href', absolute(languagePath(path, locale())));
@@ -54,8 +59,8 @@ function paint() {
 }
 
 /** Accepts a canonical path without a query. `noindex` marks private or missing pages. */
-export function setMeta({ title = null, description = null, path = null, noindex = false } = {}) {
-  current = { title, description, path, noindex };
+export function setMeta({ title = null, description = null, path = null, image = null, noindex = false } = {}) {
+  current = { title, description, path, image, noindex };
   paint();
 }
 

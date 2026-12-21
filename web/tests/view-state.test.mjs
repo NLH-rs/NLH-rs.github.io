@@ -98,6 +98,8 @@ test('links followed inside the app keep the view, and a link can change it', as
   assert.deepEqual(Object.fromEntries(new URL(location.href).searchParams), { lang: 'fr', mode: 'play' });
   router.go('/tournaments?mode=real');
   assert.equal(mode.playMoney(), false, 'a link to another mode is followed');
+  router.go('/cashier/withdraw');
+  assert.deepEqual(Object.fromEntries(new URL(location.href).searchParams), { lang: 'fr', mode: 'real' }, 'cashier tabs keep their mode on reload');
   router.go(`/hand/${uuid}`);
   assert.deepEqual(Object.fromEntries(new URL(location.href).searchParams), { lang: 'fr' }, 'the mode is for the catalogues only');
   router.go('/tournaments?lang=es');

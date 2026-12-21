@@ -210,14 +210,11 @@
 .profile .deck-preview { --cw: 28px; }
 .profile-foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-end;
   padding-block-start: 12px;
   border-top: 1px solid var(--line);
 }
-.profile-foot .page-foot { text-align: start; }
-.profile-foot .profile-signout { min-height: var(--h); flex: none; max-width: 50%; }
+.profile-foot .profile-signout { min-height: var(--h); max-width: 100%; }
 
 .profile .identity .profile-since { min-height: 1.35em; margin: 0; line-height: 1.35; }
 .profile .profile-since-sk { display: block; width: min(100%, 16rem); height: 1em; }
@@ -231,9 +228,4 @@
 }
 @media (max-width: 380px) {
   .profile .profile-actions .btn > svg { display: none; }
-}
-@media (max-width: 680px) {
-  .profile-foot { flex-direction: column; }
-  .profile-foot .page-foot { text-align: center; }
-  .profile-foot .profile-signout { width: 100%; max-width: none; }
 }

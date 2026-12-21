@@ -8,6 +8,8 @@ Then run `node --test web/tests/*.test.mjs`. No npm installation is needed.
 For browser layout checks, run `CHROME=/path/to/chrome node web/tests/table-actions.browser.mjs`
 and `CHROME=/path/to/chrome node web/tests/shell.browser.mjs`. The latter checks the
 open-room lobby and navigation in every language.
+Run `CHROME=/path/to/chrome node web/tests/replay-share.browser.mjs` to check
+the replay share layout chooser on desktop and narrow RTL screens.
 
 Publish **`web/dist/`**. By default the build uses hash routes, so static
 hosting (including a GitHub Pages subdirectory) needs no SPA rewrites.

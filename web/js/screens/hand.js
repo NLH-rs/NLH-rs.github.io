@@ -12,7 +12,7 @@ import { h, render, vars } from '../core/dom.js';
 import { fmtInt, fmtRelative, fmtWhen, money } from '../core/format.js';
 import { setMeta } from '../core/meta.js';
 import { notesChanged } from '../core/players.js';
-import { prefs, prefsChanged, setPref } from '../core/prefs.js';
+import { activeAccent, prefs, prefsChanged, previewAppearance, setPref } from '../core/prefs.js';
 import { hasNavigated, href, linkHref, shareRoute } from '../core/router.js';
 import { session } from '../core/session.js';
 import { assetById } from '../core/store.js';
@@ -32,6 +32,10 @@ import { openShare, shareExports } from '../ui/share.js';
 import { betChips, chipStack, createStage, dealerButton, payoutChips } from '../ui/stage.js';
 
 const SPEEDS = [1, 2, 4];
+const SHARE_LAYOUTS = [
+  ['landscape', 'replay.shareLandscape'],
+  ['portrait', 'replay.sharePortrait'],
+];
 // What a recorded action leaves on the seat: a tag kind (its text is `table.tag.<kind>`).
 const TAGS = { small_blind: 'sb', big_blind: 'bb', ante: 'ante', fold: 'fold', check: 'check', call: 'call', bet: 'bet', raise: 'raise', all_in: 'allin' };
 const streetName = (street) => t(`replay.street.${street}`);
@@ -59,6 +63,7 @@ function showdownOf(hand) {
 
 export function mountHand(root, route) {
   const wide = window.matchMedia('(min-width: 1000px) and (min-height: 560px)');
+  const restoreAppearance = previewAppearance(route.params);
   const forward = direction() === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const backward = direction() === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   let hand = null;
@@ -73,7 +78,8 @@ export function mountHand(root, route) {
   let revealTimer = 0;
   let request = 0;
   let shareDialog = null;
-  let logOpen = false;
+  let shareLayout = route.params.get('layout') === 'portrait' ? 'portrait' : 'landscape';
+  let logOpen = null; // Follow the viewport until the viewer explicitly opens or closes the log.
   let side = 'log'; // 'log' | the player id shown in the pane
   let playerView = null;
   let result = null; // the showdown from the hand's pots (poker/showdown.js)
@@ -101,10 +107,7 @@ export function mountHand(root, route) {
   const play = replayKey('rplay', 'play', t('replay.play'), toggle, 'Space');
   const speedButton = replayKey('rspeed', null, t('replay.speed', { speed }), cycleSpeed);
   speedButton.textContent = `${speed}x`;
-  const logToggle = replayKey('rbtn rlog-toggle', 'list', t('replay.showLog'), () => {
-    logOpen = !logOpen;
-    paintPane();
-  });
+  const logToggle = replayKey('rbtn rlog-toggle', 'list', t('replay.showLog'), () => paneOpen() ? closePane() : showLog());
   logToggle.setAttribute('aria-controls', side_.id);
   logToggle.setAttribute('aria-expanded', 'false');
   const controls = h(
@@ -319,40 +322,46 @@ export function mountHand(root, route) {
     }
   }
 
+  const paneOpen = () => Boolean(playerView || (logOpen ?? wide.matches));
+
   function paintPane() {
-    const open = wide.matches || logOpen;
+    const open = paneOpen();
     side_.classList.toggle('open', open);
-    logToggle.setAttribute('aria-expanded', String(logOpen));
-    nameControl(logToggle, logOpen ? t('replay.hideLog') : t('replay.showLog'));
-    logToggle.classList.toggle('active', logOpen);
+    logToggle.setAttribute('aria-expanded', String(open));
+    nameControl(logToggle, open ? t(side === 'log' ? 'replay.hideLog' : 'replay.close') : t('replay.showLog'));
+    logToggle.classList.toggle('active', open);
     if (!replay) return;
+    if (!open) return render(side_);
     if (side === 'log') {
-      render(side_, h('div', { class: 'pane-bar' }, h('strong', null, t('replay.log')), h('span', { class: 'muted small' }, t('replay.steps', { count: replay.frames.length })), h('button', { type: 'button', class: 'icon-btn log-close', 'aria-label': t('replay.closeLog'), onclick: () => ((logOpen = false), paintPane()) }, icon('close'))), h('div', { class: 'rlog-box' }, logList));
+      render(side_, h('div', { class: 'pane-bar' }, h('strong', null, t('replay.log')), h('span', { class: 'muted small' }, t('replay.steps', { count: replay.frames.length })), h('button', { type: 'button', class: 'icon-btn log-close', 'aria-label': t('replay.closeLog'), onclick: closePane }, icon('close'))), h('div', { class: 'rlog-box' }, logList));
       markLog();
     }
   }
 
   function openPlayer(id, name, agent) {
-    if (side === id) return closePlayer();
+    if (side === id) return closePane();
     playerView?.destroy();
     playerView = playerPanel({ id, name, agent });
     side = id;
-    logOpen = true;
     render(
       side_,
-      h('div', { class: 'pane-bar' }, h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: closePlayer }, icon('back'), t('replay.logShort')), h('strong', null, name), h('button', { type: 'button', class: 'icon-btn pane-close', 'aria-label': t('replay.close'), onclick: closePlayer }, icon('close'))),
+      h('div', { class: 'pane-bar' }, h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: showLog }, icon('back'), t('replay.logShort')), h('strong', null, name), h('button', { type: 'button', class: 'icon-btn pane-close', 'aria-label': t('replay.close'), onclick: closePane }, icon('close'))),
       h('div', { class: 'pane-body' }, playerView.el),
     );
     paintPane();
-    side_.classList.add('open');
   }
 
-  function closePlayer() {
+  function setLogOpen(open) {
+    const restoreFocus = side_.contains(document.activeElement);
     playerView?.destroy();
     playerView = null;
     side = 'log';
+    logOpen = open;
     paintPane();
+    if (restoreFocus) (open ? side_.querySelector('.log-close') : logToggle).focus({ preventScroll: true });
   }
+  const showLog = () => setLogOpen(true);
+  const closePane = () => setLogOpen(false);
 
   // ----- stepping -----
 
@@ -457,12 +466,9 @@ export function mountHand(root, route) {
     if (target.closest?.('dialog')) return;
     const typing = target.closest?.('input:not([type="range"]), textarea, [contenteditable]');
     if (typing) return;
-    if (event.key === 'Escape' && (side !== 'log' || logOpen)) {
-      if (side !== 'log') closePlayer();
-      else {
-        logOpen = false;
-        paintPane();
-      }
+    if (event.key === 'Escape' && paneOpen()) {
+      event.preventDefault();
+      closePane();
       return;
     }
     const onControl = target.closest?.('button, a');
@@ -527,13 +533,29 @@ export function mountHand(root, route) {
     if (!replay || shareDialog) return;
     stop();
     const path = href('hand', route.id);
-    const step = new URLSearchParams({ step: index });
+    const step = index;
+    function links() {
+      const query = visualQuery(step);
+      return {
+        url: shareRoute(`${path}?${query}`),
+        // The room renders exports as a public viewer, never from the signed-in hand data.
+        exports: shareExports(path, query, ['png', 'svg', 'json']),
+      };
+    }
+    const options = h('fieldset', { class: 'replay-share-layout' },
+      h('legend', null, t('replay.shareLayout')),
+      SHARE_LAYOUTS.map(([layout, label]) => h('label', null,
+        h('input', { type: 'radio', name: 'replay-share-layout', value: layout, checked: layout === shareLayout,
+          onchange: (event) => {
+            if (!event.currentTarget.checked) return;
+            shareLayout = layout;
+            shareDialog.updateLinks(links());
+            paintMeta();
+          } }),
+        t(label))));
     shareDialog = openShare({
-      title: t('replay.share'), subtitle: t('replay.sharePublic', { step: fmtInt(index + 1) }),
-      url: shareRoute(`${path}?${step}`),
-      // Do not render or serialize `hand`: the signed-in response may include
-      // private hole cards. The room generates every export as a public viewer.
-      exports: shareExports(path, step, ['png', 'svg', 'json']),
+      title: t('replay.share'), subtitle: t('replay.sharePublic', { step: fmtInt(step + 1) }),
+      options, ...links(),
       opener: shareButton, onClose: () => { shareDialog = null; },
     });
   }
@@ -541,6 +563,29 @@ export function mountHand(root, route) {
   function winnersSummary() {
     const winners = listFormat().format((hand.winners ?? []).map((w) => t('replay.won', { name: w.name, amount: fmt(w.amount) })));
     return winners ? t('replay.sentence', { text: winners }) : '';
+  }
+
+  function visualQuery(step) {
+    const { theme, felt, deck } = document.documentElement.dataset;
+    const query = new URLSearchParams({ step, theme, felt, deck, layout: shareLayout });
+    const accent = activeAccent();
+    if (accent) query.set('accent', accent);
+    return query;
+  }
+
+  function linkedStep() {
+    const wanted = Number(route.params.get('step'));
+    return Number.isInteger(wanted) && wanted > 0 ? Math.min(wanted, replay.frames.length - 1) : 0;
+  }
+
+  function paintMeta() {
+    const path = route.canonical;
+    const [image] = shareExports(path, visualQuery(linkedStep()), ['png']);
+    setMeta({
+      title: t('replay.title', { number: hand.hand_number }),
+      description: t(hand.tournament ? 'replay.descriptionTourney' : 'replay.descriptionCash', { number: hand.hand_number, blinds: `${hand.small_blind}/${hand.big_blind}`, winners: winnersSummary() }).trim(),
+      path, image: image?.href,
+    });
   }
 
   async function load() {
@@ -554,8 +599,7 @@ export function mountHand(root, route) {
       showdown?.stop();
       showdown = null;
       result = showdownOf(hand);
-      const wanted = Number(route.params.get('step'));
-      index = first ? (Number.isInteger(wanted) && wanted > 0 ? Math.min(wanted, replay.frames.length - 1) : 0) : Math.min(index, replay.frames.length - 1);
+      index = first ? linkedStep() : Math.min(index, replay.frames.length - 1);
       screen.classList.remove('loading', 'failed');
       controls.inert = false;
       shareButton.disabled = false;
@@ -566,11 +610,7 @@ export function mountHand(root, route) {
       paintPane();
       shownBoard = replay.frames[index].board.length;
       paintStep();
-      setMeta({
-        title: t('replay.title', { number: hand.hand_number }),
-        description: t(hand.tournament ? 'replay.descriptionTourney' : 'replay.descriptionCash', { number: hand.hand_number, blinds: `${hand.small_blind}/${hand.big_blind}`, winners: winnersSummary() }).trim(),
-        path: route.canonical,
-      });
+      paintMeta();
     } catch (error) {
       if (pending !== request) return;
       if (hand) return fail(error);
@@ -592,6 +632,7 @@ export function mountHand(root, route) {
 
   const releases = [
     prefsChanged.on((key) => {
+      if (replay && ['theme', 'felt', 'deck', 'accent'].includes(key)) paintMeta();
       if (key === 'sound') paintSound();
       else if (replay && key === 'amounts') {
         paintHeader();
@@ -617,6 +658,7 @@ export function mountHand(root, route) {
       stageView.destroy();
       playerView?.destroy();
       for (const release of releases) release();
+      restoreAppearance();
       wide.removeEventListener('change', onWide);
       document.removeEventListener('keydown', onKey);
     },

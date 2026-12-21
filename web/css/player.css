@@ -123,3 +123,41 @@
 }
 /* The scorecard of the current money mode: its wrapper takes no part in the page grid. */
 .player-mode-stats { display: contents; }
+
+/* Each weekly bar shares the same centered zero and symmetric scale. */
+.trend-body:empty, .trend-status:empty { display: none; }
+.trend-weeks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.trend-week {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center; gap: 4px 12px; min-height: 38px; padding: 4px 10px;
+  border: var(--border-control); border-radius: var(--r-inset); background: var(--surface-2);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.trend-date { font-size: 13px; font-weight: 650; }
+.trend-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: end; gap: 0 8px; text-align: end; }
+.trend-value bdi { font-size: 15px; font-weight: 800; }
+.trend-value small { color: var(--text-2); }
+.trend-track { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--surface-3); }
+.trend-track::after { content: ''; position: absolute; left: 50%; inset-block: -2px; border-inline-start: 1px solid var(--muted); }
+.trend-track.sk::after { content: none; }
+.trend-bar { position: absolute; inset-block: 0; width: var(--length); }
+.trend-bar.gain { left: 50%; background: var(--accent); }
+.trend-bar.loss { right: 50%; background: var(--danger); }
+.trend-bar.even { left: 50%; width: 4px; translate: -50%; background: var(--text); }
+@media (max-width: 520px) {
+  .trend-week { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: 6px; }
+  .trend-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Keep the regular replay links, but fit more than one hand across the profile. */
+.player-recent .hand-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.player-recent .hand-list > .empty { grid-column: 1 / -1; }
+.player-recent .hand-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "main main chev" "board result chev";
+  gap: 4px 8px; padding: 8px 10px;
+}
+.player-recent .hr-main small, .player-recent .hr-result { white-space: normal; overflow-wrap: anywhere; }
+.player-recent .hr-result { text-align: end; }
+.player-recent .hr-board { --cw: 21px; }
+.player-recent .hand-more { justify-self: center; }

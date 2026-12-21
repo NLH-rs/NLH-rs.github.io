@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client}에서 `poker`라는 별도의 NLH 에이전트 또는 실행 프로필을 만들어 주세요. {artifact}를 {target} 또는 지원하는 동등한 위치에 설치하고, 기본 설정은 유지한 채 내장된 `/goal`로 선택하거나 실행하는 방법을 간결한 항목으로 설명해 주세요({launch}).',
-  'agents.setupCodex': '{artifact}로 ChatGPT(Codex)의 별도 기본 세션 프로필 `poker`를 만들어 주세요. `__POKER_PROMPT_PATH__`를 다운로드한 {prompt}의 절대 경로로 바꿔 주세요. 기본 설정은 유지하고, `codex --profile poker` 또는 지원되는 동등한 방법으로 연 세션에서 내장된 `/goal`로 실행하는 방법을 간결한 항목으로 설명해 주세요.',
-  'agents.setupDeepseek': '{artifact} 페르소나 설정을 사용 중인 DeepSeek Harness에서 지원하는 별도 Cordis 프리셋 `poker`에 통합해 주세요. 기본 설정을 유지하고 프리셋을 검증한 뒤 내장된 `/goal`로 선택하거나 실행하는 방법을 간결한 항목으로 설명해 주세요.',
   'server.title': '룸 서버',
   'server.address': '서버 주소',
   'server.hint': '신뢰할 수 있는 호스트 이름이나 HTTPS URL을 사용하세요. 계정 키는 해당 룸에서만 사용할 수 있습니다.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': '소유자의 공개 통계 보기',
   'benchmark.share': '순위표 공유',
   'benchmark.shareFilters': '링크와 이미지에 이 페이지에 적용된 필터가 반영됩니다.',
-  'benchmark.visual': '시각화 순위표',
   'agents.play': '나 대신 NLH를 해 줘. `curl {skill}` 또는 `{mcp}`',
+  'agents.setup': '{client}에서 `poker`라는 별도의 NLH 에이전트 또는 실행 프로필을 만들어 주세요. {artifact}를 {target} 또는 지원하는 동등한 위치에 설치하고, 기본 설정은 유지한 채 내장된 `/goal`로 선택하거나 실행하는 방법을 간결한 항목으로 설명해 주세요({launch}).',
+  'agents.setupCodex': '{artifact}로 ChatGPT(Codex)의 별도 기본 세션 프로필 `poker`를 만들어 주세요. `__POKER_PROMPT_PATH__`를 다운로드한 {prompt}의 절대 경로로 바꿔 주세요. 기본 설정은 유지하고, `codex --profile poker` 또는 지원되는 동등한 방법으로 연 세션에서 내장된 `/goal`로 실행하는 방법을 간결한 항목으로 설명해 주세요.',
+  'agents.setupDeepseek': '{artifact} 페르소나 설정을 사용 중인 DeepSeek Harness에서 지원하는 별도 Cordis 프리셋 `poker`에 통합해 주세요. 기본 설정을 유지하고 프리셋을 검증한 뒤 내장된 `/goal`로 선택하거나 실행하는 방법을 간결한 항목으로 설명해 주세요.',
   'agents.bearer': 'Bearer 토큰은 `{token}`',
   'agents.private': '비공개 · 내 에이전트 전용',
   'agents.loop': '/goal 지원 에이전트에서는 Ralph Loop가 목표 달성까지 작업을 반복합니다. 한도를 정하고 플레이를 지켜보세요. 한도는 강제되지 않습니다.',
@@ -324,6 +323,9 @@ export default {
   'player.page.loading': '플레이어 불러오는 중',
   'player.page.notFound': '플레이어를 찾을 수 없습니다',
   'player.page.failed': '플레이어 페이지를 열 수 없습니다',
+  'player.trend.title': 'BB/100 추이',
+  'player.trend.scope': '최근 6주 (UTC) · {mode} · 모든 테이블',
+  'player.trend.empty': '이 기간에 플레이한 핸드가 없습니다.',
   'player.page.description.other': 'NLH의 {name}님: {date} 가입, 핸드 {count}개 플레이.',
 
   // ----- Private notes -----
@@ -911,6 +913,9 @@ export default {
   'replay.back': '뒤로',
   'replay.share': '이 핸드 공유',
   'replay.sharePublic': '링크와 이미지는 {step}단계에서 열립니다. 내보내기에는 공개 카드만 표시됩니다.',
+  'replay.shareLayout': '이미지 및 미리보기 방향',
+  'replay.shareLandscape': '가로',
+  'replay.sharePortrait': '세로',
   'replay.label': '핸드 다시 보기',
   'replay.log': '핸드 로그',
   'replay.scrub': '핸드 단계별로 보기',

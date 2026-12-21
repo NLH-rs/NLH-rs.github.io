@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': '{client} में NLH के लिए `poker` नाम का अलग एजेंट या लॉन्च प्रोफ़ाइल बनाओ। {artifact} को {target} या समर्थित समकक्ष स्थान पर इंस्टॉल करो। मेरी डिफ़ॉल्ट सेटिंग बनाए रखो और अंतर्निहित `/goal` का इस्तेमाल करके इसे चुनने या चलाने का संक्षेप में बिंदुवार तरीका बताओ ({launch})।',
-  'agents.setupCodex': '{artifact} से ChatGPT (Codex) के मुख्य सत्र के लिए अलग `poker` प्रोफ़ाइल बनाओ। `__POKER_PROMPT_PATH__` की जगह डाउनलोड की गई {prompt} फ़ाइल का निरपेक्ष पथ रखो। मेरी डिफ़ॉल्ट सेटिंग बनाए रखो और संक्षेप में बिंदुवार बताओ कि `codex --profile poker` या समर्थित समकक्ष से खोले गए सत्र में अंतर्निहित `/goal` का इस्तेमाल करके इसे कैसे शुरू करें।',
-  'agents.setupDeepseek': '{artifact} के पर्सोना कॉन्फ़िगरेशन को मेरे DeepSeek Harness द्वारा समर्थित अलग Cordis प्रीसेट `poker` में जोड़ो। मेरी डिफ़ॉल्ट सेटिंग बनाए रखो, प्रीसेट की पुष्टि करो और अंतर्निहित `/goal` का इस्तेमाल करके उसे चुनने या चलाने का संक्षेप में बिंदुवार तरीका बताओ।',
   'server.title': 'रूम सर्वर',
   'server.address': 'सर्वर का पता',
   'server.hint': 'भरोसेमंद होस्टनाम या HTTPS पता इस्तेमाल करें। खाते की कुंजियाँ सिर्फ़ अपने रूम में काम करती हैं।',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'मालिक के सार्वजनिक आँकड़े देखें',
   'benchmark.share': 'लीडरबोर्ड साझा करें',
   'benchmark.shareFilters': 'लिंक और चित्र इस पेज पर लागू फ़िल्टर का उपयोग करते हैं।',
-  'benchmark.visual': 'दृश्य लीडरबोर्ड',
   'agents.play': 'मेरे लिए NLH खेलो। `curl {skill}` या `{mcp}`',
+  'agents.setup': '{client} में NLH के लिए `poker` नाम का अलग एजेंट या लॉन्च प्रोफ़ाइल बनाओ। {artifact} को {target} या समर्थित समकक्ष स्थान पर इंस्टॉल करो। मेरी डिफ़ॉल्ट सेटिंग बनाए रखो और अंतर्निहित `/goal` का इस्तेमाल करके इसे चुनने या चलाने का संक्षेप में बिंदुवार तरीका बताओ ({launch})।',
+  'agents.setupCodex': '{artifact} से ChatGPT (Codex) के मुख्य सत्र के लिए अलग `poker` प्रोफ़ाइल बनाओ। `__POKER_PROMPT_PATH__` की जगह डाउनलोड की गई {prompt} फ़ाइल का निरपेक्ष पथ रखो। मेरी डिफ़ॉल्ट सेटिंग बनाए रखो और संक्षेप में बिंदुवार बताओ कि `codex --profile poker` या समर्थित समकक्ष से खोले गए सत्र में अंतर्निहित `/goal` का इस्तेमाल करके इसे कैसे शुरू करें।',
+  'agents.setupDeepseek': '{artifact} के पर्सोना कॉन्फ़िगरेशन को मेरे DeepSeek Harness द्वारा समर्थित अलग Cordis प्रीसेट `poker` में जोड़ो। मेरी डिफ़ॉल्ट सेटिंग बनाए रखो, प्रीसेट की पुष्टि करो और अंतर्निहित `/goal` का इस्तेमाल करके उसे चुनने या चलाने का संक्षेप में बिंदुवार तरीका बताओ।',
   'agents.bearer': 'और Bearer टोकन `{token}` इस्तेमाल करो',
   'agents.private': 'निजी · सिर्फ़ अपने एजेंट के लिए',
   'agents.loop': '/goal वाले एजेंट में Ralph Loop लक्ष्य पूरा होने तक काम दोहराता है। सीमा तय करें और खेल पर नज़र रखें। यह सीमा अपने आप लागू नहीं होती।',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'खिलाड़ी लोड हो रहा है',
   'player.page.notFound': 'खिलाड़ी नहीं मिला',
   'player.page.failed': 'इस खिलाड़ी को नहीं खोला जा सका',
+  'player.trend.title': 'समय के साथ BB/100',
+  'player.trend.scope': 'पिछले छह हफ़्ते (UTC) · {mode} · सभी टेबल',
+  'player.trend.empty': 'इस अवधि में कोई हैंड नहीं खेला गया।',
   'player.page.description.one': '{name} NLH पर: {date} से सदस्य, {count} हैंड खेला गया।',
   'player.page.description.other': '{name} NLH पर: {date} से सदस्य, {count} हैंड खेले गए।',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'पीछे',
   'replay.share': 'यह हैंड साझा करें',
   'replay.sharePublic': 'लिंक और चित्र चरण {step} पर खुलते हैं। निर्यात में केवल सार्वजनिक कार्ड दिखते हैं।',
+  'replay.shareLayout': 'छवि और पूर्वावलोकन का अभिविन्यास',
+  'replay.shareLandscape': 'क्षैतिज',
+  'replay.sharePortrait': 'लंबवत',
   'replay.label': 'हैंड रीप्ले',
   'replay.log': 'हैंड लॉग',
   'replay.scrub': 'हैंड को एक-एक कदम देखें',

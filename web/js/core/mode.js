@@ -90,10 +90,9 @@ routeChanged.on((route) => {
   announce(route);
 });
 
-// The mode matters on the catalogues and the leaderboard only. Links to
-// others say it when it deviates from what a bare link gives the recipient.
+// Keep the mode on pages whose content depends on it.
 registerViewParam('mode', {
-  routes: ['lobby', 'benchmarks'],
+  routes: ['lobby', 'benchmarks', 'cashier'],
   address: () => (explicit === null ? null : toParam(explicit)),
   share: () => (canSwitchMoneyMode() ? (playMoney() ? 'play' : room.play_money_default ? 'real' : null) : null),
 });

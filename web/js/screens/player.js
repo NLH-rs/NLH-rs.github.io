@@ -1,12 +1,14 @@
 // A player's page: name, member since, hands played, the viewer's private
-// note and the player's recent hands.
+// note, weekly results and recent hands.
 
+import { serverNow } from '../core/api.js';
 import { h, render } from '../core/dom.js';
 import { assetLabel, fmtDateTime, fmtInt, fmtNumber, fmtPercent, shorten, tokenAmount } from '../core/format.js';
-import { t } from '../core/i18n.js';
+import { dateFormat, t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { loadPlayer } from '../core/players.js';
 import { combineStats, segmentHands, tableSizes } from '../core/player-stats.js';
+import { WEEKS, weeklyPlayerResults } from '../core/player-trends.js';
 import { inMode, modeChanged, playMoney } from '../core/mode.js';
 import { assetById } from '../core/store.js';
 import { href } from '../core/router.js';
@@ -27,15 +29,6 @@ function tableParts(segment) {
     : `${t('nav.cash')} ${shorten(table_id)}`;
   const stakes = `${amount(small_blind)}/${amount(big_blind)}${ante ? ` + ${amount(ante)} ${t('table.tag.ante')}` : ''}`;
   return { title, detail: `${assetLabel(token) || asset} · ${stakes}` };
-}
-
-/**
- * The scorecard for the current money mode (the masthead's Play money switch): play-money
- * and real-money samples are never mixed. Null when the player has no hands in this mode.
- */
-function modeStats(player) {
-  const segments = (player.segments ?? []).filter((s) => inMode(s.asset));
-  return segments.length ? playerStats({ stats: combineStats(segments), segments }) : null;
 }
 
 function playerStats({ stats, segments }) {
@@ -112,6 +105,49 @@ function playerStats({ stats, segments }) {
     scope, board);
 }
 
+const trendBones = () => h('div', { class: 'trend-weeks', 'aria-hidden': 'true' }, Array.from({ length: WEEKS }, () =>
+  h('div', { class: 'trend-week' }, sk('line', 'w-70'), sk('line', 'trend-track'), sk('line', 'w-80 trend-value'))));
+
+function trendBars(weeks) {
+  const dates = dateFormat({ month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const max = Math.max(1, ...weeks.map(({ rate }) => Math.abs(rate ?? 0)));
+  return h('ol', { class: 'trend-weeks', role: 'list' }, weeks.map(({ from, through, hands, rate }) =>
+    h('li', { class: 'trend-week' },
+      h('span', { class: 'trend-date' }, dates.formatRange(from, through)),
+      h('span', { class: 'trend-track', 'aria-hidden': 'true', dir: 'ltr' },
+        rate === null ? null : h('span', { class: `trend-bar ${rate < 0 ? 'loss' : rate > 0 ? 'gain' : 'even'}`,
+          vars: { length: `${Math.abs(rate) / max * 50}%` } })),
+      h('span', { class: 'trend-value' },
+        h('bdi', { dir: 'ltr' }, rate === null ? '—' : fmtNumber(rate, { maximumFractionDigits: 2, signDisplay: 'exceptZero' })),
+        h('small', null, t('player.page.handsPlayed', { count: hands }))))));
+}
+
+function playerTrend(player, money) {
+  let alive = true;
+  const status = h('p', { role: 'status', class: 'trend-status' });
+  const body = h('div', { class: 'trend-body' });
+  const el = h('section', { class: 'card player-trend' }, cardTitle('speed', t('player.trend.title')),
+    h('p', null, t('player.trend.scope', { mode: t(money === 'play' ? 'network.play' : 'network.real') })),
+    status, body);
+  async function load() {
+    status.textContent = t('common.loading');
+    render(body, trendBones());
+    try {
+      const weeks = await weeklyPlayerResults(player, money, serverNow());
+      if (!alive) return;
+      const hasHands = weeks.some(week => week.hands > 0);
+      status.textContent = hasHands ? '' : t('player.trend.empty');
+      render(body, hasHands ? trendBars(weeks) : null);
+    } catch (error) {
+      if (!alive) return;
+      status.textContent = errorText(error);
+      render(body, button({ label: t('common.tryAgain'), icon: 'refresh', onclick: load }));
+    }
+  }
+  load();
+  return { el, destroy() { alive = false; } };
+}
+
 // Same blocks, classes and sizes as the loaded page, so nothing moves when it arrives.
 export function loadingPlayer(own) {
   const section = (content, className = '') => h('section', { class: `card ${className}`.trim() }, h('h2', { class: 'sk-heading' }, sk('box'), sk('line', 'lg w-40')), content);
@@ -130,12 +166,13 @@ export function loadingPlayer(own) {
     h('section', { class: 'card identity' }, sk('circle', 'xl'),
       h('div', null, text('h1', '', 'w-40'), text('p', 'muted', 'w-70', 'w-50'), text('p', 'sample-size', 'w-30')), own ? null : noteSkeleton(),
       own ? sk('btn') : null),
+    section([text('p', '', 'w-50'), trendBones()], 'player-trend'),
     section([
       h('div', { class: 'stats-controls' }, h('div', { class: 'chips stats-sizes' }, Array.from({ length: 4 }, () => sk('pill', 'stats-chip-sk'))), sk('btn', 'stats-summary-sk')),
       h('p', { class: 'stats-scope' }, sk('line', 'w-50')),
       h('div', { class: 'player-board' }, h('h3', null, sk('line', 'w-30')), h('div', { class: 'player-metrics' }, metrics()), h('h3', null, sk('line', 'w-30')), h('div', { class: 'player-metrics' }, metrics(true))),
     ], 'player-scorecard'),
-    section(h('div', { class: 'hand-list' }, handSkeletons())),
+    section(h('div', { class: 'hand-list' }, handSkeletons()), 'player-recent'),
   ], 'sk-player');
 }
 
@@ -144,6 +181,7 @@ export function mountPlayer(root, route) {
   render(root, page);
   let note = null;
   let list = null;
+  let trend = null;
   let offMode = null;
   let alive = true;
 
@@ -157,13 +195,17 @@ export function mountPlayer(root, route) {
         const own = player.id === session.id;
         note = own ? null : notePopup({ player: player.id, name: player.name });
         const statsSlot = h('div', { class: 'player-mode-stats' });
-        const handsCard = h('section', { class: 'card' }, cardTitle('history', t('player.page.recent')));
+        const handsCard = h('section', { class: 'card player-recent' });
         // Statistics and recent hands follow the money mode; the identity card stays.
         const paintMode = () => {
-          render(statsSlot, modeStats(player));
+          const money = playMoney() ? 'play' : 'real';
+          const segments = (player.segments ?? []).filter(s => inMode(s.asset));
+          trend?.destroy();
+          trend = segments.length ? playerTrend(player.id, money) : null;
+          render(statsSlot, trend?.el, segments.length ? playerStats({ stats: combineStats(segments), segments }) : null);
           statsSlot.hidden = !statsSlot.firstChild;
           list?.destroy();
-          list = handList({ player: player.id, money: playMoney() ? 'play' : 'real', empty: t('player.page.empty', { name: player.name }) });
+          list = handList({ player: player.id, money, empty: t('player.page.empty', { name: player.name }) });
           render(handsCard, cardTitle('history', t('player.page.recent')), list.el);
         };
         paintMode();
@@ -200,6 +242,7 @@ export function mountPlayer(root, route) {
       offMode?.();
       note?.destroy();
       list?.destroy();
+      trend?.destroy();
     },
   };
 }

@@ -127,8 +127,9 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   const handPath = '/hand/f0ee4959-781d-4800-a183-d45cf6e9e75c';
   const handId = handPath.split('/').at(-1);
   globalThis.location = new URL(`https://replay.example${handPath}?lang=es`);
+  const viewport = Object.assign(new EventTarget(), { matches: false });
   globalThis.window = Object.assign(new EventTarget(), {
-    matchMedia: () => new EventTarget(),
+    matchMedia: (query) => query.startsWith('(min-width: 1000px)') ? viewport : new EventTarget(),
   });
   globalThis.Node = globalThis.Element = Node;
   globalThis.document = Object.assign(new EventTarget(), {
@@ -146,6 +147,10 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   globalThis.cancelAnimationFrame = () => {};
   const storage = new Map();
   globalThis.localStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
+  const image = new Node('meta');
+  image.setAttribute('property', 'og:image');
+  image.content = 'https://replay.example/default.png';
+  document.head.append(image);
   const record = hand([seat(0, 10, [0, 1]), seat(1, 15, [2, 3])], [
     action('preflop', 0, 'small_blind', 5),
     action('preflop', 1, 'big_blind', 10),
@@ -174,13 +179,44 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   const { prefs, setPref } = await import('../js/core/prefs.js');
   const { mountHand } = await import('../js/screens/hand.js');
   const root = new Node('div');
-  const mounted = mountHand(root, { id: handId, params: new URLSearchParams(), canonical: handPath });
+  const appearance = { theme: 'light', felt: 'graphite', deck: 'four', accent: '#123abc' };
+  const mounted = mountHand(root, { id: handId, params: new URLSearchParams(appearance), canonical: handPath });
   t.after(() => { if (warming) mounted.destroy(); });
   await new Promise(setImmediate);
   assert.equal(warming, 1);
   assert.equal(root.querySelector('.replay-screen').classList.contains('failed'), false);
   assert.deepEqual(cues, []);
   const click = (selector) => root.querySelector(selector).click();
+  const pane = root.querySelector('.rside');
+  const toggle = root.querySelector('.rlog-toggle');
+  const assertClosed = () => {
+    assert.equal(pane.classList.contains('open'), false);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(pane.children.length, 0, 'closing does not reveal the hand log');
+  };
+  assertClosed();
+  viewport.matches = true;
+  viewport.dispatchEvent(new Event('change'));
+  assert.ok(pane.querySelector('.rlog'), 'wide replay still starts with the log');
+  click('.log-close');
+  assertClosed();
+  viewport.matches = false;
+  viewport.dispatchEvent(new Event('change'));
+  toggle.click();
+  assert.ok(pane.querySelector('.rlog'), 'a closed pane can be reopened');
+  click('.log-close');
+  assertClosed();
+
+  const assertVisual = (url, path, step, layout = 'landscape') => {
+    const parsed = new URL(url);
+    assert.equal(parsed.origin, 'https://replay.example');
+    assert.equal(parsed.pathname, path);
+    assert.deepEqual(Object.fromEntries(parsed.searchParams), { step: String(step), ...appearance, layout, lang: 'es' });
+  };
+  assert.deepEqual(document.documentElement.dataset, { theme: 'light', felt: 'graphite', deck: 'four' });
+  assertVisual(image.content, `${handPath}.png`, 0);
+  assert.equal(storage.get('nlh.theme'), undefined);
+  assert.equal(storage.get('nlh.accent'), undefined);
   const next = () => click('[aria-keyshortcuts="ArrowRight"]');
   const scrub = root.querySelector('.rscrub');
   const seek = (i) => {
@@ -231,19 +267,59 @@ test('hand screen plays on transport, not load, scrubbing, reverse or hidden ste
   t.mock.timers.tick(2000);
   assert.equal(scrub.value, '0', 'opening share pauses playback');
   let dialog = document.body.querySelector('dialog');
-  assert.equal(dialog.querySelector('input').value, `https://replay.example${handPath}?step=0&lang=es`);
-  assert.deepEqual(dialog.querySelectorAll('a').map(a => a.getAttribute('href')), [
-    `https://replay.example${handPath}.png?step=0&lang=es`,
-    `https://replay.example${handPath}.svg?step=0&lang=es`,
-    `https://replay.example${handPath}.json`,
-  ], 'only public server endpoints are offered, not a serialization of the interactive hand');
+  const [landscape, portrait] = dialog.querySelectorAll('input[type="radio"]');
+  assert.equal(landscape.checked, true);
+  assert.equal(portrait.checked, false);
+  const link = dialog.querySelector('input[type="url"]');
+  const [png, svg, json] = dialog.querySelectorAll('a');
+  assertVisual(link.value, handPath, 0);
+  assertVisual(png.getAttribute('href'), `${handPath}.png`, 0);
+  assertVisual(svg.getAttribute('href'), `${handPath}.svg`, 0);
+  assert.equal(json.getAttribute('href'), `https://replay.example${handPath}.json`);
+
+  // The DOM fixture has no native radio behavior; dispatch the committed change.
+  landscape.checked = false;
+  portrait.checked = true;
+  portrait.dispatchEvent(new Event('change'));
+  assert.equal(dialog.querySelector('input[type="url"]'), link);
+  assert.deepEqual(dialog.querySelectorAll('a'), [png, svg, json]);
+  assertVisual(link.value, handPath, 0, 'portrait');
+  assertVisual(png.getAttribute('href'), `${handPath}.png`, 0, 'portrait');
+  assertVisual(svg.getAttribute('href'), `${handPath}.svg`, 0, 'portrait');
+  assertVisual(image.content, `${handPath}.png`, 0, 'portrait');
+  assert.equal(json.getAttribute('href'), `https://replay.example${handPath}.json`, 'JSON remains the unmodified public endpoint');
+  const clipboard = [];
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value) => clipboard.push(value) } });
+  t.after(() => descriptor ? Object.defineProperty(navigator, 'clipboard', descriptor) : delete navigator.clipboard);
+  dialog.querySelector('.share-actions').querySelector('button').click();
+  await new Promise(setImmediate);
+  assert.deepEqual(clipboard, [link.value], 'copy uses the updated orientation');
   dialog.querySelector('.modal-close').click();
   seek(3);
   click('[aria-haspopup="dialog"]');
   dialog = document.body.querySelector('dialog');
-  assert.equal(new URL(dialog.querySelector('input').value).searchParams.get('step'), '3');
+  assertVisual(dialog.querySelector('input[type="url"]').value, handPath, 3, 'portrait');
+  assert.equal(dialog.querySelectorAll('input[type="radio"]')[1].checked, true, 'the choice persists when the share dialog is reopened');
 
   mounted.destroy();
   assert.equal(warming, 0);
   assert.equal(document.body.querySelector('dialog'), undefined);
+  assert.deepEqual(document.documentElement.dataset, { theme: 'dark', felt: 'emerald', deck: 'two' });
+  const { setMeta } = await import('../js/core/meta.js');
+  setMeta();
+  assert.equal(image.content, 'https://replay.example/default.png');
+  for (const [incoming, expected] of [['portrait', 'portrait'], ['invalid', 'landscape']]) {
+    const screen = mountHand(root, { id: handId, params: new URLSearchParams({ ...appearance, step: '2', layout: incoming }), canonical: handPath });
+    try {
+      await new Promise(setImmediate);
+      assertVisual(image.content, `${handPath}.png`, 2, expected);
+      click('[aria-haspopup="dialog"]');
+      dialog = document.body.querySelector('dialog');
+      assert.equal(dialog.querySelectorAll('input[type="radio"]').find((radio) => radio.checked).value, expected);
+      assertVisual(dialog.querySelector('input[type="url"]').value, handPath, 2, expected);
+    } finally {
+      screen.destroy();
+    }
+  }
 });

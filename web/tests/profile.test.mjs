@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { Emitter } from '../js/core/emitter.js';
@@ -217,4 +218,18 @@ test('invitation hydrates in place without selecting the agent tab or copying it
   assert.equal(quote(invitePanel), publicQuote);
   document.documentElement.dir = 'ltr';
   profile.destroy();
+});
+
+test('the single sign-out control sits at the profile footer’s inline end', () => {
+  session.signedIn = true;
+  const root = h('main');
+  const profile = mountProfile(root);
+  const [foot] = all(root, 'class', 'profile-foot');
+  assert.deepEqual(foot.children, all(root, 'class', 'profile-signout'));
+  assert.equal(foot.children[0].textContent, 'profile.key.signOut');
+  const css = readFileSync(new URL('../css/profile.css', import.meta.url), 'utf8');
+  assert.match(css, /\.profile-foot\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*flex-end;/);
+  assert.doesNotMatch(css, /\.profile-foot\s*\{[^}]*(?:flex-direction|direction):/);
+  profile.destroy();
+  session.signedIn = false;
 });

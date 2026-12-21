@@ -199,7 +199,7 @@ export function mountProfile(root) {
   }
 
   function identity(memberSince) {
-    const deposit = allAssets().some(isOnchain) ? button({ label: t('cashier.tab.deposit'), icon: 'deposit', variant: 'primary', class: 'identity-deposit', collapse: false, href: href('cashier', 'deposit') }) : null;
+    const deposit = allAssets().some(isOnchain) ? button({ label: t('cashier.tab.deposit'), icon: 'deposit', variant: 'primary', class: 'identity-deposit', collapse: false, href: `${href('cashier', 'deposit')}?mode=real` }) : null;
     keyButton = button({ label: t('profile.key.title'), icon: 'key', class: 'key-open', 'aria-haspopup': 'dialog', collapse: false, onclick: openKey });
     return h(
       'section',

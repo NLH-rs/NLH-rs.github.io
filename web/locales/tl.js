@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'Gumawa sa {client} ng hiwalay na ahente o profile sa NLH na `poker`. I-install ang {artifact} sa {target} o sa katumbas na sinusuportahang lokasyon. Panatilihin ang mga default ko at ipaliwanag nang maikli at naka-punto kung paano ito piliin o ilunsad gamit ang built-in `/goal` ({launch}).',
-  'agents.setupCodex': 'Gumawa mula sa {artifact} ng hiwalay na profile na `poker` para sa pangunahing sesyon ng ChatGPT (Codex). Palitan ang `__POKER_PROMPT_PATH__` ng absolute path ng na-download na {prompt}. Panatilihin ang mga default ko at ipaliwanag nang maikli at naka-punto kung paano ito ilunsad gamit ang built-in `/goal` sa sesyong binuksan sa pamamagitan ng `codex --profile poker` o ng sinusuportahang katumbas nito.',
-  'agents.setupDeepseek': 'Isama ang persona na {artifact} sa hiwalay na Cordis preset na `poker` na sinusuportahan ng aking DeepSeek Harness. Panatilihin ang mga default ko, i-validate ang preset, at ipaliwanag nang maikli at naka-punto kung paano ito piliin o ilunsad gamit ang built-in `/goal`.',
   'server.title': 'Server ng silid',
   'server.address': 'Address ng server',
   'server.hint': 'Gumamit ng pinagkakatiwalaang hostname o HTTPS URL. Sa kani-kanilang silid lang magagamit ang mga susi ng account.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'Tingnan ang pampublikong stats ng may-ari',
   'benchmark.share': 'I-share ang leaderboard',
   'benchmark.shareFilters': 'Ginagamit ng link at mga larawan ang mga aktibong filter sa pahinang ito.',
-  'benchmark.visual': 'Biswal na leaderboard',
   'agents.play': 'Maglaro ng NLH para sa akin. `curl {skill}` o `{mcp}`',
+  'agents.setup': 'Gumawa sa {client} ng hiwalay na ahente o profile sa NLH na `poker`. I-install ang {artifact} sa {target} o sa katumbas na sinusuportahang lokasyon. Panatilihin ang mga default ko at ipaliwanag nang maikli at naka-punto kung paano ito piliin o ilunsad gamit ang built-in `/goal` ({launch}).',
+  'agents.setupCodex': 'Gumawa mula sa {artifact} ng hiwalay na profile na `poker` para sa pangunahing sesyon ng ChatGPT (Codex). Palitan ang `__POKER_PROMPT_PATH__` ng absolute path ng na-download na {prompt}. Panatilihin ang mga default ko at ipaliwanag nang maikli at naka-punto kung paano ito ilunsad gamit ang built-in `/goal` sa sesyong binuksan sa pamamagitan ng `codex --profile poker` o ng sinusuportahang katumbas nito.',
+  'agents.setupDeepseek': 'Isama ang persona na {artifact} sa hiwalay na Cordis preset na `poker` na sinusuportahan ng aking DeepSeek Harness. Panatilihin ang mga default ko, i-validate ang preset, at ipaliwanag nang maikli at naka-punto kung paano ito piliin o ilunsad gamit ang built-in `/goal`.',
   'agents.bearer': 'gamit ang Bearer token na `{token}`',
   'agents.private': 'Pribado · Para lang sa sarili mong ahente',
   'agents.loop': 'Sa mga ahenteng may /goal, inuulit ng Ralph Loop ang gawain hanggang makamit ang layunin. Magtakda ng limitasyon at bantayan ang laro. Hindi awtomatikong ipinapatupad ang limitasyon.',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'Naglo-load ng player',
   'player.page.notFound': 'Hindi nahanap ang player',
   'player.page.failed': 'Hindi mabuksan ang player na ito',
+  'player.trend.title': 'Pagbabago ng BB/100',
+  'player.trend.scope': 'Huling anim na linggo (UTC) · {mode} · Lahat ng mesa',
+  'player.trend.empty': 'Walang nilarong hand sa panahong ito.',
   'player.page.description.one': '{name} sa NLH: member since {date}, {count} hand na nalaro.',
   'player.page.description.other': '{name} sa NLH: member since {date}, {count} hands na nalaro.',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'Back',
   'replay.share': 'I-share ang hand na ito',
   'replay.sharePublic': 'Bubukas ang link at mga larawan sa hakbang {step}. Mga pampublikong card lang ang kasama sa export.',
+  'replay.shareLayout': 'Ayos ng larawan at paunang tingin',
+  'replay.shareLandscape': 'Pahalang',
+  'replay.sharePortrait': 'Patayo',
   'replay.label': 'Hand replay',
   'replay.log': 'Hand log',
   'replay.scrub': 'I-step through ang hand',

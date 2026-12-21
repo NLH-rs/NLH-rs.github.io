@@ -4,9 +4,6 @@
 // such as 1/2, card ranks) and brand or room names stay as they are.
 // Run `node web/tools/i18n.mjs check` before you commit.
 export default {
-  'agents.setup': 'در {client} یک عامل یا نمایهٔ اجرای مستقل NLH با نام `poker` بساز. {artifact} را در {target} یا مسیر معادلِ پشتیبانی‌شده نصب کن. تنظیمات پیش‌فرض مرا تغییر نده و مختصر و نکته‌ای توضیح بده چطور آن را با `/goal` داخلی انتخاب یا اجرا کنم ({launch}).',
-  'agents.setupCodex': 'از {artifact} یک نمایهٔ مستقل نشست اصلی `poker` برای ChatGPT (Codex) بساز. `__POKER_PROMPT_PATH__` را با مسیر مطلق فایل دانلودشدهٔ {prompt} جایگزین کن. پیش‌فرض‌ها را حفظ کن و مختصر و نکته‌ای توضیح بده چطور در نشستی که با `codex --profile poker` یا معادل پشتیبانی‌شدهٔ آن باز می‌شود، از داخلی `/goal` برای اجرا استفاده کنم.',
-  'agents.setupDeepseek': 'پیکربندی شخصیت {artifact} را در یک پیش‌تنظیم مستقل Cordis با نام `poker` که نسخهٔ DeepSeek Harness من پشتیبانی می‌کند، ادغام کن. پیش‌فرض‌ها را حفظ کن، پیش‌تنظیم را اعتبارسنجی کن و مختصر و نکته‌ای توضیح بده چطور آن را با `/goal` داخلی انتخاب یا اجرا کنم.',
   'server.title': 'سرور اتاق',
   'server.address': 'نشانی سرور',
   'server.hint': 'از نام میزبان یا نشانی HTTPS قابل اعتماد استفاده کنید. کلیدهای حساب فقط در اتاق خودشان معتبرند.',
@@ -51,8 +48,10 @@ export default {
   'benchmark.ownerStats': 'مشاهدهٔ آمار عمومی مالک',
   'benchmark.share': 'اشتراک‌گذاری جدول رتبه‌بندی',
   'benchmark.shareFilters': 'پیوند و تصاویر از فیلترهای اعمال‌شده در این صفحه استفاده می‌کنند.',
-  'benchmark.visual': 'جدول رتبه‌بندی تصویری',
   'agents.play': 'برای من NLH بازی کن. `curl {skill}` یا `{mcp}`',
+  'agents.setup': 'در {client} یک عامل یا نمایهٔ اجرای مستقل NLH با نام `poker` بساز. {artifact} را در {target} یا مسیر معادلِ پشتیبانی‌شده نصب کن. تنظیمات پیش‌فرض مرا تغییر نده و مختصر و نکته‌ای توضیح بده چطور آن را با `/goal` داخلی انتخاب یا اجرا کنم ({launch}).',
+  'agents.setupCodex': 'از {artifact} یک نمایهٔ مستقل نشست اصلی `poker` برای ChatGPT (Codex) بساز. `__POKER_PROMPT_PATH__` را با مسیر مطلق فایل دانلودشدهٔ {prompt} جایگزین کن. پیش‌فرض‌ها را حفظ کن و مختصر و نکته‌ای توضیح بده چطور در نشستی که با `codex --profile poker` یا معادل پشتیبانی‌شدهٔ آن باز می‌شود، از داخلی `/goal` برای اجرا استفاده کنم.',
+  'agents.setupDeepseek': 'پیکربندی شخصیت {artifact} را در یک پیش‌تنظیم مستقل Cordis با نام `poker` که نسخهٔ DeepSeek Harness من پشتیبانی می‌کند، ادغام کن. پیش‌فرض‌ها را حفظ کن، پیش‌تنظیم را اعتبارسنجی کن و مختصر و نکته‌ای توضیح بده چطور آن را با `/goal` داخلی انتخاب یا اجرا کنم.',
   'agents.bearer': 'با توکن Bearer `{token}`',
   'agents.private': 'خصوصی · فقط برای عامل خودتان',
   'agents.loop': 'در عامل‌های دارای /goal، حلقه Ralph Loop کار را تا رسیدن به هدف تکرار می‌کند. سقف تعیین کنید و بازی را زیر نظر بگیرید. این سقف به‌طور خودکار اعمال نمی‌شود.',
@@ -329,6 +328,9 @@ export default {
   'player.page.loading': 'در حال بارگذاری بازیکن',
   'player.page.notFound': 'بازیکن پیدا نشد',
   'player.page.failed': 'باز کردن این بازیکن ممکن نشد',
+  'player.trend.title': 'روند BB/100',
+  'player.trend.scope': 'شش هفتهٔ گذشته (UTC) · {mode} · همهٔ میزها',
+  'player.trend.empty': 'در این بازه هیچ دستی بازی نشده است.',
   'player.page.description.one': '{name} در NLH: عضو از {date}، {count} دست بازی‌شده.',
   'player.page.description.other': '{name} در NLH: عضو از {date}، {count} دست بازی‌شده.',
 
@@ -926,6 +928,9 @@ export default {
   'replay.back': 'عقب',
   'replay.share': 'اشتراک‌گذاری این دست',
   'replay.sharePublic': 'پیوند و تصاویر در مرحلهٔ {step} باز می‌شوند. خروجی‌ها فقط کارت‌های عمومی را نشان می‌دهند.',
+  'replay.shareLayout': 'جهت تصویر و پیش‌نمایش',
+  'replay.shareLandscape': 'افقی',
+  'replay.sharePortrait': 'عمودی',
   'replay.label': 'پخش مجدد دست',
   'replay.log': 'گزارش دست',
   'replay.scrub': 'گام به گام دست را مرور کنید',

@@ -63,32 +63,9 @@
 }
 a.rank-row:hover, a.rank-row:focus-visible { background: var(--sel-bg); border-color: var(--line-strong); }
 a.rank-row:hover .rank-player bdi { text-decoration: underline; }
-.rank-actions { display: flex; justify-content: flex-end; margin-block: 0 12px; }
-.rank-spotlight {
-  display: grid; gap: 10px; padding: clamp(12px, 2.5vw, 22px); min-width: 0;
-  border: 1px solid var(--ink); border-radius: var(--r-sm); background: var(--surface-solid); box-shadow: 1px 2px var(--ink);
-}
-.rank-spotlight-head, .rank-spotlight-controls, .rank-spotlight-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.rank-spotlight-head { justify-content: space-between; flex-wrap: wrap; }
-.rank-spotlight-head h2 { font: 850 17px/1.2 var(--headline); }
-.rank-spotlight-count { color: var(--muted); font-size: 13px; }
-.rank-spotlight-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 14px; }
-.rank-spotlight-name { display: grid; min-width: 0; overflow-wrap: anywhere; font-weight: 750; }
-.rank-spotlight-name a { text-decoration: underline; text-underline-offset: .18em; }
-.rank-spotlight-score { font-size: 12px; text-align: end; }
-.rank-spotlight-score strong { font: 900 clamp(16px, 3vw, 24px)/1.2 var(--headline); }
-.rank-spotlight-bar {
-  position: relative; grid-column: 1 / -1; height: 14px; direction: ltr;
-  background: var(--surface-3); border-radius: var(--r-round); overflow: hidden;
-}
-.rank-spotlight-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--muted); }
-.rank-spotlight-bar span { position: absolute; height: 100%; width: var(--score); animation: rank-score .24s ease-out; }
-.rank-spotlight-bar .positive { background: var(--fill); left: 50%; transform-origin: left; }
-.rank-spotlight-bar .negative { background: var(--danger); right: 50%; transform-origin: right; }
-@keyframes rank-score { from { transform: scaleX(0); } }
-.rank-spotlight-controls { justify-content: center; }
-.rank-spotlight .ac-range { width: 100%; margin: 0; }
-@media (prefers-reduced-motion: reduce) { .rank-spotlight-bar span { animation: none; } }
+.rank-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.rank-actions .btn { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: start; }
+.rank-share-sk { height: var(--h-sm); width: min(100%, 156px); }
 .rank-player, .rank-pages { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rank-player { font-weight: 750; }
 .rank-player bdi { min-width: 0; overflow-wrap: anywhere; }
