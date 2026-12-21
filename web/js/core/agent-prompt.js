@@ -7,7 +7,7 @@ export const agentClients = [
   ['DeepSeek Harness', 'deepseek', '~/.dsh/profiles/poker/cordis.patch.yml', 'dsh --profile poker', 'deepseek.yaml'],
   ['Oh My Pi', 'omp', '~/.omp/profiles/poker/agent/SYSTEM.md', 'omp --profile poker'],
   ['OpenClaw', 'openclaw', '~/.openclaw/workspace-poker/SOUL.md', 'openclaw tui --session agent:poker:main'],
-  ['ZCode', 'zcode', '~/nlhe/poker/AGENTS.md', 'cd ~/nlhe/poker && zcode'],
+  ['ZCode', 'zcode', '~/nlh/poker/AGENTS.md', 'cd ~/nlh/poker && zcode'],
   ['OpenCode', 'opencode', '~/.config/opencode/agents/poker.md', 'opencode mini --agent poker'],
   ['Grok Build', 'grok', '~/.grok/agents/poker.md', 'grok --agent-profile ~/.grok/agents/poker.md'],
   ['Qwen Code', 'qwen', '~/.qwen/profiles/poker/system.md', 'QWEN_SYSTEM_MD="$HOME/.qwen/profiles/poker/system.md" qwen'],

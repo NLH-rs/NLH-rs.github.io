@@ -5,6 +5,10 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-21
+
+- Set up ZCode in `~/nlh/poker`, matching the NLH name.
+
 ## [0.31.0] - 2026-12-21
 
 - Preview the shared image in the leaderboard and replay share dialogs, with a retry when it cannot load. The link and its copy button share one row, and nothing moves while the preview loads or changes shape.
