@@ -152,8 +152,7 @@ export function mountProfile(root) {
       tabs.children[selected].focus();
     });
     select(0);
-    return h('section', { class: 'card workspace' },
-      h('div', { class: 'workspace-tools' }, tabs), panels);
+    return h('section', { class: 'card workspace' }, tabs, panels);
   }
 
   function hydrate(data) {
@@ -200,7 +199,7 @@ export function mountProfile(root) {
 
   function identity(memberSince) {
     const deposit = allAssets().some(isOnchain) ? button({ label: t('cashier.tab.deposit'), icon: 'deposit', variant: 'primary', class: 'identity-deposit', collapse: false, href: `${href('cashier', 'deposit')}?mode=real` }) : null;
-    keyButton = button({ label: t('profile.key.title'), icon: 'key', class: 'key-open', 'aria-haspopup': 'dialog', collapse: false, onclick: openKey });
+    keyButton = button({ label: t('profile.keys'), icon: 'key', class: 'key-open', 'aria-haspopup': 'dialog', collapse: false, onclick: openKey });
     return h(
       'section',
       { class: 'card identity' },
@@ -224,15 +223,17 @@ export function mountProfile(root) {
 
   function openKey() {
     if (keyDialog || !session.signedIn) return;
-    const body = h('div', { class: 'key-modal-body' });
+    const access = agents;
+    const body = h('section', { class: 'keys-section', 'aria-labelledby': 'account-key-title' });
     const opened = {};
     const modal = openModal({
       icon: 'key',
-      title: t('profile.key.title'),
-      body,
+      title: t('profile.keys'),
+      body: [body, access.keys],
       className: 'key-modal',
       opener: keyButton,
       onClose: () => {
+        access.closeKeys();
         if (keyDialog !== opened) return;
         keyDialog = null;
         revealed = null;
@@ -358,9 +359,13 @@ export function mountProfile(root) {
       class: 'key-copy', variant: revealed ? 'primary' : 'secondary', collapse: false,
       block: true, 'aria-describedby': 'account-key-info',
     });
-    const actions = h('div', { class: 'key-actions' }, copy, rotate);
-    const shown = revealed ? h('div', { class: 'key-reveal compact' }, h('code', { class: 'key-value', dir: 'ltr', tabindex: '0' }, revealed)) : null;
-    return h('div', { class: 'key-card' }, h('p', { class: 'muted', id: 'account-key-info' }, t('profile.key.info')), shown, actions);
+    const shown = revealed ? h('code', { class: 'key-value', dir: 'ltr', tabindex: '0' }, revealed) : null;
+    return [
+      h('h3', { id: 'account-key-title' }, icon('key'), h('span', null, t('profile.key.title'))),
+      h('p', { class: 'muted', id: 'account-key-info' }, t('profile.key.info')),
+      shown,
+      h('div', { class: 'key-actions' }, copy, rotate),
+    ];
   }
 
   paint();

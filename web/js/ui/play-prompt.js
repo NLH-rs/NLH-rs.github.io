@@ -16,7 +16,7 @@ const promptQuote = (kind) => h('pre', {
   class: 'agent-quote', 'data-prompt': kind, tabindex: '0', role: 'region', 'aria-label': t('agents.messageLabel'),
 });
 
-function clientSetup(label, playNumber) {
+function clientSetup(label, playNumber, access) {
   // Installation files come from this web release, never from a remote room.
   const files = crossOrigin ? PUBLIC_CLIENT_URL : new URL('/', API_ORIGIN);
   const install = promptQuote('setup');
@@ -31,7 +31,7 @@ function clientSetup(label, playNumber) {
         selected = selected === index ? null : index;
         buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
         first.hidden = playNumber.hidden = selected === null;
-        install.textContent = selected === null ? '' : setupPrompt(t, files, agentClients[selected]);
+        install.textContent = selected === null ? '' : setupPrompt(t, files, agentClients[selected], access);
         install.scrollTop = 0;
       },
     }, h('img', { src: new URL(`../../art/goal-clients/${icon}.svg`, import.meta.url).href,
@@ -102,5 +102,5 @@ export function promptBox({ invitation, token, showClients = true, label = t('ag
       warning, h('div', { class: 'goal-value', dir: 'ltr' }, '± ', limit, unit), currency, error) : null;
   const playNumber = showClients ? stepNumber('2', true) : null;
   return h('div', { class: 'agent-prompt' }, options,
-    showClients && clientSetup(label, playNumber), quoteFrame(quote, playNumber), copy);
+    showClients && clientSetup(label, playNumber, { mcp: addresses.mcp, token }), quoteFrame(quote, playNumber), copy);
 }

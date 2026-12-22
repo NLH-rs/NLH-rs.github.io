@@ -10,6 +10,8 @@ and `CHROME=/path/to/chrome node web/tests/shell.browser.mjs`. The latter checks
 open-room lobby and navigation in every language.
 Run `CHROME=/path/to/chrome node web/tests/replay-share.browser.mjs` to check
 the replay share layout chooser on desktop and narrow RTL screens.
+Run `CHROME=/path/to/chrome node web/tests/profile.browser.mjs` to check the
+profile's tabs, Keys dialog and hand history in every language.
 Run `CHROME=/path/to/chrome node web/tests/first-paint.browser.mjs` to check that
 a custom room never shows the stock club while it loads.
 

@@ -1,10 +1,8 @@
-// Profile card "AI agents". One compact block: a heading, the message to hand
-// to an agent in a copyable box and a Copy button. The message always holds a
-// working agent key: every account has a default key that the server derives
-// from the account key, so it can be shown again at any time, and resetting
-// it (revoking it) gives a new one at once. Managing keys (list, reset or
-// revoke, create more) and the per-client setups sit in collapsed sections
-// below.
+// The profile's "AI agent" tab and the agent keys of the Keys dialog. The tab
+// is one compact block: a heading, the message to hand to an agent and a Copy
+// button. The message always holds a working agent key: every account has a
+// default key that the server derives from the account key, so it can be shown
+// again at any time, and resetting it (revoking it) gives a new one at once.
 //
 // An agent key plays for this account (seats, actions, tournaments, notes,
 // history) but cannot withdraw, change the payout address, rotate the account
@@ -12,17 +10,15 @@
 // so they see their hole cards while the agent plays them; seats played with
 // an agent key show an "AI" badge to everyone.
 
-import { API_ORIGIN } from '../core/server.js';
 import * as api from '../core/api.js';
 import { h, render } from '../core/dom.js';
 import { fmtDateTime } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { invitedBy } from '../core/invitations.js';
 import { promptBox } from './play-prompt.js';
-import { button } from './button.js';
+import { button, iconButton } from './button.js';
 import { busy, cardTitle, confirmButton, copyButton, emptyState, errorText, field, sk, skeleton, toast, toggle } from './components.js';
 import { icon } from './icons.js';
-import { infoTip } from './tooltip.js';
 
 /** The card's heading, named for `aria-labelledby`. */
 const agentsTitle = (...args) => Object.assign(cardTitle(...args), { id: 'agents-title' });
@@ -42,80 +38,22 @@ export function agentGuestCard() {
 }
 
 /**
- * Setups for each way of connecting, with `token` filled in: `[title, intro,
- * [[label, text], ...]]`. Where the server signs MCP clients in with OAuth,
- * that comes first: the URL alone, and the owner approves in the browser.
+ * `el` is the tab's card and `keys` the key manager shown in the Keys dialog. They share
+ * one state, so mount them once and re-insert the same elements.
  */
-function guides(token, oauth) {
-  const mcp = `${API_ORIGIN}/mcp`;
-  return [
-    oauth
-      ? [
-          t('agents.oauth.title'),
-          t('agents.oauth.intro'),
-          [
-            [t('agents.claudeDesktop'), mcp],
-            ['Claude Code', `claude mcp add --transport http nlh ${mcp}`],
-            [t('agents.jsonConfigs'), JSON.stringify({ mcpServers: { nlh: { type: 'http', url: mcp } } }, null, 2)],
-          ],
-        ]
-      : null,
-    [
-      t(oauth ? 'agents.mcpKey.title' : 'agents.mcp.title'),
-      t('agents.mcp.intro'),
-      [
-        ['Claude Code', `claude mcp add --transport http nlh ${mcp} --header "Authorization: Bearer ${token}"`],
-        ['opencode', `export NLH_AGENT_KEY=${token}\nopencode mcp add nlh --global --url ${mcp} --header 'Authorization=Bearer {env:NLH_AGENT_KEY}'`],
-        [t('agents.codex'), `# export NLH_TOKEN=${token}\n[mcp_servers.nlh]\nurl = "${mcp}"\nbearer_token_env_var = "NLH_TOKEN"`],
-        [t('agents.cursor'), JSON.stringify({ mcpServers: { nlh: { type: 'http', url: mcp, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)],
-        [t('agents.claudeDesktop'), `URL: ${mcp}\nHeader: Authorization: Bearer ${token}`],
-      ],
-    ],
-    [
-      t('agents.skill.title'),
-      t('agents.skill.intro'),
-      [
-        ['Claude Code', `mkdir -p ~/.claude/skills/nlh-poker\ncurl -fsS ${API_ORIGIN}/skill.md -o ~/.claude/skills/nlh-poker/SKILL.md`],
-        [t('agents.environment'), `export NLH_BASE=${API_ORIGIN}\nexport NLH_TOKEN=${token}`],
-      ],
-    ],
-    [
-      t('agents.bot.title'),
-      t('agents.bot.intro'),
-      [[t('agents.bot.cli'), `nlh agent --help`]],
-    ],
-  ].filter(Boolean);
-}
-
-const snippet = (title, text, info = null) =>
-  h('div', { class: 'snippet' }, h('div', { class: 'snippet-head' }, h('span', null, title, info ? infoTip({ text: info, label: t('common.about', { topic: title }) }) : null), copyButton(text, t('common.copy'), { size: 'sm' })), h('pre', null, h('code', null, text)));
-
-/** A collapsed section; `open` keeps it expanded across repaints. */
-function fold(id, title, count, open, content, info = null) {
-  const el = h('details', { class: 'agent-fold', open: open.has(id) || null }, h('summary', null, h('span', null, title), info ? infoTip({ text: info, label: t('common.about', { topic: title }) }) : null, count === null ? null : h('small', { class: 'muted' }, count), icon('down')), h('div', { class: 'agent-fold-body' }, content));
-  el.addEventListener('toggle', () => (el.open ? open.add(id) : open.delete(id)));
-  return el;
-}
-
-/** The card. It keeps its own state, so mount it once and re-insert the same element. */
 export function agentsCard() {
   const el = h('section', { class: 'card agents', 'aria-labelledby': 'agents-title' });
+  const manager = h('section', { class: 'keys-section', 'aria-labelledby': 'agent-keys-title' });
   let keys = null; // null while loading, else the list
   let max = 0; // most keys the owner may create (the default key is extra)
   let fallback = null; // the default key { id, token }
   let loadError = '';
-  let oauth = false; // the server signs MCP clients in with OAuth (it publishes the metadata)
   let revealed = null; // { id, name, token } right after creation
   let editor = null;
   let generation = 0;
-  const open = new Set(); // ids of the expanded sections
 
   async function load() {
     const request = ++generation;
-    // Whether apps can connect with the browser alone: the MCP resource's OAuth metadata exists.
-    const supported = await api.get('/.well-known/oauth-protected-resource/mcp', { auth: false }).then(() => true, () => false);
-    if (request !== generation) return;
-    oauth = supported;
     try {
       // The default key is provisioned by asking for it, so ask first.
       const current = await api.get('/v1/me/agent-keys/default');
@@ -136,7 +74,7 @@ export function agentsCard() {
   }
 
   // Rotating the account key also invalidates the derived agent credential.
-  // Remove old snippets immediately, but retain any one-time independent key.
+  // Remove the old message immediately, but retain any one-time independent key.
   function refreshDefault() {
     fallback = editor = keys = null;
     paint();
@@ -153,7 +91,7 @@ export function agentsCard() {
   function createForm(full) {
     const name = h('input', { class: 'input', type: 'text', maxlength: '40', placeholder: t('agents.keyNamePlaceholder'), 'aria-label': t('agents.keyName'), autocomplete: 'off', spellcheck: 'false', disabled: full });
     const { el: nameField, msg } = field({ control: name, hint: full ? t('agents.keysFull', { count: max }) : '' });
-    const create = button({ type: 'submit', label: t('agents.create'), icon: 'plus', variant: 'primary', collapse: false, disabled: full });
+    const create = button({ type: 'submit', label: t('agents.create'), icon: 'plus', variant: 'primary', collapse: true, disabled: full });
     const form = h('form', { class: 'agent-new', novalidate: true }, nameField, create);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -164,8 +102,8 @@ export function agentsCard() {
           msg.error(errorText(error));
           return;
         }
-        open.add('keys');
         await load();
+        manager.querySelector('.key-copy')?.focus({ preventScroll: true });
       });
     });
     return form;
@@ -186,20 +124,26 @@ export function agentsCard() {
 
   function paint() {
     const full = Boolean(max && keys && keys.filter((k) => !k.default).length >= max);
-    const count = keys === null ? null : String(keys.length);
-    render(
-      el,
-      agentsTitle('agent', t('agents.private'), t('agents.info')),
-      prompt(),
-      fold('keys', t('agents.keys'), count, open, [revealedKey(), keyList(), keys && !loadError ? createForm(full) : null]),
-      fallback ? fold('help', t('common.moreInfo'), null, open, guides(fallback.token, oauth).map(([title, intro, blocks], i) => fold(`guide-${i}`, title, null, open, blocks.map(([label, text]) => snippet(label, text)), intro))) : null,
-    );
+    render(el, agentsTitle('agent', t('agents.private'), t('agents.info')), prompt());
+    render(manager,
+      h('h3', { id: 'agent-keys-title' }, icon('agent'), h('span', null, t('agents.keys')), keys?.length ? h('small', { class: 'muted' }, String(keys.length)) : null),
+      h('p', { class: 'muted' }, t('agents.keysInfo')),
+      revealedKey(), keyList(), keys && !loadError ? createForm(full) : null);
+  }
+
+  /** The dialog closed: drop the one-time secret and any half-edited form. */
+  function closeKeys() {
+    revealed = null;
+    paint();
   }
 
   /** A key just created: its secret is shown this once. */
   function revealedKey() {
     if (!revealed) return null;
-    return h('div', { class: 'agent-revealed', role: 'status' }, snippet(revealed.name, revealed.token, t('agents.shownOnce')));
+    return h('div', { class: 'agent-revealed', role: 'status' },
+      h('p', null, h('strong', null, revealed.name), ' ', t('agents.shownOnce')),
+      h('code', { class: 'key-value', dir: 'ltr', tabindex: '0' }, revealed.token),
+      copyButton(revealed.token, t('profile.key.copyNew'), { class: 'key-copy', variant: 'primary', block: true, collapse: false }));
   }
 
   function keyEditor(k, edit) {
@@ -253,10 +197,9 @@ export function agentsCard() {
           const updated = await api.patch(`/v1/me/agent-keys/${encodeURIComponent(k.id)}`, body);
           if (revealed?.id === updated.id) revealed.name = updated.name;
           keys = keys?.map((key) => key.id === updated.id ? updated : key) ?? null;
-          if (!el.contains(form)) return;
-          open.add('keys');
+          if (!manager.contains(form)) return;
           paint();
-          el.querySelector(`[aria-controls="edit-key-${k.id}"]`)?.focus();
+          manager.querySelector(`[aria-controls="edit-key-${k.id}"]`)?.focus();
         } catch (error) {
           nameField.msg.error(errorText(error));
         } finally {
@@ -287,7 +230,7 @@ export function agentsCard() {
       'ul',
       { class: 'agent-keys', role: 'list' },
       keys.map((k) => {
-        const edit = button({ label: t('agents.editKey'), icon: 'edit', variant: 'secondary', size: 'sm', 'aria-expanded': 'false', 'aria-controls': `edit-key-${k.id}` });
+        const edit = iconButton({ label: t('agents.editKey'), icon: 'edit', size: 'sm', 'aria-expanded': 'false', 'aria-controls': `edit-key-${k.id}` });
         const revoke = confirmButton({
           // The default key is never gone: revoking it issues a new one for the message.
           label: t(k.default ? 'agents.reset' : k.app ? 'agents.disconnect' : 'agents.revoke'),
@@ -312,7 +255,7 @@ export function agentsCard() {
             k.app && k.app.name !== k.name ? h('small', { class: 'muted' }, k.app.name) : null,
             k.benchmark_label ? h('small', { class: 'muted' }, t('agents.publicAlias', { name: k.benchmark_label })) : null,
             h('small', { class: 'muted' }, k.last_used_at ? t('agents.lastUsed', { date: fmtDateTime(k.last_used_at) }) : t('agents.neverUsed', { date: fmtDateTime(k.created_at) }))),
-          h('div', { class: 'ak-actions' }, edit, revoke),
+          h('div', { class: 'ak-actions' }, revoke, edit),
           keyEditor(k, edit),
         );
       }),
@@ -321,5 +264,5 @@ export function agentsCard() {
 
   paint();
   load();
-  return { el, refreshDefault, refreshPrompt };
+  return { el, keys: manager, closeKeys, refreshDefault, refreshPrompt };
 }

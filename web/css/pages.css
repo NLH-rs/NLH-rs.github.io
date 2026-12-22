@@ -398,12 +398,12 @@
 .bal-amount strong, .tx-main strong { font-weight: 850; font-variant-numeric: tabular-nums; }
 .bal-actions, .tx-side { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
 .bal-actions { flex: none; }
-.transfer-summary, .agent-prompt, .agent-fold-body, .agent-revealed, .agent-keys {
+.transfer-summary, .agent-prompt, .agent-revealed {
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
-.address, .agent-quote, .key-reveal.compact, .transfer-summary {
+.address, .agent-quote, .transfer-summary {
   padding: 12px;
   border: 1px dashed var(--line-strong);
   border-radius: var(--r-inset);
@@ -534,7 +534,7 @@
 .swatch[aria-checked="true"] .i-check, .swatch-custom.is-set .i-check { display: block; }
 .swatch[aria-checked="true"], .swatch-custom.is-set { box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--text); }
 .swatch:focus-visible, .swatch:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 5px; }
-.fair li, .room-links a, .agent-fold summary {
+.fair li, .room-links a {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -545,30 +545,19 @@
 .room-links svg, .fair li > svg { color: var(--accent-text); }
 .page-foot { text-align: center; }
 
-/* Agent invitations, folded instructions and consent. */
+/* Agent messages, keys and consent. */
 .agent-quote { white-space: pre-wrap; }
-.agent-fold { border-top: 1px solid var(--line); }
-.agent-fold summary { cursor: pointer; list-style: none; }
-.agent-fold summary::-webkit-details-marker { display: none; }
-.agent-fold summary > span { flex: 1; min-width: 0; }
-.agent-fold summary > svg { width: 18px; height: 18px; }
-.agent-fold[open] summary > svg { rotate: 180deg; }
-.agent-fold-body { padding-block: 4px 12px; }
-.agent-new { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; }
-.agent-keys li, .snippet-head {
-  border-radius: var(--r-inset);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px;
-  background: var(--surface-2);
+.agent-new { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+.agent-keys, .profile-hands-results .hand-list {
+  border: 1px solid var(--line); border-radius: var(--r-inset); overflow: clip;
+}
+:is(.agent-keys, .profile-hands-results .hand-list) > li + li { border-top: 1px solid var(--line); }
+.agent-keys li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 4px 8px; padding-block: 8px; padding-inline: 12px 8px; overflow-wrap: anywhere;
 }
 .ak-default { background: var(--fill); color: var(--on-accent); padding: 2px 6px; border-radius: var(--r-inset); font-size: 11px; margin-inline-start: 6px; }
-.snippet { min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--r-inset); overflow: clip; }
-.snippet-head { font-size: 13px; }
-.snippet pre { margin: 0; padding: 12px; font: 12px/1.6 var(--mono); white-space: pre; overflow-x: auto; }
-.agent-fold summary:focus-visible, .agent-quote:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.agent-quote:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .auth-page { min-height: 100%; align-content: safe center; justify-items: center; }
 .auth-page > .auth-card {
   width: min(100%, 640px);
@@ -705,6 +694,31 @@
   background: none; border: 0; box-shadow: none; padding: var(--pad) 0;
 }
 .profile-hands-results [aria-busy="true"] .hand-list { opacity: .55; }
+/* One history, not a stack of cards: flush rows. On narrow screens the two lines of text
+   share the row with the board and the result, so neither is cut short. */
+.profile-hands-results .hand-list { gap: 0; }
+.profile-hands-results .hand-row {
+  grid-template: "name board board chev" auto "detail detail result chev" auto / minmax(0, 1fr) auto auto auto;
+  gap: 2px 8px; min-height: var(--tap); padding: 5px 10px;
+  border: 0; border-radius: 0; background: none;
+}
+.profile-hands-results .hr-main { display: contents; }
+.profile-hands-results .hr-main > :first-child { grid-area: name; }
+.profile-hands-results .hr-main > :last-child { grid-area: detail; }
+.profile-hands-results a.hand-row:hover { background: var(--sel-bg); }
+.profile-hands-results a.hand-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.profile-hands-results .hr-board { --cw: 19px; justify-content: flex-end; }
+.profile-hands-results .hr-result { text-align: end; line-height: 1.2; }
+.profile-hands-results .hand-row > svg { width: 16px; height: 16px; }
+@media (min-width: 560px) {
+  .profile-hands-results .hand-row { grid-template: "main board result chev" auto / minmax(0, 1fr) auto 5.5rem auto; gap: 12px; }
+  .profile-hands-results .hr-main { display: grid; }
+  .profile-hands-results .hr-main > :is(:first-child, :last-child) { grid-area: auto; }
+}
+@media (max-width: 559px) {
+  .profile-hands-results .hr-board { --cw: 16px; gap: 2px; }
+  .profile-hands-results .hr-main strong { font-size: 14px; }
+}
 .profile-hands-pager { display: flex; gap: 8px; }
 .profile-hands-pager .btn { flex: 1; min-width: 0; padding-inline: 8px; }
 
@@ -746,7 +760,6 @@
   .withdraw .wd-field .btn { padding-inline: 12px; }
   .card.identity { grid-template-columns: auto minmax(0, 1fr); }
   .identity > .btn { grid-column: 1 / -1; }
-  .agent-new { grid-template-columns: minmax(0, 1fr); }
   .bal-row { padding-inline: 8px; gap: 6px; }
   .bal-amount { max-width: 35%; }
   .bal-amount small, .bal-name small { font-size: 11px; }

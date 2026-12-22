@@ -15,12 +15,39 @@ globalThis.document = Object.assign(new EventTarget(), {
 const { agentsCard } = await import('../js/ui/agents.js');
 const tick = () => new Promise(setImmediate);
 
+test('the prompt tab holds no key management, and a new key is shown until the dialog closes', async (t) => {
+  const keys = [{ id: 'key', name: 'Default', benchmark_label: null, default: true, created_at: 0, app: null }];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const path = new URL(url).pathname;
+    if (path === '/v1/me/agent-keys/default') return Response.json({ id: 'key', token: 'default-secret' });
+    assert.equal(path, '/v1/me/agent-keys');
+    if (init.method !== 'POST') return Response.json({ keys, max: 5 });
+    const created = { id: 'new', name: JSON.parse(init.body).name };
+    keys.push({ ...created, benchmark_label: null, default: false, created_at: 0, app: null });
+    return Response.json({ ...created, token: 'one-time-secret' });
+  });
+  const { el, keys: manager, closeKeys } = agentsCard();
+  await tick();
+  assert.equal(el.querySelectorAll('details').length, 0);
+  assert.equal(el.querySelectorAll('.agent-keys').length, 0);
+  assert.equal(manager.querySelectorAll('.ak-main').length, 1);
+
+  const form = manager.querySelector('.agent-new');
+  form.querySelector('input').value = ' Laptop ';
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(manager.querySelectorAll('.ak-main').length, 2);
+  assert.equal(manager.querySelector('.key-value').textContent, 'one-time-secret');
+  assert.doesNotMatch(el.textContent, /one-time-secret/);
+  closeKeys();
+  assert.equal(manager.querySelectorAll('.key-value').length, 0);
+});
+
 test('agent key editor keeps the alias private until enabled and only links the owner after explicit consent', async (t) => {
   let key = { id: 'key', name: 'Default', benchmark_label: null, benchmark_profile: false, default: true, created_at: 0, app: null };
   const edits = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     const path = new URL(url).pathname;
-    if (path.startsWith('/.well-known/')) return Response.json({}, { status: 404 });
     if (path === '/v1/me/agent-keys/default') return Response.json({ id: key.id, token: 'default-secret' });
     if (path === '/v1/me/agent-keys') return Response.json({ keys: [key], max: 5 });
     assert.equal(path, '/v1/me/agent-keys/key');
@@ -30,7 +57,7 @@ test('agent key editor keeps the alias private until enabled and only links the 
     key = { ...key, ...changes };
     return Response.json(key);
   });
-  const { el } = agentsCard();
+  const { keys: el } = agentsCard();
   await tick();
 
   function openEditor() {

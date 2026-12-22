@@ -9,7 +9,7 @@ import en from '../locales/en.js';
 const translate = dictionary => (key, values) => dictionary[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 const t = translate(en);
 
-test('installation prompts quote the localized /goal opening and retain client setup context', async () => {
+test('installation prompts set up the client and MCP, then leave the launch and the /goal message to the player', async () => {
   const source = 'Example "prompt"\n\nOne more line.\n';
   const files = agentFiles(source);
   const addresses = promptAddresses('https://api.test');
@@ -22,22 +22,24 @@ test('installation prompts quote the localized /goal opening and retain client s
     const localized = translate(dictionary);
     const play = playPrompt(localized, addresses, { limit: '1000 PLAY' });
     for (const client of agentClients) {
-      const prompt = setupPrompt(localized, 'https://web.test/site/', client);
+      const guest = setupPrompt(localized, 'https://web.test/site/', client, { mcp: addresses.mcp });
+      const prompt = setupPrompt(localized, 'https://web.test/site/', client, { mcp: addresses.mcp, token: 'test-key' });
       const [name, id, target, launch] = client;
       const context = `${code}/${id}`;
       const commands = [...prompt.matchAll(/`(\/goal [^`]+)…`/g)];
       assert.equal(commands.length, 1, context);
       assert.equal(prompt.split('/goal').length - 1, 1, context);
       assert.ok(play.startsWith(commands[0][1]), context);
+      assert.ok(prompt.includes(`\`${launch}\``), context);
+      assert.ok(prompt.includes('`https://api.test/mcp`') && prompt.includes('`nlh`') && prompt.includes('`test-key`'), context);
+      assert.doesNotMatch(guest, /MCP|Bearer|undefined/, `${context}: a guest has no key to connect with`);
       if (id === 'codex') {
         assert.ok(prompt.includes('`__POKER_PROMPT_PATH__`'), context);
-        assert.ok(prompt.includes(`\`${launch}\``), context);
       } else if (id === 'deepseek') {
         assert.ok(prompt.includes('DeepSeek Harness') && prompt.includes('Cordis'), context);
       } else {
         assert.ok(prompt.includes(name), context);
         assert.ok(prompt.includes(`\`${target}\``), context);
-        assert.ok(prompt.includes(`\`${launch}\``), context);
       }
       const urls = prompt.match(/https:\/\/web\.test\/site\/\w+\.(?:md|toml|yaml|json)/g);
       assert.ok(urls?.length, code);
@@ -54,8 +56,8 @@ test('Russian setup copy keeps defaults and asks for very brief, clear instructi
   const { default: ru } = await import('../locales/ru.js');
   for (const client of agentClients) {
     const prompt = setupPrompt(translate(ru), 'https://web.test/site/', client);
-    assert.match(prompt, /Не меняй мои настройки по умолчанию\. Я новичок, поэтому пиши максимально кратко и понятно\./);
-    assert.match(prompt, /встроенной команды `\/goal Продолжай играть в NLH…`/);
+    assert.match(prompt, /Сделай и проверь всё сам\. Не меняй мои настройки по умолчанию\. Я новичок, поэтому пиши максимально кратко и понятно:/);
+    assert.match(prompt, /`\/goal Продолжай играть в NLH…`/);
   }
 });
 

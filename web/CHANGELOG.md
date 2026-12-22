@@ -5,6 +5,13 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-22
+
+- Keep every key in one place: **Keys** on the profile opens the account key and the agent keys together.
+- Simplify the profile's agent card: the tabs fill its width, and the collapsed key list and setup guides are gone.
+- Let the first agent prompt do the whole setup. It also connects the room's MCP server to the `poker` profile, checks the result and leaves only the launch and the second prompt to the player.
+- Show **My hands** as one compact list instead of a stack of cards.
+
 ## [0.33.0] - 2026-12-22
 
 - Show a room's own coin (`[room.art] coin`) for its play currency everywhere, and its chip colours (`chip`, `chip_pot`) on the table.

@@ -15,12 +15,17 @@
 }
 .profile .identity-stats::after { content: ""; position: absolute; inset: -7px; }
 .profile .identity-stats:hover { color: var(--text); }
-.key-modal .key-card { display: grid; gap: 12px; min-width: 0; }
-.key-modal .key-card p { margin: 0; line-height: 1.45; }
-.key-modal .key-card .key-reveal { min-width: 0; }
-.key-modal .key-card .key-value { display: block; }
-.key-modal .key-actions { display: grid; gap: 8px; }
-.key-modal .key-actions .btn { min-width: 0; min-height: var(--h); padding: 7px 10px; line-height: 1.2; white-space: normal; }
+.key-modal .modal-body { gap: calc(var(--gap) * 1.25); }
+.keys-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.keys-section + .keys-section { border-top: 1px solid var(--line); padding-block-start: calc(var(--gap) * 1.25); }
+.keys-section h3 { display: flex; align-items: center; gap: 8px; font: 750 16px/1.3 var(--font); }
+.keys-section h3 > svg { flex: none; width: 20px; height: 20px; color: var(--accent-text); }
+.keys-section h3 > small { font-variant-numeric: tabular-nums; }
+.keys-section p { margin: 0; font-size: 14px; line-height: 1.45; }
+.key-modal .key-value { direction: ltr; unicode-bidi: isolate; }
+.key-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 8px; }
+.key-modal .btn { white-space: normal; line-height: 1.2; }
+.key-actions .btn { min-width: 0; min-height: var(--h); padding: 7px 10px; }
 .key-modal .btn-label { overflow-wrap: anywhere; }
 .profile .agent-prompt { gap: 10px; }
 .profile .prompt-goal {
@@ -52,15 +57,13 @@
 .profile .goal-tokens .chip .token-mark { width: 28px; height: 28px; font-size: 8px; }
 .profile .prompt-goal .input[aria-invalid="true"] { border-color: var(--danger); }
 .profile .agent-prompt p { margin: 0; line-height: 1.5; }
-.profile .agent-fold[open] .agent-fold:not([open]) > summary > svg { rotate: none; }
-.profile .agents :is(.agent-keys li, .snippet-head) { flex-wrap: wrap; overflow-wrap: anywhere; }
-.ak-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ak-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ak-edit .ak-actions { gap: 8px; }
 .ak-edit { flex: 1 0 100%; min-width: 0; }
 .ak-edit-controls { display: grid; gap: 10px; min-width: 0; border: 0; margin: 0; padding: 8px 0 0; }
 .ak-profile-opt-in { display: flex; align-items: center; gap: 8px; min-height: var(--tap); cursor: pointer; }
-.profile .ak-main { flex: 1 1 10rem; min-width: 0; }
-.profile .ak-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
-.profile .agents .snippet pre { direction: ltr; text-align: left; }
+.agent-keys .ak-main { flex: 1 1 10rem; }
+.agent-keys .ak-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
 .profile .identity > .profile-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -70,8 +73,8 @@
 .profile .profile-actions .btn { min-width: 0; min-height: var(--h); }
 .profile .profile-actions .identity-deposit { grid-column: 1 / -1; }
 .profile .profile-actions .profile-hands-open { justify-content: center; }
-.profile :is(.key-value, .input.mono) { direction: ltr; unicode-bidi: isolate; }
-.profile .btn-label, .profile .agent-fold summary { overflow-wrap: anywhere; }
+.profile .input.mono { direction: ltr; unicode-bidi: isolate; }
+.profile .btn-label { overflow-wrap: anywhere; }
 .profile :is(.profile-actions, .row-actions) .btn,
 .profile .btn-block {
   white-space: normal;
@@ -105,9 +108,8 @@
   display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); padding: 0; border: none;
   background: none; box-shadow: none; backdrop-filter: none;
 }
-.workspace-tools, .prefs-head, .prefs-head h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.workspace-tools, .prefs-head { justify-content: space-between; }
-.workspace-tools { border-bottom: 1px solid var(--line); padding-block-end: 12px; }
+.prefs-head, .prefs-head h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.prefs-head { justify-content: space-between; }
 .workspace .audience { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); border-radius: var(--r-control); }
 .workspace .audience [role="tab"] {
   min-width: 0; min-height: var(--h); padding: 6px 12px;
@@ -172,8 +174,6 @@
   filter: brightness(.26);
 }
 [data-theme="light"] .profile .agent-client[data-client="kilocode"] img { filter: brightness(.53) saturate(1.2); }
-.profile .agent-fold summary { min-height: 44px; }
-.profile .agent-fold + .agent-fold { margin-block-start: -10px; }
 .profile .prefs { display: grid; gap: 12px; margin-block-start: 10px; }
 .prefs-head h2 { font: 900 22px/1.1 var(--headline); }
 .prefs-head svg { width: 24px; }
@@ -186,7 +186,6 @@
   .welcome-art p { grid-column: 1 / -1; }
   .profile .welcome h1 { font-size: clamp(25px,6vw,36px); }
   .profile .welcome .brand-mark { width: 44px; height: 44px; }
-  .workspace .audience { width: 100%; }
   .workspace .audience [role="tab"] { padding-inline: 6px; }
   .profile .workspace :is(.agents, .invitation) > h2 { min-block-size: 2lh; }
   .profile .agent-quote { max-block-size: calc(8lh + 2 * var(--prompt-inset) + 2px); }

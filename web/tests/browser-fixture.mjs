@@ -101,7 +101,7 @@ export async function withBrowser({ api, mode = 'hosted', exported }, check) {
   await once(server, 'listening');
   const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     // Without the last three a fresh profile starts Chrome's updater, which can end the headless process mid-test.
-    ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
+    ['--headless', '--mute-audio', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'] });
   const chromeExit = once(chrome, 'exit');
   let socket;

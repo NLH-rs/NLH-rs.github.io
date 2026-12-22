@@ -18,13 +18,18 @@ export const agentClients = [
 
 const goalCommand = text => `/goal ${text}`;
 
-export function setupPrompt(t, base, [client, id, target, launch, file = `${id}.md`]) {
+/** The agent does the whole setup; only an owner with a key can have MCP connected in advance. */
+export function setupPrompt(t, base, [client, id, target, launch, file = `${id}.md`], { mcp, token } = {}) {
   const fileUrl = (name) => `\`${new URL(name, base).href}\``;
   const artifact = fileUrl(file);
-  const goal = goalCommand(`${t('agents.goalOpening')}…`);
-  if (id === 'codex') return t('agents.setupCodex', { artifact, goal, prompt: fileUrl('prompt.md') });
-  if (id === 'deepseek') return t('agents.setupDeepseek', { artifact, goal });
-  return t('agents.setup', { client, artifact, goal, target: `\`${target}\``, launch: `\`${launch}\`` });
+  const install = id === 'codex' ? t('agents.setupCodex', { artifact, prompt: fileUrl('prompt.md') })
+    : id === 'deepseek' ? t('agents.setupDeepseek', { artifact })
+      : t('agents.setup', { client, artifact, target: `\`${target}\`` });
+  return [
+    install,
+    token ? t('agents.setupMcp', { mcp, token }) : null,
+    t('agents.setupFinish', { launch: `\`${launch}\``, goal: goalCommand(`${t('agents.goalOpening')}…`) }),
+  ].filter(Boolean).join(' ');
 }
 
 export function promptDefaults(symbols, playSymbol = null) {
