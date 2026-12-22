@@ -70,6 +70,8 @@
 .tourney-hero { display: grid; grid-template-columns: minmax(0, 1fr); }
 .th-top { padding: clamp(10px, 2vw, 24px); }
 .th-top > :not(.th-title) { flex: none; }
+.th-top > .info-tip { width: var(--h-sm); height: var(--h-sm); }
+.th-top > .info-tip svg.icon { width: 20px; height: 20px; }
 .th-title { gap: 8px; }
 /* One line each, so the loaded header and its skeleton are exactly as tall. */
 .th-title h1 { overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; white-space: nowrap; }

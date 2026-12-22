@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { withBrowser } from './browser-fixture.mjs';
+import { rowFaults, withBrowser } from './browser-fixture.mjs';
 
 // SCREENSHOTS=dir saves the dialog's states there.
 
@@ -117,6 +117,22 @@ await withBrowser({ api, exported }, async ({ origin, call, run, wait }) => {
     })()`), [true, true, true], 'a blocked copy selects the link and says why');
     assert.equal(await boxes(), before, 'a blocked copy moves nothing');
     await shot('blocked');
+
+    // Nothing in the dialog may cover its neighbour, however short the window gets.
+    for (const short of [height, 560, 420]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height: short, deviceScaleFactor: 1, mobile: false });
+      assert.deepEqual(await run(`(() => {
+        const body = document.querySelector('dialog[open] .modal-body');
+        const rows = [...body.children].map(el => [el.className, el.getBoundingClientRect(), el]);
+        return rows.flatMap(([name, box, el], i) => {
+          const inside = el.firstElementChild.getBoundingClientRect();
+          const covers = rows[i + 1] && Math.max(box.bottom, inside.bottom) > rows[i + 1][1].top + .5;
+          return covers || inside.top < box.top - .5 ? [name] : [];
+        });
+      })()`), [], `rows of the share dialog stay apart at ${width}x${short}`);
+      assert.deepEqual(await run(rowFaults), [], `controls share one height at ${width}x${short}`);
+    }
+    await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 
     const swap = () => run(`document.querySelector('.replay-share-layout input:not(:checked)').click()`);
     await swap();

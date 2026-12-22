@@ -4,6 +4,9 @@
 
 const faces = new Map();
 
+/** Settles once every face has loaded or failed. */
+export const roomFontsReady = () => Promise.allSettled([...faces.values()].map((face) => face.loaded));
+
 /** Loads the faces of `fonts` ([{ family, url, weight }]) and drops those no longer used. */
 export function applyRoomFonts(fonts) {
   if (typeof FontFace !== 'function' || !document.fonts) return;

@@ -4,7 +4,7 @@ import { h, keyed, ltr, render } from '../core/dom.js';
 import { assetLabel, fmtInt, isOnchain, money, networkLabel, networkName, networkOf, tokenAmount, tokenAmountPlain, usdAmounts } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
-import { inMode, modeChanged, playMoney } from '../core/mode.js';
+import { inMode, modeChanged, oneCurrency, playMoney } from '../core/mode.js';
 import { go, href } from '../core/router.js';
 import { sessionChanged } from '../core/session.js';
 import { account, allAssets, assetById, assetsChanged, loadAssets, lobbyFeed } from '../core/store.js';
@@ -94,8 +94,7 @@ function ticket(item, cash) {
   const asset = assetById(item.asset);
   const target = href(cash ? 'cash' : 'tournament', item.id);
   const custom = !cash && !item.lobby;
-  // With one currency its symbol tells no two games apart: the game's own name does.
-  const own = custom || allAssets().filter(({ id }) => inMode(id)).length === 1;
+  const own = custom || oneCurrency();
   const name = own ? (cash ? item.preset : item.name) ?? asset?.symbol ?? item.asset : asset?.symbol ?? item.asset;
   const counts = cash ? [item.players, item.seats * item.tables] : item.phase === 'running' ?
     [item.alive, item.entrants] : [item.entrants, item.max_entrants];

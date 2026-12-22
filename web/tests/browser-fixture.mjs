@@ -31,7 +31,7 @@ function clientServer(api, mode, exported) {
     try {
       res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
       const data = await readFile(new URL(file, dir));
-      if (file === 'theme-init.js') return res.end(data.toString().replaceAll('%ASSETS%', '/source').replaceAll('%MODE%', mode));
+      if (file === 'theme-init.js') return res.end(data.toString().replaceAll('%ASSETS%', '/source').replaceAll('%MODE%', mode).replaceAll('%LOCKED%', 'false'));
       if (file === 'config.js') return res.end(data.toString().replace("'hosted'", `'${mode}'`));
       res.end(data);
     } catch { res.writeHead(404).end(); }
@@ -77,13 +77,31 @@ async function controls(socket) {
   return { call, run, wait };
 }
 
+/** Page code: neighbouring controls on one line that differ in height or middle (README, "Visual system"). */
+export const rowFaults = `(() => {
+  const control = 'button:not(.info-tip), a.btn, input:not([type="radio"], [type="checkbox"], [type="range"]), select, .chip, .tab, .utilities';
+  const faults = [];
+  for (const el of document.querySelectorAll(control)) {
+    const next = el.nextElementSibling;
+    if (!next?.matches(control) || !el.checkVisibility({ visibilityProperty: true }) || !next.checkVisibility({ visibilityProperty: true })) continue;
+    if ([el, next].some(node => !/static|relative/.test(getComputedStyle(node).position))) continue;
+    const a = el.getBoundingClientRect(), b = next.getBoundingClientRect();
+    if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < Math.min(a.height, b.height) / 2) continue;
+    if (Math.abs(a.height - b.height) > 1 || Math.abs(a.top + a.height / 2 - b.top - b.height / 2) > 1) {
+      faults.push(['row', el.className, a.height, next.className, b.height].join(' '));
+    }
+  }
+  return faults;
+})()`;
+
 export async function withBrowser({ api, mode = 'hosted', exported }, check) {
   const server = clientServer(api, mode, exported);
   const profile = await mkdtemp(join(tmpdir(), 'nlh-browser-'));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    ['--headless', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
+    // Without the last three a fresh profile starts Chrome's updater, which can end the headless process mid-test.
+    ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'] });
   const chromeExit = once(chrome, 'exit');
   let socket;

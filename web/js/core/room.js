@@ -74,6 +74,8 @@ const TOKENS = {
   suit_black: ['--suit-s'],
   suit_red: ['--suit-h'],
   felt_line: ['--felt-chalk'],
+  chip: ['--chip-red'],
+  chip_pot: ['--chip-blue'],
   rail: ['--rail-mid'],
   rail_hi: ['--rail-hi'],
   rail_edge: ['--rail-lo'],
@@ -132,8 +134,7 @@ const ACCENT_KEYS = ['accent', 'accent_hi', 'accent_lo', 'accent_text', 'on_acce
  * `accent` is the visitor's own accent colour (or null): it takes the place of
  * the room's accent, and every shade is derived from it (css/tokens.css).
  */
-export function applyRoomTheme(theme, felt, accent = null) {
-  const style = document.documentElement.style;
+export function applyRoomTheme(theme, felt, accent = null, style = document.documentElement.style) {
   applyRoomDesign(style, room.theme.design);
   const themed = room.theme[theme] ?? {};
   // The room's "spot colour" is its accent (`accent` wins when both are set).
@@ -184,21 +185,32 @@ const HEADING_CASES = { upper: 'uppercase', lower: 'lowercase' };
 /** The room's artwork for `key` as a URL, or null for the client's own. */
 export const roomArt = (key) => safeAsset(room.art[key], true);
 
+const artName = (key) => key.replace('_', '-');
+
+function applyRoomArt(style) {
+  for (const key of ART) {
+    const url = roomArt(key);
+    if (url) style.setProperty(`--art-${artName(key)}`, `url(${JSON.stringify(url)})`);
+    else style.removeProperty(`--art-${artName(key)}`);
+  }
+  const heading = HEADING_CASES[room.theme.heading_case];
+  if (heading) style.setProperty('--heading-case', heading);
+  else style.removeProperty('--heading-case');
+}
+
+/** Every custom property of the room's look in one `theme`, set on `style`. */
+export function styleRoom(style, theme, felt, accent) {
+  applyRoomTheme(theme, felt, accent, style);
+  applyRoomArt(style);
+}
+
 /** What does not depend on the visitor's theme: arrangement, artwork, fonts, shadows and heading case. */
 function applyRoomLook() {
   const root = document.documentElement;
   applyRoomLayout(root, room.layout);
   root.dataset.roomShadow = SHADOWS.includes(room.theme.shadow) ? room.theme.shadow : SHADOWS[0];
-  for (const key of ART) {
-    const url = roomArt(key);
-    const name = key.replace('_', '-');
-    root.toggleAttribute(`data-art-${name}`, url !== null);
-    if (url) root.style.setProperty(`--art-${name}`, `url(${JSON.stringify(url)})`);
-    else root.style.removeProperty(`--art-${name}`);
-  }
-  const heading = HEADING_CASES[room.theme.heading_case];
-  if (heading) root.style.setProperty('--heading-case', heading);
-  else root.style.removeProperty('--heading-case');
+  for (const key of ART) root.toggleAttribute(`data-art-${artName(key)}`, roomArt(key) !== null);
+  applyRoomArt(root.style);
   root.toggleAttribute('data-room-headline', Boolean(room.theme.font_display));
   applyRoomFonts(room.fonts.flatMap(({ family, src, weight }) => {
     const url = safeAsset(src, false);

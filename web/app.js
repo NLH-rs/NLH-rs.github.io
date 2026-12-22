@@ -5,7 +5,8 @@ import { localeChanged, t } from './js/core/i18n.js';
 import { refreshMeta, setMeta } from './js/core/meta.js';
 import { live } from './js/core/live.js';
 import { modeChanged } from './js/core/mode.js';
-import './js/core/prefs.js';
+import { applyPrefs } from './js/core/prefs.js';
+import { lookPending, lookReady, showLook } from './js/core/look.js';
 import { applyRoomDocument, loadRoom, roomChanged } from './js/core/room.js';
 import { isPrivate, parse, routeChanged } from './js/core/router.js';
 import { API_ORIGIN, hashRouting } from './js/core/server.js';
@@ -136,6 +137,8 @@ async function start() {
   }
   delete document.documentElement.dataset.boot;
   if (!API_ORIGIN) {
+    applyRoomDocument();
+    showLook();
     const setup = () => {
       const input = screenEl.querySelector('.server-form input');
       const draft = input ? { value: input.value, invalid: input.getAttribute('aria-invalid') === 'true' } : undefined;
@@ -162,11 +165,27 @@ async function start() {
   live.statusChanged.on(netStatus);
 
   function paintRoute(route, info) {
+    if (lookPending()) return;
     if (phase === 'ready') return show(route, info);
     const failed = phase === 'failed';
     const dockless = paintLayout(route, { failed });
     render(screenEl, failed ? serverConnectionError({ retry: () => connect({ retry: true }), dockless }) : bootSkeleton(route));
     if (info?.navigation) screenEl.focus({ preventScroll: true });
+  }
+
+  const paintable = () => {
+    const { name, section } = parse();
+    return lookReady([name === 'lobby' ? section : name]);
+  };
+
+  /** Ends a first visit's unbranded wait: the look is on `<html>` and saved before the page shows. */
+  function reveal() {
+    if (!lookPending()) return;
+    applyRoomDocument();
+    paintChrome();
+    showLook();
+    applyPrefs();
+    if (phase !== 'ready') paintRoute(parse());
   }
 
   async function connect({ retry = false } = {}) {
@@ -176,8 +195,9 @@ async function start() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), ROOM_CONNECT_TIMEOUT_MS);
     const options = { signal: controller.signal };
-    // Branding and the catalogue load in parallel, and only the catalogue
-    // gates startup after a short branding grace period.
+    // Branding and the catalogue load in parallel. A saved look can be shown
+    // while the branding is checked, so then only the catalogue gates startup
+    // after a short grace period; without one nothing shows before the room answers.
     const roomReady = loadRoom(options);
     const assetsReady = loadAssets(options);
     // Branding may outlive the grace period but not the connection deadline.
@@ -185,11 +205,13 @@ async function start() {
     try {
       await Promise.all([
         assetsReady,
-        Promise.race([roomReady, new Promise((resolve) => setTimeout(resolve, BRANDING_GRACE_MS))]),
+        lookPending() ? roomReady.then(paintable).then(reveal)
+          : Promise.race([roomReady, new Promise((resolve) => setTimeout(resolve, BRANDING_GRACE_MS))]).then(paintable),
       ]);
     } catch {
       controller.abort();
       phase = 'failed';
+      reveal();
       clearTimeout(netTimer);
       netbar.hidden = true;
       paintRoute(parse());
@@ -231,7 +253,7 @@ async function start() {
   sessionChanged.on(() => paintDock(dock, parse()));
   modeChanged.on(() => paintDock(dock, parse()));
   account.changed.on(() => paintDock(dock, parse()));
-  applyRoomDocument();
+  if (!lookPending()) applyRoomDocument();
   const ready = connect();
   // Before the first account read, so that read is the baseline and later deposits are announced.
   followDeposits(account);

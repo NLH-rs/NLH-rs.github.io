@@ -4,6 +4,7 @@
 // room itself, so they are kept per room: a pick in one never recolours another.
 
 import { Emitter } from './emitter.js';
+import { lookPending, saveLook } from './look.js';
 import { applyRoomTheme, hasRoomFelt, room, roomChanged } from './room.js';
 import { roomKey } from './server.js';
 
@@ -85,7 +86,8 @@ function write(key, value) {
 let preview = null;
 export const activeAccent = () => preview?.accent ?? prefs.accent;
 
-function apply() {
+/** Puts the current choices and the room's defaults on the page. */
+export function applyPrefs() {
   const choice = preview?.theme ?? prefs.theme;
   const theme = choice === 'system' ? (systemLight.matches ? 'light' : 'dark') : choice;
   const felt = preview?.felt ?? prefs.felt;
@@ -95,6 +97,8 @@ function apply() {
   applyRoomTheme(theme, felt, activeAccent());
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  // What a replay link previews is not the visitor's own look; nor is the stock look before the room is known.
+  if (!preview && !lookPending()) saveLook(felt, prefs.accent);
 }
 
 export const prefs = { ...Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, read(k)])) };
@@ -110,24 +114,24 @@ export function previewAppearance(params) {
   if (isAccent(accent)) values.accent = accent.toLowerCase();
   if (!Object.keys(values).length) return () => {};
   preview = values;
-  apply();
+  applyPrefs();
   return () => {
     if (preview !== values) return;
     preview = null;
-    apply();
+    applyPrefs();
   };
 }
 
 export function setPref(key, value) {
   prefs[key] = value;
   write(key, value);
-  apply();
+  applyPrefs();
   prefsChanged.emit(key);
 }
 
 systemLight.addEventListener('change', () => {
   if (prefs.theme === 'system') {
-    apply();
+    applyPrefs();
     prefsChanged.emit('theme');
   }
 });
@@ -136,8 +140,8 @@ systemLight.addEventListener('change', () => {
 roomChanged.on(() => {
   prefs.theme = read('theme');
   prefs.felt = read('felt');
-  apply();
+  applyPrefs();
   prefsChanged.emit('theme');
 });
 
-apply();
+applyPrefs();

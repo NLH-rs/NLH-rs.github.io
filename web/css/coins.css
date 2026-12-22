@@ -13,6 +13,9 @@
 [data-theme="light"] .token-mark::before { background: var(--ink); }
 .token-mark svg.coin-face { width: 92%; height: 92%; margin: 0; } /* beats `.chip svg.chain-logo`, so every face fills the disc alike */
 .token-mark .coin-face .logo-accent { fill: var(--play-coin); }
+/* A room's own coin (`[room.art] coin`) is the whole disc. */
+.token-mark:has(> .room-coin), .token-mark:has(> .room-coin)::before { background: none; }
+.token-mark > svg.room-coin { width: 100%; height: 100%; }
 .token-mark .tm-symbol {
   display: grid; place-items: center; width: 76%; height: 76%; border-radius: var(--r-round);
   background: hsl(var(--hue) 72% 79%); letter-spacing: -.03em;

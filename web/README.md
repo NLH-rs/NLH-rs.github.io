@@ -10,6 +10,8 @@ and `CHROME=/path/to/chrome node web/tests/shell.browser.mjs`. The latter checks
 open-room lobby and navigation in every language.
 Run `CHROME=/path/to/chrome node web/tests/replay-share.browser.mjs` to check
 the replay share layout chooser on desktop and narrow RTL screens.
+Run `CHROME=/path/to/chrome node web/tests/first-paint.browser.mjs` to check that
+a custom room never shows the stock club while it loads.
 
 Publish **`web/dist/`**. By default the build uses hash routes, so static
 hosting (including a GitHub Pages subdirectory) needs no SPA rewrites.
@@ -85,9 +87,16 @@ or styles. Unknown values fall back to the stock club.
 | Server section | Applied by |
 |---|---|
 | `[room.layout]` | `js/core/room-layout.js`: home screen, navigation, headers, lists, leaderboard, table outline, cards. The arrangements are in `css/room.css`, selected by `data-room-*` on `<html>`. |
-| `[room.art]` | `js/core/room.js`: `--art-*` and `data-art-*`; the felt print is drawn by `js/ui/stage.js`. |
+| `[room.art]` | `js/core/room.js`: `--art-*` and `data-art-*`; the felt print is drawn by `js/ui/stage.js`, the coin by `js/ui/chains.js`. |
 | `[[room.fonts]]` | `js/core/room-fonts.js`: the FontFace API. |
 | `[room.theme]` | `js/core/room.js`: fonts, heading case, shadows, palettes and the `design` tokens. |
+
+The stock club is never shown first. `js/core/look.js` saves the room's look
+(attributes, custom properties for both themes, home screen, name and icon) and
+`theme-init.js` puts it on `<html>` before the first paint. A first visit has no
+saved look, so the page waits unbranded (`data-look="pending"`) until the room
+has answered and its fonts and first artwork can be painted, or 1.5 seconds
+after the answer at most. `tests/first-paint.browser.mjs` records the frames.
 
 A visitor's felt and accent are saved per room, so a pick made in one room
 doesn't repaint another. Theme, language and sound are shared.
@@ -217,3 +226,8 @@ from `--accent-src`, and text on an accent fill is `--on-accent`, computed from
 the fill. Browsers without relative colour syntax get `--on-accent-fallback`
 from `js/core/contrast.js`. `tests/accent.test.mjs` fails on a literal colour
 in a component stylesheet.
+
+Controls that sit on one line share one height token (`--h-sm`, `--h` or
+`--h-lg`; `--ctl` in the masthead) and one middle line; text beside a control
+is centred on it. Only a figure and its unit align by baseline. `rowFaults` in
+`tests/browser-fixture.mjs` checks this in the browser tests.

@@ -3,7 +3,7 @@ import { runningGames } from '../core/catalog.js';
 import { h, keyed, ltr, render } from '../core/dom.js';
 import { assetLabel, fmtCompact, fmtInt, isOnchain, money, tokenAmount } from '../core/format.js';
 import { t } from '../core/i18n.js';
-import { inMode } from '../core/mode.js';
+import { inMode, oneCurrency } from '../core/mode.js';
 import { go, href } from '../core/router.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, assetById, refreshAccount, tableFeed } from '../core/store.js';
@@ -126,8 +126,8 @@ export function gameDetail(g) {
   render(pane, factsEl, body, action);
   const head = {
     icon: tokenMark(asset, 'lg'),
-    title: assetLabel(asset),
-    subtitle: [formatLabel(g.seats), occupancy],
+    title: (oneCurrency() && g.preset) || assetLabel(asset),
+    subtitle: [h('span', null, formatLabel(g.seats)), occupancy],
     actions: inviteButton(href('cash', g.id)),
   };
 

@@ -6,17 +6,44 @@ import { Node } from './dom-fixture.mjs';
 
 const source = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
-function bootFor(pathname, hash = '', mode = 'hosted') {
-  const documentElement = { dataset: {} };
+function init({ pathname = '/', search = '', hash = '', mode = 'hosted', storage = {} } = {}) {
+  const icon = { attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } };
+  const documentElement = { dataset: {}, style: {}, attrs: {}, setAttribute(name, value) { this.attrs[name] = value; } };
+  const document = { documentElement, createElement: () => ({}), head: { appendChild() {} }, querySelectorAll: () => [icon] };
   new vm.Script(source('theme-init.js').replaceAll('%MODE%', mode)).runInNewContext({
-    localStorage: { getItem: () => null },
+    localStorage: { getItem: (key) => storage[key] ?? null },
     matchMedia: () => ({ matches: false }),
-    location: { pathname, hash },
-    document: { documentElement, createElement: () => ({}), head: { appendChild() {} } },
+    location: { pathname, search, hash },
+    document,
     window: { matchMedia: () => ({ matches: false }) },
   });
-  return documentElement.dataset.boot;
+  return { root: documentElement, title: document.title, icon: icon.attrs.href };
 }
+const bootFor = (pathname, hash = '', mode = 'hosted') => init({ pathname, hash, mode }).root.dataset.boot;
+
+test('a room’s saved look is on before the first paint, and an unknown room waits unbranded', () => {
+  const look = { theme: 'light', home: 'benchmarks', name: 'llama.poker', icon: 'https://room.example/logo.svg',
+    attrs: { 'data-room-navigation': 'side', 'data-felt': 'room' }, light: '--bg: #edf0f5', dark: '--bg: #12163a' };
+  const visit = { mode: 'standalone', search: '?server=room.example' };
+  const first = init(visit);
+  assert.equal(first.root.dataset.look, 'pending');
+  assert.deepEqual([first.title, first.icon], ['…', 'data:,'], 'not even the tab shows the stock club');
+
+  const storage = { 'nlh.look@room.example': JSON.stringify(look) };
+  const { root, title, icon } = init({ ...visit, storage });
+  assert.equal(root.dataset.look, undefined);
+  assert.equal(root.dataset.theme, 'light', 'the room’s default theme, not the device’s');
+  assert.equal(root.style.cssText, look.light);
+  assert.equal(root.dataset.boot, 'benchmarks', 'the skeleton of the room’s own home');
+  assert.deepEqual(root.attrs, look.attrs);
+  assert.deepEqual([title, icon], [look.name, look.icon]);
+  assert.equal(init({ ...visit, storage: { ...storage, 'nlh.theme': 'dark' } }).root.style.cssText, look.dark, 'the visitor’s theme wins');
+
+  assert.equal(init({ mode: 'standalone', search: '?server=other.example', storage }).root.dataset.look, 'pending', 'never another room’s look');
+  assert.equal(init({ mode: 'standalone', storage: { ...storage, 'nlh.server': 'room.example' } }).root.style.cssText, look.light);
+  assert.equal(init({ mode: 'standalone' }).root.dataset.look, undefined, 'with no room chosen the setup screen shows at once');
+  assert.equal(init({ ...visit, storage: { 'nlh.look@room.example': '{' } }).root.dataset.look, 'pending');
+});
 
 test('the static shell is chosen from the route before any module loads', () => {
   assert.equal(bootFor('/'), 'cash');

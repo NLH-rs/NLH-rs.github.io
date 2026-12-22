@@ -77,7 +77,7 @@ test('saved themes, language and direction apply before first paint in all 20 lo
       const hints = [];
       boot.runInNewContext({
         localStorage: { getItem: key => ({ 'nlh.lang': code, 'nlh.theme': theme })[key] ?? null },
-        document: { documentElement, createElement: () => ({}), head: { appendChild: node => hints.push(node.href) } },
+        document: { documentElement, createElement: () => ({}), querySelectorAll: () => [], head: { appendChild: node => hints.push(node.href) } },
       });
       assert.equal(documentElement.lang, code);
       assert.equal(documentElement.dir, ['fa', 'ur'].includes(code) ? 'rtl' : 'ltr');
@@ -97,7 +97,7 @@ test('a language in the address applies before first paint, for every routing mo
       location: { pathname: '/', search: '', hash: '', ...page },
       localStorage: { getItem: key => (key === 'nlh.lang' ? saved ?? null : null), setItem: (...args) => writes.push(args) },
       window: { matchMedia: () => ({ matches: false }) },
-      document: { documentElement, createElement: () => ({}), head: { appendChild: node => hints.push(node.href) } },
+      document: { documentElement, createElement: () => ({}), querySelectorAll: () => [], head: { appendChild: node => hints.push(node.href) } },
     });
     assert.deepEqual(writes, []);
     return { lang: documentElement.lang, dir: documentElement.dir, hints };

@@ -188,6 +188,19 @@
    JavaScript. It uses the mounted app's classes and so its dimensions; boot.js
    and dock.js replace it in place. */
 .boot-catalog, .boot-benchmarks, .boot-page, .boot-profile { display: none; }
+/* A first visit does not know the room yet: nothing of the stock club may show. The page waits
+   unbranded, with a spinner only if it takes a while, and fades in wearing the room's look. */
+html[data-look="pending"] .app { visibility: hidden; }
+html[data-look="pending"] body { background-image: none; }
+html[data-look="pending"] body::after {
+  content: ""; position: fixed; inset: 0; margin: auto; width: 28px; height: 28px; border-radius: var(--r-round);
+  border: 3px solid color-mix(in srgb, var(--text) 16%, transparent); border-block-start-color: var(--muted);
+  animation: look-spin .9s linear infinite, look-in .3s .4s backwards;
+}
+html[data-look="shown"] .app { animation: look-in .2s ease-out; }
+@keyframes look-spin { to { rotate: 1turn; } }
+@keyframes look-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-look="shown"] .app { animation: none; } }
 html:is([data-boot="cash"], [data-boot="tournaments"]) .boot-catalog { display: block; }
 html[data-boot="benchmarks"] .boot-benchmarks { display: block; }
 html[data-boot="page"] .boot-page { display: grid; }

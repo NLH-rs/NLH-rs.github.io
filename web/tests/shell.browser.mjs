@@ -1,7 +1,7 @@
 // Open-room layout: all utilities are present, including the server chooser.
 import assert from 'node:assert/strict';
 import { LOCALES } from '../js/core/locales.js';
-import { withBrowser } from './browser-fixture.mjs';
+import { rowFaults, withBrowser } from './browser-fixture.mjs';
 
 function api(path) {
   if (path === '/v1/room') return { name: 'River Club', money_mode: 'both', play_money_default: true };
@@ -15,7 +15,7 @@ function api(path) {
 }
 
 const inspect = `(() => {
-  const errors = [];
+  const errors = ${rowFaults};
   for (const el of document.querySelectorAll('#dock, #screen, .poster, .catalog-tools, .ticket, .ticket-head, .modal-body')) {
     if (el.scrollWidth > el.clientWidth + 1) errors.push([el.className || el.id, el.scrollWidth, el.clientWidth]);
   }

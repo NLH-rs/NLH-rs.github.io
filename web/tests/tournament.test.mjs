@@ -15,7 +15,7 @@ const stubs = `data:text/javascript,${encodeURIComponent(`
   export const get = async (path, options) => path.startsWith('/v1/tournaments/discover?')
     ? globalThis.testDiscovery?.(path, options) ?? { items: [], next: null } : globalThis.testDeposit;
   export const serverNow = () => 0, setMeta = () => {}, go = () => {};
-  export const registerViewParam = () => {}, routeChanged = changed, syncView = () => {}, viewParam = () => null;
+  export const registerViewParam = () => {}, routeChanged = changed, syncView = () => {}, viewParam = () => null, setHome = () => {};
   export const href = (...parts) => '/' + parts.join('/');
   export const linkHref = path => path;
   export const inviteButton = () => null, openDeposit = () => {}, joinPanel = () => {};

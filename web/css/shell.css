@@ -50,8 +50,8 @@
 .tab-profile { border: var(--border-surface); box-shadow: var(--elev-1); max-width: 18%; flex: none; }
 .tab-profile:not([aria-current]) { background: var(--fill); color: var(--on-accent); }
 .nav-avatar { width: 26px; height: 26px; font-size: 11px; }
-.utilities { flex: none; margin-inline-start: auto; background: var(--nav-bg); border: 1px solid var(--nav-line); border-radius: var(--r-control); }
-.utility-control { position: relative; justify-content: center; height: var(--ctl); border-radius: var(--r-control-sm); min-width: var(--ctl); }
+.utilities { flex: none; height: var(--ctl); margin-inline-start: auto; background: var(--nav-bg); border: 1px solid var(--nav-line); border-radius: var(--r-control); }
+.utility-control { position: relative; justify-content: center; height: 100%; border-radius: var(--r-control-sm); min-width: var(--ctl); }
 /* Play money: an icon button that lights up (accent fill) for as long as play money is on. */
 .play-control[aria-pressed="true"] { background: var(--fill); color: var(--on-accent); }
 .play-control[aria-pressed="true"]:hover { background: var(--fill); filter: brightness(var(--fill-hover)); }
@@ -98,12 +98,16 @@ dialog.modal[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(
   min-height: 0; padding: var(--pad); overflow: hidden auto; overscroll-behavior: contain;
 }
 /* The share dialog (js/ui/share.js). The stage keeps one size while the image loads, fails
-   or changes shape, so the controls under it never move. */
+   or changes shape, so the controls under it never move. Its height is a length, not an
+   aspect ratio: a grid row does not grow with a ratio that a minimum or maximum overrides,
+   and the preview would then slide under the next row. */
+.share-modal { container-type: inline-size; }
 .share-stage {
-  container-type: size; display: grid; place-items: center;
-  aspect-ratio: 1200 / 630; max-block-size: 44dvh; min-block-size: 130px; min-inline-size: 0; inline-size: 100%;
+  --shape: 630 / 1200;
+  container-type: size; display: grid; place-items: center; min-inline-size: 0;
+  block-size: clamp(130px, min((100cqi - 2 * var(--pad)) * var(--shape), 44dvh), 400px);
 }
-.share-modal:has(.replay-share-layout) .share-stage { aspect-ratio: 3 / 2; }
+.share-modal:has(.replay-share-layout) .share-stage { --shape: 2 / 3; }
 .share-frame {
   position: relative; display: grid; overflow: clip;
   inline-size: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio);

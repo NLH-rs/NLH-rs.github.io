@@ -5,6 +5,14 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
+- Show a room's own coin (`[room.art] coin`) for its play currency everywhere, and its chip colours (`chip`, `chip_pot`) on the table.
+- Never show the stock club before the room: a return visit wears the room's saved look from the first frame, and a first visit waits on a neutral page until the look, fonts and first artwork are ready.
+- Keep the share preview clear of the controls under it in short windows.
+- Give controls on one line the same height and middle: the seat sheet header, lobby tickets, sliders, replay controls, the masthead and tournament headers. A browser test guards it.
+- Name the game in the seat sheet's title in rooms with a single currency.
+
 ## [0.32.0] - 2026-12-22
 
 - Let a room transform the client from its server, on any site: its own artwork, fonts, home screen, navigation (top bar or side rail), headers, lists, leaderboard podium, model ranking, table outline, felt print, card faces, card backs and complete palettes. All of it is validated data; a remote room can't run scripts or styles here.

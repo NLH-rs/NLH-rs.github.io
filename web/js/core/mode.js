@@ -56,6 +56,8 @@ export const hasPlay = () => room.money_mode === null
 const hasReal = () => room.money_mode === null
   ? allAssets().some((asset) => asset.kind !== 'play')
   : room.money_mode !== 'play';
+/** Whether the lobby holds one currency only: its symbol then tells no two games apart, their names do. */
+export const oneCurrency = () => allAssets().filter(({ id }) => inMode(id)).length === 1;
 export const canSwitchMoneyMode = () => hasPlay() && hasReal();
 
 // An old choice must not hide the only kind of game this room offers.

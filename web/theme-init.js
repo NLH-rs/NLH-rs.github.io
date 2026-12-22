@@ -1,6 +1,6 @@
-// Applies the saved theme, deck and language before the first paint (no flash).
-// Kept tiny and classic-script so it runs before the modules load. The app
-// applies room defaults once it has resolved the server and its scoped cache.
+// Applies the room's saved look and the visitor's theme, deck and language
+// before the first paint (no flash). Kept tiny and classic-script so it runs
+// before the modules load.
 (function () {
   var root = document.documentElement;
   function read(key) {
@@ -10,11 +10,35 @@
       return null;
     }
   }
+  // The room's look as js/core/look.js saved it, by how this address selects the room: the
+  // `server` parameter or the saved choice, or nothing for a client with a single room.
+  // Without one the page waits unbranded instead of showing the stock club first.
+  var single = '%MODE%' === 'hosted' || '%LOCKED%' === 'true';
+  var asked = single || typeof location === 'undefined' ? null : /[?&]server=([^&#]*)/.exec(location.search || '');
+  var selected = single ? '' : asked ? asked[1] : read('server');
+  var look = null;
+  if (selected !== null) {
+    root.dataset.lookKey = 'nlh.look@' + selected;
+    try {
+      look = JSON.parse(read('look@' + selected));
+    } catch (e) { /* Unreadable: as if it had never been saved. */ }
+    if (!look) root.dataset.look = 'pending';
+    document.title = look ? look.name : '…';
+    document.querySelectorAll('link[rel="icon"]').forEach(function (icon) {
+      if (!look) icon.setAttribute('href', 'data:,');
+      else if (look.icon) icon.setAttribute('href', look.icon);
+    });
+  }
   var theme = read('theme');
+  if (!theme && look) theme = look.theme;
   if (theme !== 'light' && theme !== 'dark') {
     theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   }
   root.dataset.theme = theme;
+  if (look) {
+    root.style.cssText = look[theme];
+    for (var name in look.attrs) root.setAttribute(name, look.attrs[name]);
+  }
   root.dataset.deck = read('deck') === 'four' ? 'four' : 'two';
   // The saved language: <html lang dir> are right at once (no left-to-right flash in Persian
   // or Urdu) and its messages start downloading while the app's modules load. js/core/i18n.js
@@ -27,8 +51,8 @@
   var pathname = typeof location === 'undefined' ? '/' : '%MODE%' === 'standalone'
     ? (location.hash || '').replace(/^#(?=\/)/, '').split('?')[0] : location.pathname;
   var path = pathname.split('/').filter(Boolean);
-  var head = path[0] || 'cash';
-  root.dataset.boot = head === 'cash' || head === 'tournaments' || (head === 'benchmarks' && path.length === 1) ? head
+  var head = path[0] || (look && look.home) || 'cash';
+  root.dataset.boot = head === 'cash' || head === 'tournaments' || (head === 'benchmarks' && path.length < 2) ? head
     : head === 'profile' && path.length === 1 ? 'profile'
     : head === 'table' || head === 'hand' || head === 'authorize' || (head === 'tournament' && path[2] === 'table') ? 'full' : 'page';
   // `?lang=` in the route's query (after the `#` on hash routes) outranks the saved choice for

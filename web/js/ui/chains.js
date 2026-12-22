@@ -4,7 +4,7 @@
 // a neutral generic logo for chains that have none and one for play money.
 //
 //   chainLogo(1)                    Ethereum
-//   chainLogo(null)                 play money (no chain)
+//   chainLogo(null)                 play money (no chain): the room's coin, if it has one
 //   chainLogo('all')                "all networks" (filter chips)
 //   chainLogo(asset.chain_id)       any chain, unknown ones get the generic logo
 //   assetChainLogo(asset)           the same, from an asset
@@ -14,6 +14,7 @@
 
 import { s } from '../core/dom.js';
 import { networkOf } from '../core/format.js';
+import { roomArt } from '../core/room.js';
 
 const DISC = (fill) => ({ tag: 'circle', cx: 12, cy: 12, r: 10.5, fill });
 const path = (d, attrs = {}) => ({ tag: 'path', d, ...attrs });
@@ -82,17 +83,19 @@ function build({ tag, children, ...attrs }) {
 
 /** A network logo (an `<svg>`); `className` is added to its classes. */
 export function chainLogo(chain, { className = '', label = null } = {}) {
-  const logo = LOGOS[keyOf(chain)];
+  const key = keyOf(chain);
+  const coin = key === 'play' ? roomArt('coin') : null;
+  const shapes = coin ? [{ tag: 'image', href: coin, width: 24, height: 24 }] : LOGOS[key].shapes;
   return s(
     'svg',
     {
-      class: `chain-logo ${className}`.trim(),
+      class: ['chain-logo', coin && 'room-coin', className].filter(Boolean).join(' '),
       viewBox: '0 0 24 24',
       'aria-hidden': label ? null : 'true',
       role: label ? 'img' : null,
       'aria-label': label,
     },
-    logo.shapes.map(build),
+    shapes.map(build),
   );
 }
 

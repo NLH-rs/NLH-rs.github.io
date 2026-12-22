@@ -64,7 +64,7 @@ writeFileSync(`${out}/config.js`, [
   `export const PUBLIC_CLIENT_URL = ${JSON.stringify(publicURL.href)};`,
   '',
 ].join('\n'));
-writeFileSync(`${out}/theme-init.js`, text('theme-init.js').replaceAll('%ASSETS%', assets).replaceAll('%MODE%', mode));
+writeFileSync(`${out}/theme-init.js`, text('theme-init.js').replaceAll('%ASSETS%', assets).replaceAll('%MODE%', mode).replaceAll('%LOCKED%', String(preset !== null)));
 // Every statically imported module, found from app.js. Hinting them all lets the
 // browser fetch the whole graph in parallel instead of one import level at a time.
 const staticImport = /^\s*(?:(?:import|export)\b[^'"`;]*?\bfrom|import)\s*['"](\.[^'"]+)['"]/gm;
