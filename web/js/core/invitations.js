@@ -9,6 +9,11 @@ export function playerNumber(search) {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+/** The invitation in a link that has its own query, as a shared hand does: `/hand/<id>?step=3&ref=123`. */
+export const REFERRAL = 'ref';
+
+export const invitationNumber = search => playerNumber(search) ?? playerNumber(`?${new URLSearchParams(search).get(REFERRAL)}`);
+
 export function invitationLink(path, number) {
   const url = new URL(path, 'https://client.invalid');
   const invitation = playerNumber(`?${number}`);
@@ -18,7 +23,7 @@ export function invitationLink(path, number) {
 export let invitedBy = null;
 
 export function captureInvitation(search) {
-  invitedBy = playerNumber(search);
+  invitedBy = invitationNumber(search);
   if (!KEY) return;
   try {
     if (invitedBy) sessionStorage.setItem(KEY, String(invitedBy));

@@ -4,7 +4,7 @@
 import * as api from './api.js';
 import { withProof } from './altcha.js';
 import { Emitter } from './emitter.js';
-import { captureInvitation, clearInvitation, invitedBy, playerNumber } from './invitations.js';
+import { captureInvitation, clearInvitation, invitationNumber, invitedBy } from './invitations.js';
 import { invitationSearch, routeChanged } from './router.js';
 import { roomKey } from './server.js';
 
@@ -38,7 +38,7 @@ else if (KEY) captureInvitation(invitationSearch(location));
 routeChanged.on(() => {
   if (!KEY || current) return;
   const search = invitationSearch(location);
-  if (playerNumber(search)) captureInvitation(search);
+  if (invitationNumber(search)) captureInvitation(search);
 });
 // An account created in this tab whose key was not acknowledged yet. Until
 // `announce()` it is not the session: nothing in the app acts as that account,

@@ -13,6 +13,8 @@ import { notice } from './notice.js';
 const IMAGE_SIZES = { landscape: [1200, 630], portrait: [720, 1280] };
 /** A busy room answers 503 and asks for a retry after a second. */
 const RETRY_MS = 1200;
+/** Walking through steps asks for the image it stops at, not for every one it passes. */
+const SETTLE_MS = 180;
 
 /** Public exports live on the selected room, not on a standalone client's static host. */
 export function shareExports(path, query, formats) {
@@ -28,14 +30,16 @@ export function shareExports(path, query, formats) {
 }
 
 /**
- * The room's PNG, asked for only when the dialog opens, in a box of its final size: a skeleton until it loads, one quiet
- * retry, then a message with a button. Loaded images are kept, so switching the
- * layout back is instant.
+ * The room's PNG, asked for only when the dialog opens, in a box of its final size: a skeleton (or the
+ * last image of the same shape) until it loads, one quiet retry, then a message with a button. Loaded images
+ * are kept, so going back to a step or a layout is instant.
  */
 function sharePreview() {
   const frame = h('div', { class: 'share-frame', tabindex: '-1' });
   const loaded = new Map();
   let active = null;
+  let shown = null; // the loaded image on screen
+  let shape = null; // the layout of the image wanted now
   let timer = 0;
 
   function mark(state) {
@@ -47,42 +51,59 @@ function sharePreview() {
     render(frame, content);
   }
 
-  function load(href, [width, height], retries) {
-    const bone = sk('box', 'share-bone');
+  function load(href, retries) {
+    const [width, height] = IMAGE_SIZES[shape];
+    // The next step fades in over the one on screen, without a flash of the skeleton.
+    const previous = shown;
+    const under = previous ?? sk('box', 'share-bone');
     const image = h('img', {
       alt: t('share.preview'), width, height, decoding: 'async',
       onload: () => {
         loaded.set(href, image);
+        image.dataset.loaded = '';
         if (active !== image) return;
-        bone.remove();
+        shown = image;
         mark('ready');
+        if (!previous) under.remove();
+        else Promise.allSettled(image.getAnimations().map(({ finished }) => finished)).then(() => previous !== shown && previous.remove());
       },
       onerror: () => {
         if (active !== image) return;
-        if (retries) timer = setTimeout(() => load(href, [width, height], retries - 1), RETRY_MS);
-        else paint('failed',
+        if (retries) {
+          timer = setTimeout(() => load(href, retries - 1), RETRY_MS);
+          return;
+        }
+        shown = null;
+        paint('failed',
           h('p', { role: 'status' }, t('share.previewFailed')),
           button({ label: t('common.tryAgain'), icon: 'refresh', size: 'sm', collapse: false, onclick: () => {
             // The button goes away: keep the keyboard focus in the preview.
             frame.focus({ preventScroll: true });
-            load(href, [width, height], 1);
+            load(href, 1);
           } }));
       },
       src: href,
     });
     active = image;
-    paint('loading', bone, image);
+    paint('loading', under, image);
   }
 
   return {
     el: h('div', { class: 'share-stage' }, frame),
     show(href, layout) {
-      const size = IMAGE_SIZES[layout];
       clearTimeout(timer);
-      vars(frame, { ratio: size[0] / size[1] });
+      if (layout !== shape) shown = null;
+      shape = layout;
+      const [width, height] = IMAGE_SIZES[layout];
+      vars(frame, { ratio: width / height });
       active = loaded.get(href) ?? null;
-      if (active) paint('ready', active);
-      else load(href, size, 1);
+      if (active) {
+        shown = active;
+        paint('ready', active);
+      } else if (shown) {
+        mark('loading');
+        timer = setTimeout(() => load(href, 1), SETTLE_MS);
+      } else load(href, 1);
     },
     stop() {
       clearTimeout(timer);
@@ -91,8 +112,8 @@ function sharePreview() {
   };
 }
 
-/** `layout` is the shape of the PNG export: 'landscape' (default) or 'portrait'. */
-export function openShare({ title, subtitle, url, exports, layout = 'landscape', options = null, opener, onClose }) {
+/** `layout` is the shape of the PNG export: 'landscape' (default) or 'portrait'; `actions` join the exports. */
+export function openShare({ title, subtitle, url, exports, layout = 'landscape', options = null, actions = null, opener, onClose }) {
   const link = h('input', {
     class: 'input', dir: 'ltr', type: 'url', readonly: true, value: url,
     'aria-label': t('share.link'), onfocus: () => link.select(),
@@ -128,7 +149,7 @@ export function openShare({ title, subtitle, url, exports, layout = 'landscape',
       h('div', { class: 'share-link' }, link, copy),
       exports.length || send ? h('div', { class: 'share-actions' },
         exports.length ? h('div', { class: 'share-exports', role: 'group', 'aria-label': t('share.exports') },
-          [...exportLinks.values()]) : null,
+          [...exportLinks.values()], actions) : null,
         send) : null,
     ],
   });

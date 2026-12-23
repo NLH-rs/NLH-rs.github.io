@@ -28,10 +28,12 @@ function api(pathname) {
 let failing = false;
 let holding = true;
 let held = [];
+let asked = [];
 const release = () => { holding = false; for (const send of held.splice(0)) send(); };
 function exported(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (!url.pathname.endsWith('.png')) return false;
+  asked.push(url.searchParams.get('step'));
   held.push(() => {
     if (failing) return res.writeHead(503).end();
     const [w, h] = url.searchParams.get('layout') === 'portrait' ? [720, 1280] : [1200, 630];
@@ -76,7 +78,7 @@ await withBrowser({ api, exported }, async ({ origin, call, run, wait }) => {
     await check(incoming ? 'landscape' : 'portrait', `${width}x${height} ${lang}: keyboard selection`);
 
     // Everything under the preview stays put while it loads, changes shape or fails, and on copy.
-    const boxes = () => run(`JSON.stringify([...document.querySelectorAll('dialog[open], dialog[open] :is(.share-stage, .share-link, .copy, .share-actions, .replay-share-layout)')]
+    const boxes = () => run(`JSON.stringify([...document.querySelectorAll('dialog[open], dialog[open] :is(.share-stage, .share-steps, .share-link, .copy, .share-actions, .replay-share-layout)')]
       .map(el => { const { x, y, width, height } = el.getBoundingClientRect(); return [el.tagName, x, y, width, height].join(' '); }))`);
     const shot = async (name) => {
       if (!process.env.SCREENSHOTS) return;
@@ -142,11 +144,54 @@ await withBrowser({ api, exported }, async ({ origin, call, run, wait }) => {
     assert.equal(await boxes(), before, 'changing shape moves nothing');
     await shot('switched');
 
+    // The arrows walk the hand inside the dialog: the picture, the link, the exports and the replay follow.
+    const stepped = () => run(`(() => {
+      const dialog = document.querySelector('dialog[open]');
+      const steps = [dialog.querySelector('input[type="url"]').value, ...Array.from(dialog.querySelectorAll('a'), a => a.href)]
+        .map(href => new URL(href).searchParams.get('step'));
+      const [previous, next] = dialog.querySelectorAll('.share-steps > button');
+      return { steps, count: dialog.querySelector('.share-step-count').textContent.replace(/[^0-9۰-۹]+/g, '/'),
+        ends: [previous, next].map(b => b.getAttribute('aria-disabled')), scrub: document.querySelector('.rscrub').value };
+    })()`);
+    const at = async (step, label) => assert.deepEqual(await stepped(), {
+      steps: [step, step, step, null].map(value => value === null ? null : String(value)), count: `${step + 1}/5`,
+      ends: [String(step === 0), String(step === 4)], scrub: String(step),
+    }, label);
+    const [forward, backward] = lang === 'fa' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    const press = async (key) => {
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
+      await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
+    };
+    await at(0, 'the dialog opens at the step of the replay');
+    await run(`document.querySelector('.share-steps > button:last-child').focus(); document.querySelector('.share-steps > button:last-child').click()`);
+    await at(1, 'next step');
+    assert.equal(await run(`document.querySelectorAll('.share-frame > img[data-loaded]').length`), 1, 'the last picture stays until the next one is there');
+    await wait('dialog[open] .share-frame[data-state="ready"] img[src*="step=1&"]');
+    await press(forward);
+    await at(2, 'the keyboard steps forward');
+    for (let i = 0; i < 4; i++) await press(forward);
+    await at(4, 'the last step is the end');
+    assert.ok(await run(`document.activeElement === document.querySelector('.share-steps > button:last-child')`), 'the button at the end keeps the focus');
+    await wait('dialog[open] .share-frame[data-state="ready"] img[src*="step=4&"]');
+    assert.equal(await boxes(), before, 'stepping moves nothing');
+    await shot('stepped');
+    for (let i = 0; i < 4; i++) await press(backward);
+    await at(0, 'and back');
+
+    const invitation = () => run(`(() => {
+      const dialog = document.querySelector('dialog[open]');
+      return [dialog.querySelector('input[type="url"]').value, ...Array.from(dialog.querySelectorAll('a'), a => a.href)].map(href => new URL(href).searchParams.get('ref'));
+    })()`);
+    assert.deepEqual(await invitation(), [null, null, null, null], 'a visitor shares no invitation');
+    assert.equal(await run(`!!document.querySelector('dialog[open] [role="switch"]')`), false);
+
+    assert.ok(!asked.some(step => step === '3'), 'a step that was only passed is not rendered');
+
     // Another step has another image: this one fails, then recovers.
     failing = true;
     await run(`document.querySelector('dialog[open] .modal-close').click()`);
     for (let i = 0; i < 40 && await run(`!!document.querySelector('dialog[open]')`); i++) await run(`new Promise(done => setTimeout(done, 25))`);
-    await run(`document.querySelector('[aria-keyshortcuts="${lang === 'fa' ? 'ArrowLeft' : 'ArrowRight'}"]').click(); document.querySelector('.rbar [aria-haspopup="dialog"]').click()`);
+    await run(`const next = document.querySelector('[aria-keyshortcuts="${lang === 'fa' ? 'ArrowLeft' : 'ArrowRight'}"]'); for (let i = 0; i < 3; i++) next.click(); document.querySelector('.rbar [aria-haspopup="dialog"]').click()`);
     await wait('dialog[open] .share-frame[data-state="failed"] button');
     assert.equal(await boxes(), before, 'a failed preview moves nothing');
     await shot('failed');
@@ -155,7 +200,28 @@ await withBrowser({ api, exported }, async ({ origin, call, run, wait }) => {
     await wait('dialog[open] .share-frame[data-state="ready"]');
     assert.equal(await boxes(), before, 'a recovered preview moves nothing');
     await shot('recovered');
+
+    // Signed in, the player's link is on the picture, in the exports and in the address, unless switched off.
+    const close = async () => {
+      await run(`document.querySelector('dialog[open] .modal-close').click()`);
+      for (let i = 0; i < 40 && await run(`!!document.querySelector('dialog[open]')`); i++) await run(`new Promise(done => setTimeout(done, 25))`);
+    };
+    await close();
+    await run(`import('/source/js/core/store.js').then(({ account }) => { account.value = { me: { invite_number: 123 } }; })`);
+    await run(`document.querySelector('.rbar [aria-haspopup="dialog"]').click()`);
+    await wait('dialog[open] [role="switch"]');
+    assert.deepEqual(await invitation(), ['123', '123', '123', null], 'the invitation is shared');
+    assert.ok(await run(`document.querySelector('dialog[open] .toggle').textContent.includes(location.host + '?123')`));
+    await run(`window.copied = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.copied = text; } } });
+      document.querySelector('dialog[open] .share-exports .copy').click()`);
+    const command = await run('window.copied');
+    assert.match(command, new RegExp(`^npx pokeroom hand "${origin}${path}\\?step=3&.*ref=123&lang=${lang}" -o hand-123\\.mp4$`));
+    await run(`Promise.all(document.querySelector('dialog[open]').getAnimations().map(a => a.finished)).then(() => {})`);
+    await shot('invitation');
+    await run(`document.querySelector('dialog[open] [role="switch"]').click()`);
+    assert.deepEqual(await invitation(), [null, null, null, null], 'the invitation is left out');
     holding = true;
+    asked = [];
     console.log(`PASS ${width}x${height} ${lang}: keyboard layout chooser updates the replay link, exports and social image`);
   }
 });

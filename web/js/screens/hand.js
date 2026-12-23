@@ -13,16 +13,19 @@ import { fmtInt, fmtRelative, fmtWhen, money } from '../core/format.js';
 import { setMeta } from '../core/meta.js';
 import { notesChanged } from '../core/players.js';
 import { activeAccent, prefs, prefsChanged, previewAppearance, setPref } from '../core/prefs.js';
+import { invitationLink, REFERRAL } from '../core/invitations.js';
 import { hasNavigated, href, linkHref, shareRoute } from '../core/router.js';
+import { API_ORIGIN } from '../core/server.js';
 import { session } from '../core/session.js';
-import { assetById } from '../core/store.js';
+import { account, assetById } from '../core/store.js';
 import { card, cardSlot, cardText } from '../poker/cards.js';
 import { seatOrder } from '../poker/geometry.js';
 import { boardMark, buildResult, describePhase, handFull, holeMark, runSequence, schedule as pace, stateAt } from '../poker/showdown.js';
-import { direction, listFormat, t } from '../core/i18n.js';
+import { direction, listFormat, locale, t } from '../core/i18n.js';
 import { buildReplay, holeCards, replayFlips } from '../poker/replay.js';
 import { replayResultCues, replaySoundCues } from '../poker/replay-sounds.js';
-import { emptyState, errorText, fail, sk, stageSkeleton } from '../ui/components.js';
+import { copyButton, emptyState, errorText, fail, resetCopy, sk, stageSkeleton, toggle as toggleSwitch } from '../ui/components.js';
+import { iconButton } from '../ui/button.js';
 import { tableSound, warmTableSounds } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { reduced } from '../ui/motion.js';
@@ -78,6 +81,7 @@ export function mountHand(root, route) {
   let revealTimer = 0;
   let request = 0;
   let shareDialog = null;
+  let shareInvitation = true;
   let shareLayout = route.params.get('layout') === 'portrait' ? 'portrait' : 'landscape';
   let logOpen = null; // Follow the viewport until the viewer explicitly opens or closes the log.
   let side = 'log'; // 'log' | the player id shown in the pane
@@ -534,32 +538,85 @@ export function mountHand(root, route) {
     if (!replay || shareDialog) return;
     stop();
     const path = href('hand', route.id);
-    const step = index;
+    const invitation = account.value?.me?.invite_number;
+    function query() {
+      const query = visualQuery(index);
+      if (invitation && shareInvitation) query.set(REFERRAL, invitation);
+      return query;
+    }
     function links() {
-      const query = visualQuery(step);
       return {
         layout: shareLayout,
-        url: shareRoute(`${path}?${query}`),
+        url: shareRoute(`${path}?${query()}`),
         // The room renders exports as a public viewer, never from the signed-in hand data.
-        exports: shareExports(path, query, ['png', 'svg', 'json']),
+        exports: shareExports(path, query(), ['png', 'svg', 'json']),
       };
     }
-    const options = h('fieldset', { class: 'replay-share-layout' },
+    // The room does not render video: its command line does, from this same address.
+    function videoCommand() {
+      const url = new URL(path, API_ORIGIN);
+      url.search = query();
+      url.searchParams.set('lang', locale());
+      return `npx pokeroom hand "${url}" -o hand-${hand.hand_number}.mp4`;
+    }
+    const video = API_ORIGIN ? copyButton(videoCommand, t('replay.videoCommand'), { variant: 'secondary', size: 'sm', collapse: false }) : null;
+    function changed() {
+      shareDialog.updateLinks(links());
+      if (video) resetCopy(video);
+    }
+    const last = replay.frames.length - 1;
+    const previous = iconButton({ icon: 'back', label: t('replay.previous'), variant: 'secondary', 'aria-keyshortcuts': backward, onclick: () => step(index - 1) });
+    const next = iconButton({ icon: 'chevron', label: t('replay.next'), variant: 'secondary', 'aria-keyshortcuts': forward, onclick: () => step(index + 1) });
+    const place = h('b', { class: 'share-step-count' });
+    const event = h('span', { class: 'share-step-event' });
+    const pager = h('div', { class: 'share-steps', role: 'group', 'aria-label': t('replay.scrub') },
+      previous, h('p', { role: 'status' }, place, event), next);
+    function paintPager() {
+      place.textContent = t('replay.count', { step: index + 1, total: last + 1 });
+      event.textContent = event.title = describeFrame(replay.frames[index]);
+      // Not `disabled`: at either end the button keeps the keyboard focus.
+      previous.setAttribute('aria-disabled', String(index === 0));
+      next.setAttribute('aria-disabled', String(index === last));
+    }
+    // The replay behind the dialog moves too, so closing it stays on the step that was shared.
+    function step(to) {
+      if (to < 0 || to > last) return;
+      seek(to);
+      paintPager();
+      shareDialog.update({ subtitle: shareSubtitle() });
+      changed();
+    }
+    const shareSubtitle = () => t('replay.sharePublic', { step: fmtInt(index + 1) });
+    paintPager();
+    const layouts = h('fieldset', { class: 'replay-share-layout' },
       h('legend', { class: 'sr-only' }, t('replay.shareLayout')),
       SHARE_LAYOUTS.map(([layout, label]) => h('label', null,
         h('input', { type: 'radio', name: 'replay-share-layout', value: layout, checked: layout === shareLayout,
           onchange: (event) => {
             if (!event.currentTarget.checked) return;
             shareLayout = layout;
-            shareDialog.updateLinks(links());
+            changed();
             paintMeta();
           } }),
         h('span', { class: 'share-shape', 'data-layout': layout, 'aria-hidden': 'true' }),
         t(label))));
     shareDialog = openShare({
-      title: t('replay.share'), subtitle: t('replay.sharePublic', { step: fmtInt(step + 1) }),
-      options, ...links(),
+      title: t('replay.share'), subtitle: shareSubtitle(),
+      options: [pager, layouts, invitation ? toggleSwitch({
+        label: t('replay.shareInvitation', { link: `\u2066${new URL(invitationLink('/', invitation)).host}?${invitation}\u2069` }),
+        hint: t('replay.shareInvitationHint'), checked: shareInvitation,
+        onChange: (on) => { shareInvitation = on; changed(); },
+      }) : null],
+      actions: video, ...links(),
       opener: shareButton, onClose: () => { shareDialog = null; },
+    });
+    shareDialog.el.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      // The arrows already move the layout choice and the link's caret.
+      if (event.target.closest('input:not([type="checkbox"])')) return;
+      if (event.key !== forward && event.key !== backward) return;
+      event.preventDefault();
+      step(index + (event.key === forward ? 1 : -1));
     });
   }
 

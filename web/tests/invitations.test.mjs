@@ -23,3 +23,10 @@ test('an invitation survives navigation and is consumed once', () => {
   captureInvitation('');
   assert.equal(invitations.invitedBy, null);
 });
+
+test('a shared hand invites through ref, next to its own query', () => {
+  const { invitationNumber } = invitations;
+  assert.equal(invitationNumber('?step=3&theme=dark&ref=123'), 123);
+  assert.equal(invitationNumber('?123'), 123);
+  for (const search of ['', '?step=3', '?ref=', '?ref=0', '?ref=abc', '?ref=12%2634']) assert.equal(invitationNumber(search), null, search);
+});

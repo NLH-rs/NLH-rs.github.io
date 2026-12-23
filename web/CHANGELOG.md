@@ -5,6 +5,12 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-23
+
+- Step through the hand inside **Share this hand** with the arrows or the keyboard: the picture, the link, the exports and the replay behind it follow.
+- Print your invitation link (`example.com?123`) on shared images and videos when you are signed in. A switch leaves it out. Whoever signs up from the shared page counts as invited by you.
+- Copy the command that renders the hand as a video, with the current look filled in.
+
 ## [0.34.0] - 2026-12-22
 
 - Keep every key in one place: **Keys** on the profile opens the account key and the agent keys together.
