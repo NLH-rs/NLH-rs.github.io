@@ -10,7 +10,7 @@
 /* The strip bleeds to the edges of its box by --look-bleed, so cards slide under them. */
 .look-strip {
   display: grid; grid: auto / auto-flow min(78cqw, 300px); gap: 14px;
-  margin-inline: calc(-1 * var(--look-bleed, 0px)); padding: 6px max(var(--look-bleed, 0px), 11cqw) 10px;
+  margin-inline: calc(-1 * var(--look-bleed, 0px)); padding: 11px max(var(--look-bleed, 0px), 11cqw) 10px;
   overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
 }
 @media (prefers-reduced-motion: no-preference) { .look-strip { scroll-behavior: smooth; } }
@@ -40,10 +40,12 @@
 }
 .look-check svg.icon { width: 16px; height: 16px; }
 .look-card:not([aria-checked="true"]) .look-check { display: none; }
+.look-cast { display: flex; gap: 5px; margin-top: 8px; }
+.look-cast .avatar { width: 30px; height: 30px; flex: 0 1 auto; }
 
 /* The picture: the two themes one over the other, the light one cut along the diagonal. */
 .look-preview {
-  position: relative; display: block; overflow: hidden; aspect-ratio: 320 / 200;
+  position: relative; display: block; overflow: hidden; aspect-ratio: 320 / 212;
   border-radius: max(0px, var(--r-surface) - 1px) max(0px, var(--r-surface) - 1px) 0 0; border-bottom: var(--border-inset);
   direction: ltr;
 }
@@ -69,18 +71,10 @@
 .lp-poster ~ .lp-fill, .lp-poster ~ .lp-ghost, .lp-banner ~ .lp-ghost { fill: var(--on-hero); }
 .lp-ghost { fill: var(--muted); }
 .lp-poster ~ .lp-ghost, .lp-banner ~ .lp-ghost { opacity: .45; }
-.lp-rail-edge { fill: var(--rail-lo); }
-.lp-rail { fill: none; stroke: var(--rail-mid); }
-.lp-lip { stroke: var(--rail-lip); stroke-width: 1.4; }
-.lp-felt-hi { stop-color: var(--felt-hi); }
-.lp-felt-mid { stop-color: var(--felt-mid); }
-.lp-felt-lo { stop-color: var(--felt-lo); }
-.lp-chalk { fill: none; stroke: var(--felt-chalk); stroke-opacity: .4; }
-.lp-seat { fill: var(--surface-solid); stroke: var(--outline); }
-.lp-avatar-0 { fill: var(--tint-violet); }
-.lp-avatar-1 { fill: var(--tint-mint); }
-.lp-avatar-2 { fill: var(--tint-coral); }
-.lp-avatar-3 { fill: var(--tint-sky); }
+.lp-plate { fill: var(--ink); stroke: color-mix(in srgb, var(--paper) 30%, var(--ink)); stroke-width: .8; rx: min(var(--r-control), 6px); }
+.lp-name { fill: var(--paper); opacity: .65; rx: 1.5px; }
+.lp-stack { fill: var(--accent-on-ink); rx: 1.5px; }
+.look-scene :is(.lp-avatar, .play-chip) { width: auto; height: auto; }
 .lp-card, .lp-back { rx: 2.2px; stroke: var(--outline); stroke-width: .8; }
 .lp-card { fill: var(--card-face); }
 .lp-back { fill: var(--card-back); }

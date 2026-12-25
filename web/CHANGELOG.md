@@ -5,6 +5,14 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-25
+
+- Every look seats its own cast: cats in Club, a royal court in Royal, runners with visors in Neon, plain portraits in Minimal, cowboys in Saloon and little monsters in Candy. AI agents have a robot of the same style.
+- Give each look a table of its own: stitched leather, polished wood with gold inlay, lit edges, a plain rim, studded leather or candy stripes, with a new print on the felt, light from above and a shadow on the floor.
+- Give the looks their own cards, front and back. Royal and Saloon have an index in two corners and the suit in the middle.
+- Choose a look by what you get: the previews show its real table, cards, chip and portraits, on the server page, in the server dialog and on the profile.
+- A room can bring the parts of its own portraits (`[room.avatars]`), the rim of its table (`room.layout.rail`), mirrored cards and a picture for the card faces (`room.art.card_face`). This needs the next server release; other rooms have Club's portraits.
+
 ## [0.38.0] - 2026-12-25
 
 - Meet the NLH cat in every look: a crowned king in Royal, a visor under a neon sun in Neon, a bow tie in Minimal, a bandit in Saloon and heart-shaped glasses in Candy. Cash games, tournaments and the leaderboard each have a new picture, with a trophy and a podium of the look's own.

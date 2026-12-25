@@ -34,9 +34,10 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
   });
   let answer = {
     name: 'llama.poker', money_mode: 'play', logo: file('logo.svg'),
-    art: { cash: file('cash.svg'), table: file('felt.svg'), card_back: file('back.svg'), pattern: 'https://cdn.example/x.svg', navigation: null },
+    art: { cash: file('cash.svg'), table: file('felt.svg'), card_face: file('face.svg'), card_back: file('back.svg'), pattern: 'https://cdn.example/x.svg', navigation: null },
     fonts: [{ family: 'Room Sans', src: file('sans.woff2'), weight: '200 800' }, { family: 'Evil', src: 'https://cdn.example/x.woff2' }],
-    layout: { home: 'benchmarks', sections: ['benchmarks', 'cash', 'nonsense'], navigation: 'side', hero: 'banner', table: 'octagon', cards: 'triangle' },
+    layout: { home: 'benchmarks', sections: ['benchmarks', 'cash', 'nonsense'], navigation: 'side', hero: 'banner', table: 'octagon', rail: 'wood', cards: 'triangle' },
+    avatars: { colors: [[{ skin: '#112233' }]], player: [[[{ d: 'M0 0h64v64z', fill: 'skin' }]]], agent: [[[]]] },
     theme: { default: 'light', felt: 'room', font: ['Inter; x', 'url(x)'], font_display: ['Room Sans', 'sans-serif'], font_mono: ['monospace'], shadow: 'soft', heading_case: 'lower',
       light: { accent: '#c2185b', tint_sky: '#abcdef', bg: 'url(https://cdn.example/x)', text: 'red', line: 7, nav: '#1f2a63', suit_red: '#c2185b', surface_2: '#eeeeee', felt_hi: '#111111', felt_mid: '#222222', felt_lo: '#333333' } },
   };
@@ -60,7 +61,7 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
 
   // Arrangement: known values apply, unknown ones fall back.
   assert.deepEqual(room.layout, { home: 'benchmarks', sections: ['benchmarks', 'cash'], navigation: 'side', hero: 'banner',
-    catalog: 'grid', leaderboard: 'list', ranking: 'players', table: 'octagon', cards: 'classic' });
+    catalog: 'grid', leaderboard: 'list', ranking: 'players', table: 'octagon', rail: 'wood', cards: 'classic' });
   assert.equal(root.dataset.roomNavigation, 'side');
   assert.equal(root.dataset.roomShadow, 'soft');
   const home = parse();
@@ -68,11 +69,14 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
   assert.equal(home.canonical, '/');
   assert.equal(parse(new URL('https://client.example/cash'), false, false).canonical, '/cash');
 
+  // Portraits are drawn from the room's own parts.
+  assert.deepEqual(room.avatars.player, answer.avatars.player);
+
   // Artwork and fonts come from the room's server and nowhere else.
   assert.equal(roomLogo(), SERVER + file('logo.svg'));
   assert.equal(roomArt('table'), SERVER + file('felt.svg'));
   assert.equal(style.get('--art-cash'), `url("${SERVER}${file('cash.svg')}")`);
-  assert.ok(root.hasAttribute('data-art-card-back'));
+  assert.ok(root.hasAttribute('data-art-card-back') && root.hasAttribute('data-art-card-face'));
   assert.ok(!style.has('--art-pattern') && !root.hasAttribute('data-art-pattern'), 'a third-party image is refused');
   assert.deepEqual([...loaded].map(({ family, source, options }) => [family, source, options.weight]),
     [['Room Sans', `url("${SERVER}${file('sans.woff2')}")`, '200 800']]);
@@ -154,4 +158,32 @@ test('every ready-made look draws its own headers and play chip', async () => {
       assert.doesNotMatch(svg, /<(?:script|text|foreignObject)|\bon\w+=/, name);
     }
   }
+});
+
+test('every ready-made look has its own table, cards and portraits', async () => {
+  const { LOOKS } = await import('../js/core/looks.js');
+  const { normalizeAvatars } = await import('../js/core/room-avatars.js');
+  const { lookRoom } = await import('../js/core/room.js');
+  const own = (name, values) => assert.equal(new Set(values.map((value) => JSON.stringify(value))).size, values.length, `${name}: no two looks share one`);
+  const dressed = LOOKS.slice(1);
+  own('table', dressed.map(({ art }) => art.table));
+  own('card back', dressed.map(({ art }) => art.card_back));
+  own('rail', LOOKS.map((look) => lookRoom(look).layout.rail));
+  own('portraits', LOOKS.map(({ avatars }) => avatars));
+  for (const { id, avatars } of LOOKS) assert.deepEqual(normalizeAvatars(avatars), avatars, id);
+});
+
+test('portrait parts that are not plain colours and paths are refused whole', async () => {
+  const { normalizeAvatars } = await import('../js/core/room-avatars.js');
+  const kit = (colors, ...shapes) => normalizeAvatars({ colors, player: [[shapes]], agent: [[[]]] });
+  const skin = [[{ skin: '#112233' }, { skin: '#445566' }]];
+  assert.ok(kit(skin, { d: 'M1 1h2z', fill: 'skin', stroke: '#abcdef80', width: 1.5 }));
+  assert.ok(kit([], { d: 'M1 1h2z' }));
+  for (const [colors, shape] of [
+    [skin, { d: 'url(#x)' }], [skin, { d: '' }], [skin, { d: 7 }], [skin, { d: `M${'1 '.repeat(600)}` }], [skin, null],
+    [skin, { d: 'M0 0', fill: 'hair' }], [skin, { d: 'M0 0', fill: 'url(https://cdn.example/x)' }], [skin, { d: 'M0 0', stroke: 'red;' }],
+    [skin, { d: 'M0 0', width: 0 }], [skin, { d: 'M0 0', width: '2' }],
+    [[[{ a: '#000000' }, { b: '#000000' }]]], [[[{ a: '#000000' }], [{ a: '#000000' }]]], [[[{ A: '#000000' }]]], [[[{ a: 'red' }]]], [[[]]], [{}],
+  ]) assert.equal(kit(colors, ...(shape === undefined ? [] : [shape])), null, JSON.stringify([colors, shape]).slice(0, 80));
+  for (const value of [undefined, null, 'x', [], {}, { colors: [], player: [], agent: [[[]]] }, { colors: [], player: [[]], agent: [[[]]] }]) assert.equal(normalizeAvatars(value), null);
 });

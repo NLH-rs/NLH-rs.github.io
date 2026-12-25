@@ -67,6 +67,15 @@
 [data-room-cards="bold"] .pcard-index i { display: none; }
 [data-room-cards="bold"] .pcard-pip { inset: auto 0 5%; text-align: center; font-size: calc(var(--cw) * .6); }
 
+/* CARDS as a deck prints them: an index in two corners around one pip. Where a card is too small for two, it stays classic. */
+@media (min-width: 560px) and (min-height: 561px) {
+  [data-room-cards="mirrored"] .stage :is(.board, .hero-cards) .pcard-index { left: 8%; top: 5%; }
+  [data-room-cards="mirrored"] .stage :is(.board, .hero-cards) .pcard-index-end { display: grid; inset: auto 8% 5% auto; rotate: 180deg; }
+  [data-room-cards="mirrored"] .stage :is(.board, .hero-cards) .pcard-index b { font-size: calc(var(--cw) * .37); }
+  [data-room-cards="mirrored"] .stage :is(.board, .hero-cards) .pcard-index i { font-size: calc(var(--cw) * .22); }
+  [data-room-cards="mirrored"] .stage :is(.board, .hero-cards) .pcard-pip { inset: 0; display: grid; place-items: center; font-size: calc(var(--cw) * .5); }
+}
+
 /* SIDE NAVIGATION: a column beside the page on wide screens. */
 @media (min-width: 821px) and (min-height: 481px) {
   [data-room-navigation="side"] .app:not(.immersive, .focused) { grid-template: minmax(0, 1fr) / 232px minmax(0, 1fr); }

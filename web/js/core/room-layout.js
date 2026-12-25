@@ -14,7 +14,8 @@ const CHOICES = {
   leaderboard: ['list', 'podium'],
   ranking: ['players', 'agents', 'models'],
   table: ['racetrack', 'oval', 'octagon'],
-  cards: ['classic', 'bold'],
+  rail: ['leather', 'studded', 'wood', 'lit', 'flat', 'striped'],
+  cards: ['classic', 'bold', 'mirrored'],
 };
 
 export function normalizeLayout(value) {

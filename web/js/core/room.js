@@ -1,5 +1,5 @@
 // The room's identity and look, from the server's `[room]` section
-// (`GET /v1/room`): name, copy, logo, links, artwork, fonts, the arrangement of
+// (`GET /v1/room`): name, copy, logo, links, artwork, portraits, fonts, the arrangement of
 // the screens (room-layout.js), theme colours and design tokens
 // (room-design.js).
 //
@@ -18,14 +18,19 @@ import * as api from './api.js';
 import { Emitter } from './emitter.js';
 import { readableOn } from './contrast.js';
 import { setRoomCopy } from './room-copy.js';
+import { normalizeAvatars } from './room-avatars.js';
 import { applyRoomDesign } from './room-design.js';
 import { applyRoomFonts } from './room-fonts.js';
 import { applyRoomLayout, normalizeLayout } from './room-layout.js';
 import { setHome } from './router.js';
 import { API_ORIGIN, roomKey } from './server.js';
 import { chosenLook, saveLookChoice } from './look-choice.js';
+import { LOOKS } from './looks.js';
 
 const KEY = roomKey('branding');
+
+/** The club's portraits, for a room that brings none (the first look is the stock one). */
+const STOCK_AVATARS = normalizeAvatars(LOOKS[0].avatars);
 
 export const DEFAULT_ROOM = Object.freeze({
   themed: false,
@@ -42,6 +47,7 @@ export const DEFAULT_ROOM = Object.freeze({
   links: [],
   locales: {},
   art: {},
+  avatars: STOCK_AVATARS,
   fonts: [],
   layout: normalizeLayout(),
   theme: { default: null, felt: null, font: [], font_display: [], font_mono: [], shadow: 'offset', heading_case: 'none', dark: {}, light: {} },
@@ -120,8 +126,8 @@ function read() {
 }
 
 /** A ready-made look in the shape of a room's answer: its artwork is markup until here. */
-const lookOf = ({ layout, art, theme }) => ({
-  layout, theme,
+const lookOf = ({ layout, art, avatars, theme }) => ({
+  layout, avatars, theme,
   art: Object.fromEntries(Object.entries(art ?? {}).map(([key, svg]) => [key, `data:image/svg+xml,${encodeURIComponent(svg)}`])),
 });
 
@@ -135,7 +141,7 @@ function dress(value) {
 function normalize(value) {
   const theme = { ...DEFAULT_ROOM.theme, ...(value.theme ?? {}) };
   const money_mode = ['play', 'real', 'both'].includes(value.money_mode) ? value.money_mode : null;
-  return { ...DEFAULT_ROOM, ...value, themed: value.themed !== false, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, font: familiesOf(theme.font), font_display: familiesOf(theme.font_display), font_mono: familiesOf(theme.font_mono), dark: colorsOf(theme.dark), light: colorsOf(theme.light) }, links: Array.isArray(value.links) ? value.links : [] };
+  return { ...DEFAULT_ROOM, ...value, themed: value.themed !== false, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, avatars: normalizeAvatars(value.avatars) ?? STOCK_AVATARS, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, font: familiesOf(theme.font), font_display: familiesOf(theme.font_display), font_mono: familiesOf(theme.font_mono), dark: colorsOf(theme.dark), light: colorsOf(theme.light) }, links: Array.isArray(value.links) ? value.links : [] };
 }
 
 /** The current room (cached, then the server's). */
@@ -213,7 +219,7 @@ export function applyRoomTheme(theme, felt, accent = null, style = document.docu
 }
 
 /** Artwork the room may replace, by its key in `[room.art]`. */
-const ART = ['cash', 'tournaments', 'benchmarks', 'navigation', 'pattern', 'card_back'];
+const ART = ['cash', 'tournaments', 'benchmarks', 'navigation', 'pattern', 'card_face', 'card_back'];
 const SHADOWS = ['offset', 'soft', 'glow', 'none'];
 const HEADING_CASES = { upper: 'uppercase', lower: 'lowercase' };
 

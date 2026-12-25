@@ -22,99 +22,11 @@
 import { h, render, vars } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { room, roomArt, roomLogo, roomSite } from '../core/room.js';
-import { BET_WIDTH, feltPath, layoutTable } from '../poker/geometry.js';
+import { BET_WIDTH, layoutTable } from '../poker/geometry.js';
 import { brandMark, ENGINE_NAME, roomName, roomTagline } from './brand.js';
+import { pokerTable } from './felt.js';
 import { bump, centerOf, flip, fly, sweep } from './motion.js';
 import { cameraOf, fitSeatHands } from './seat.js';
-
-const SVG = 'http://www.w3.org/2000/svg';
-
-function svgNode(tag, attributes = {}) {
-  const el = document.createElementNS(SVG, tag);
-  for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
-  return el;
-}
-
-/**
- * The velvet's nap: a tiny tile of fine dark and light speckle (SVG turbulence,
- * rasterised once by the browser and repeated), laid over the felt's colour at
- * low opacity. Static, so it costs nothing while cards and chips move.
- */
-const NAP_TILE = 96;
-const NAP = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${NAP_TILE}" height="${NAP_TILE}">` +
-    [['0', 3, -1.15, 7], ['1', 3, -1.3, 23]]
-      .map(([tone, gain, bias, seed], i) => `<filter id="n${i}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${tone} 0 0 0 0 ${tone} 0 0 0 0 ${tone} ${gain} 0 0 0 ${bias}"/></filter><rect width="100%" height="100%" filter="url(#n${i})"/>`)
-      .join('') +
-    '</svg>',
-)}`;
-
-/** The rail's wood grain: thin streaks along the rail, as offsets (in rail widths) from the felt's edge. */
-const GRAIN = [
-  { at: -0.12, width: 0.9, dash: '70 22 14 40 120 18 26 64', tone: 'd' },
-  { at: 0.12, width: 1.1, dash: '150 30 40 16 90 52', tone: 'l' },
-  { at: 0.36, width: 0.8, dash: '46 12 190 26 24 70', tone: 'd' },
-  { at: 0.6, width: 1.2, dash: '110 40 20 90 60 24', tone: 'l' },
-  { at: 0.84, width: 0.9, dash: '34 16 130 20 80 46 18 60', tone: 'd' },
-  { at: 1.04, width: 0.7, dash: '200 34 60 22', tone: 'l' },
-];
-
-function gradient(tag, id, attributes, stops) {
-  const el = svgNode(tag, { id, ...attributes });
-  for (const [offset, cls, opacity] of stops) el.append(svgNode('stop', { offset, class: cls, ...(opacity === undefined ? {} : { 'stop-opacity': opacity }) }));
-  return el;
-}
-
-/** The room's artwork over the whole felt, stretched to its outline. It takes the place of the inner line. */
-function feltPrint({ cx, cy, a, b }, rail, inner, href) {
-  const clip = svgNode('clipPath', { id: 'felt-clip' });
-  clip.append(svgNode('path', { d: inner }));
-  const [rx, ry] = [a - rail * 0.5, b - rail * 0.5];
-  return [clip, svgNode('image', { href, x: String(cx - rx), y: String(cy - ry), width: String(rx * 2), height: String(ry * 2),
-    preserveAspectRatio: 'none', 'clip-path': 'url(#felt-clip)', class: 'felt-print' })];
-}
-
-/**
- * The felt: a wooden rail (lit from above: a body gradient, grain, a rim, a
- * bevel highlight on its outer edge and a soft lip where it meets the cushion)
- * around the felt with its velvet nap and an inner line. Drawn as vector
- * shapes once per size; every colour comes from tokens (css/table.css). `art`
- * is the room's print on the felt, if it has one.
- */
-function svgFelt(w, hgt, felt, rail, art) {
-  const { cx, cy, a, b, shape } = felt;
-  const outer = feltPath(cx, cy, a + rail * 0.55, b + rail * 0.55, shape);
-  const inner = feltPath(cx, cy, a - rail * 0.5, b - rail * 0.5, shape);
-  const line = feltPath(cx, cy, (a - rail * 0.5) * 0.8, (b - rail * 0.5) * 0.74, shape);
-  const lip = feltPath(cx, cy, a - rail * 0.5 + 1.5, b - rail * 0.5 + 1.5, shape);
-  const edge = feltPath(cx, cy, a + rail * 1.1 - 0.6, b + rail * 1.1 - 0.6, shape);
-  const svg = svgNode('svg', { viewBox: `0 0 ${w} ${hgt}`, class: 'felt-svg' });
-  const defs = svgNode('defs');
-  defs.append(
-    gradient('radialGradient', 'felt-grad', { cx: '50%', cy: '45%', r: '65%' }, [['0%', 'felt-stop-hi'], ['70%', 'felt-stop-mid'], ['100%', 'felt-stop-lo']]),
-    gradient('linearGradient', 'wood-grad', { x1: '0', y1: '0', x2: '0', y2: String(hgt), gradientUnits: 'userSpaceOnUse' }, [['0%', 'wood-stop-hi'], ['38%', 'wood-stop-mid'], ['100%', 'wood-stop-lo']]),
-    gradient('linearGradient', 'wood-shine', { x1: '0', y1: '0', x2: '0', y2: String(hgt), gradientUnits: 'userSpaceOnUse' }, [['0%', 'shine-stop', 0.9], ['42%', 'shine-stop', 0.12], ['100%', 'shine-stop', 0]]),
-    gradient('linearGradient', 'lip-grad', { x1: '0', y1: '0', x2: '0', y2: String(hgt), gradientUnits: 'userSpaceOnUse' }, [['0%', 'lip-stop-dark', 0.55], ['55%', 'lip-stop-dark', 0.15], ['100%', 'lip-stop-light', 0.5]]),
-  );
-  const nap = svgNode('pattern', { id: 'felt-nap', width: String(NAP_TILE), height: String(NAP_TILE), patternUnits: 'userSpaceOnUse' });
-  nap.append(svgNode('image', { href: NAP, width: String(NAP_TILE), height: String(NAP_TILE) }));
-  defs.append(nap);
-  svg.append(
-    defs,
-    svgNode('path', { d: outer, class: 'rail-shadow' }),
-    svgNode('path', { d: outer, class: 'rail-rim', 'stroke-width': String(rail * 1.1 + 2) }),
-    svgNode('path', { d: outer, class: 'rail', 'stroke-width': String(rail * 1.1) }),
-    ...GRAIN.map(({ at, width, dash, tone }) =>
-      svgNode('path', { d: feltPath(cx, cy, a + at * rail, b + at * rail, shape), class: `grain grain-${tone}`, 'stroke-width': String(width), 'stroke-dasharray': dash }),
-    ),
-    svgNode('path', { d: edge, class: 'rail-shine', 'stroke-width': String(Math.max(1, rail * 0.1)) }),
-    svgNode('path', { d: lip, class: 'rail-lip', 'stroke-width': '2.2' }),
-    svgNode('path', { d: inner, class: 'felt' }),
-    svgNode('path', { d: inner, class: 'felt-nap' }),
-    ...(art ? feltPrint(felt, rail, inner, art) : [svgNode('path', { d: line, class: 'felt-line' })]),
-  );
-  return svg;
-}
 
 /**
  * The room's brand for the middle of the felt: mark, name and site, then a
@@ -344,7 +256,7 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
     if (!s || w < 50 || hgt < 50) return;
     // Match the smaller floating controls used on short and narrow screens.
     const clearance = corners && (window.innerHeight <= 320 || window.innerWidth < 300) ? 38 : corners;
-    const { table } = room.layout;
+    const { table, rail: material } = room.layout;
     const nextGeoKey = `${table}:${w}x${hgt}:${s.count}:${Boolean(s.hero)}:${clearance}`;
     if (nextGeoKey !== geoKey) geo = layoutTable(w, hgt, Math.max(2, s.count), { hero: s.hero, corners: clearance, table });
     const { felt, board } = geo;
@@ -358,13 +270,13 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
     geoKey = nextGeoKey;
     round = s.round;
 
-    // The wooden rail, a little wider than the seats' rail line needs: 4.4% of the short side, 12 to 26 px.
+    // The rail, a little wider than the seats' rail line needs: 4.4% of the short side, 12 to 26 px.
     const rail = Math.max(12, Math.min(26, Math.min(w, hgt) * 0.044));
     const art = roomArt('table');
-    const nextFelt = `${geoKey},${rail},${art}`;
+    const nextFelt = `${geoKey},${rail},${material},${art}`;
     if (nextFelt !== feltKey) {
       feltKey = nextFelt;
-      render(feltSvg, svgFelt(w, hgt, felt, rail, art));
+      render(feltSvg, pokerTable({ w, h: hgt, felt, rail, material, art }));
     }
 
     // The skeleton (or anything else) a screen put in the centre is replaced once.

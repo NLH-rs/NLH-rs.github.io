@@ -26,11 +26,14 @@ export function card(value, className = '') {
   }
   const suit = SUITS[Math.floor(value / 13)];
   const rank = RANKS[value % 13];
+  const index = (end = '') => h('span', { class: `pcard-index ${end}`.trim(), 'aria-hidden': 'true' }, h('b', null, rank), h('i', null, suit.symbol));
   return h(
     'span',
     { class: `pcard suit-${suit.key} ${className}`, role: 'img', 'aria-label': cardName(value), dataset: { card: String(value) } },
-    h('span', { class: 'pcard-index', 'aria-hidden': 'true' }, h('b', null, rank), h('i', null, suit.symbol)),
+    index(),
     h('span', { class: 'pcard-pip', 'aria-hidden': 'true' }, suit.symbol),
+    // Shown by mirrored faces only (css/room.css).
+    index('pcard-index-end'),
   );
 }
 

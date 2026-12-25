@@ -15,7 +15,7 @@ import { chooseLook, lookRoom, room } from '../core/room.js';
 import { API_ORIGIN } from '../core/server.js';
 import { segmented } from './components.js';
 import { icon } from './icons.js';
-import { lookPreview } from './look-preview.js';
+import { lookCast, lookPreview } from './look-preview.js';
 import { navigateChoices } from './navigation.js';
 
 const THEMES = [['system', 'monitor'], ['dark', 'moon'], ['light', 'sun']];
@@ -39,11 +39,14 @@ function themeSwitch() {
 
 /** `theme`: include the light and dark switch, where the page has none in reach. */
 export function lookPicker({ theme = false } = {}) {
-  const cards = LOOKS.map((look) => h('button', {
-    type: 'button', role: 'radio', class: 'look-card', dataset: { focusKey: `look-${look.id}` }, onclick: () => choose(look.id),
-  }, lookPreview(lookRoom(look), look.name),
-  h('span', { class: 'look-copy' }, h('strong', null, look.name), h('small', null, t(`look.${look.id}`))),
-  h('span', { class: 'look-check' }, icon('check'))));
+  const cards = LOOKS.map((look) => {
+    const dressed = lookRoom(look);
+    return h('button', {
+      type: 'button', role: 'radio', class: 'look-card', dataset: { focusKey: `look-${look.id}` }, onclick: () => choose(look.id),
+    }, lookPreview(dressed, look.name),
+    h('span', { class: 'look-copy' }, h('strong', null, look.name), h('small', null, t(`look.${look.id}`)), lookCast(dressed)),
+    h('span', { class: 'look-check' }, icon('check')));
+  });
   const strip = navigateChoices(h('div', { class: 'look-strip', role: 'radiogroup', 'aria-label': t('look.title') }, cards), 'aria-checked', true);
   const dots = h('div', { class: 'look-dots', 'aria-hidden': 'true' }, cards.map(() => h('i')));
 

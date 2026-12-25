@@ -11,6 +11,7 @@
 //
 // Sized by CSS (`svg.chain-logo`, 18px by default; `.tm-chain` is the badge on
 // token marks). Pass a `label` for a standalone logo, else it is decorative.
+// `from`: the look whose coin play money shows, the room's by default.
 
 import { s } from '../core/dom.js';
 import { networkOf } from '../core/format.js';
@@ -86,9 +87,9 @@ function build({ tag, children, ...attrs }) {
 }
 
 /** A network logo (an `<svg>`); `className` is added to its classes. */
-export function chainLogo(chain, { className = '', label = null } = {}) {
+export function chainLogo(chain, { className = '', label = null, from } = {}) {
   const key = keyOf(chain);
-  const coin = key === 'play' ? roomArt('coin') : null;
+  const coin = key === 'play' ? roomArt('coin', from) : null;
   const shapes = coin ? [{ tag: 'image', href: coin, width: 24, height: 24 }] : LOGOS[key].shapes;
   return s(
     'svg',

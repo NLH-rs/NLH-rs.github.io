@@ -12,6 +12,7 @@ globalThis.document = Object.assign(new EventTarget(), {
   createElementNS: (_, tag) => new Node(tag),
 });
 const { avatar } = await import('../js/ui/components.js');
+const { normalizeAvatars } = await import('../js/core/room-avatars.js');
 const { playerSeat, seatStackUnit } = await import('../js/ui/seat.js');
 
 const svgArt = (node) => [node.tag, [...node.attrs], node.children.map(svgArt)];
@@ -26,10 +27,26 @@ test('SVG portraits follow the stable ID through renames, sizes, and repeated re
   assert.equal(human.textContent, '');
   assert.deepEqual(human.children.map(svgArt), renamed.children.map(svgArt));
   assert.notDeepEqual(human.children.map(svgArt), avatar('Alice', 'player-٤٣').children.map(svgArt));
-  assert.equal(human.firstChild.tag, 'circle', 'the human has a rounded frame');
-  assert.equal(agent.firstChild.tag, 'path', 'the agent has an angular frame');
   assert.notDeepEqual(agent.children.map(svgArt), human.children.map(svgArt));
   assert.deepEqual(agent.children.map(svgArt), avatar('Model', 'player-٤٢', '', { agent: true }).children.map(svgArt));
+});
+
+// Pinned in the server's tests too (`share_art/avatar.rs`).
+test('a room\'s own parts make the same portrait here and on the server\'s pictures', () => {
+  const avatars = normalizeAvatars({
+    colors: [[{ base: '#111111' }, { base: '#222222' }, { base: '#333333' }], [{ trim: '#aaaaaa' }, { trim: '#bbbbbb' }]],
+    player: [[[{ d: 'M0 0h64', fill: 'base' }]], [[{ d: 'M1 1', stroke: 'trim' }], [{ d: 'M2 2', stroke: 'trim', width: 1.5 }], []]],
+    agent: [[[{ d: 'M9 9', fill: '#12345680' }]]],
+  });
+  const drawn = (id, agent = false) => avatar('', id, '', { agent, from: { avatars } }).children
+    .map((path) => ['d', 'fill', 'stroke'].map((name) => path.getAttribute(name) ?? 'none').join(' ')).join('; ');
+  assert.equal(drawn('ada', true), 'M9 9 #12345680 none');
+  assert.deepEqual(['ada', 'max', 'zoë', '00000000-0000-4000-8000-000000000001'].map((id) => drawn(id)), [
+    'M0 0h64 #111111 none; M1 1 none #bbbbbb',
+    'M0 0h64 #111111 none; M1 1 none #aaaaaa',
+    'M0 0h64 #333333 none',
+    'M0 0h64 #111111 none; M1 1 none #aaaaaa',
+  ]);
 });
 
 const options = {

@@ -77,36 +77,29 @@
 /* Stage and felt */
 .stage { grid-area: stage; position: relative; min-height: 0; overflow: hidden; margin: 0 4px; --sw: 90px; --cw: 40px; }
 .felt-layer, .felt-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Match stage.js's rail unit against the actual SVG viewport, including in
-   replay. Only the decorative layer is contained, never the measured stage. */
-.felt-layer { container-type: size; }
-.felt-svg { --rail: clamp(12px, 4.4cqmin, 26px); }
-.wood-stop-hi { stop-color: var(--rail-hi); }
-.wood-stop-mid { stop-color: var(--rail-mid); }
-.wood-stop-lo { stop-color: var(--rail-lo); }
-.shine-stop { stop-color: var(--rail-shine); }
-.lip-stop-dark { stop-color: var(--rail-lip-dark); }
-.lip-stop-light { stop-color: var(--rail-lip-light); }
-.felt-svg .rail-shadow { fill: var(--rail-shadow); stroke: var(--rail-shadow); stroke-width: calc(var(--rail) * 1.24); opacity: .26; transform: translateY(6px); }
-.felt-svg .rail-rim { fill: var(--ink); stroke: var(--rail-rim); transform: translateY(3px); }
-.felt-svg .rail { fill: var(--rail-base); stroke: url(#wood-grad); }
-/* From inside out: rolled edge, broad crown light, embossed grain, saddle
-   stitch and dark welt. Reuse the six concentric paths and static nap tile. */
-.felt-svg .grain { fill: none; stroke-dasharray: none; }
-.felt-svg :nth-child(1 of .grain) { stroke: url(#lip-grad); stroke-width: calc(var(--rail) * .42); opacity: .54; }
-.felt-svg :nth-child(2 of .grain) { stroke: var(--rail-sheen); stroke-width: calc(var(--rail) * .64); opacity: .13; }
-.felt-svg :nth-child(3 of .grain) { stroke: url(#wood-shine); stroke-width: calc(var(--rail) * .68); opacity: .15; }
-.felt-svg :nth-child(4 of .grain) { stroke: url(#felt-nap); stroke-width: var(--rail); opacity: .14; }
-.felt-svg :nth-child(5 of .grain) { stroke: var(--rail-stitch); stroke-width: 1.1; stroke-dasharray: 3 4; stroke-linecap: round; opacity: .75; }
-.felt-svg :nth-child(6 of .grain) { stroke: var(--rail-welt); stroke-width: calc(var(--rail) * .16); }
-.felt-svg .rail-shine { fill: none; stroke: url(#wood-shine); stroke-width: 1; }
-.felt-svg .rail-lip { fill: none; stroke: var(--rail-lip); stroke-width: 3; }
-.felt-svg .felt { fill: url(#felt-grad); stroke: var(--felt-edge); stroke-width: 1.5; }
-.felt-stop-hi { stop-color: var(--felt-hi); }
-.felt-stop-mid { stop-color: var(--felt-mid); }
-.felt-stop-lo { stop-color: var(--felt-lo); }
-.felt-svg .felt-nap { fill: url(#felt-nap); stroke: url(#lip-grad); stroke-width: 4; fill-opacity: .14; pointer-events: none; }
-.felt-svg .felt-line { fill: none; stroke: var(--felt-chalk); stroke-opacity: .33; stroke-width: 1.25; }
+/* The table (js/ui/felt.js). */
+.stop-felt-hi { stop-color: var(--felt-hi); }
+.stop-felt-mid { stop-color: var(--felt-mid); }
+.stop-felt-lo { stop-color: var(--felt-lo); }
+.stop-rail-hi { stop-color: var(--rail-hi); }
+.stop-rail-mid { stop-color: var(--rail-mid); }
+.stop-rail-lo { stop-color: var(--rail-lo); }
+.stop-shine { stop-color: var(--rail-shine); }
+.stop-light { stop-color: var(--on-dark); }
+.table-shadow { fill: var(--rail-shadow); opacity: .5; }
+.rail-rim, .rail-body, .rail-band, .felt-shade { fill: none; }
+.rail-rim { stroke: var(--rail-rim); }
+.tone-dark { stroke: var(--rail-welt); }
+.tone-edge { stroke: var(--rail-lo); }
+.tone-sheen { stroke: var(--rail-sheen); }
+.tone-stitch { stroke: var(--rail-stitch); }
+.tone-lip { stroke: var(--rail-lip); }
+.tone-light { stroke: var(--on-dark); }
+.felt-nap { opacity: .13; }
+.felt-line { fill: none; stroke: var(--felt-chalk); stroke-opacity: .33; stroke-width: 1.25; }
+.felt-shade { stroke: var(--felt-edge); opacity: .62; }
+.rail-lip-under, .rail-lip { fill: none; stroke: var(--felt-edge); stroke-width: 5; }
+.rail-lip { stroke: var(--rail-lip); stroke-width: 2; }
 .felt-center, .seats-layer, .chips-layer { position: absolute; inset: 0; }
 .chips-layer { pointer-events: none; }
 
@@ -146,7 +139,8 @@
   position: relative; display: inline-block; flex: none;
   width: var(--cw); height: calc(var(--cw) * 1.4);
   border-radius: calc(var(--cw) * .12);
-  background: var(--card-face);
+  /* Card stock, lit from above. */
+  background: linear-gradient(168deg, transparent 45%, color-mix(in srgb, var(--ink) 9%, transparent)), var(--card-face);
   box-shadow: var(--piece);
   color: var(--suit-s);
   overflow: hidden;
@@ -158,6 +152,8 @@
 .pcard-index { position: absolute; left: 9%; top: 5%; display: grid; justify-items: center; line-height: .95; }
 .pcard-index b { font-size: calc(var(--cw) * .49); font-family: var(--headline); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
 .pcard-index i { font-style: normal; font-size: calc(var(--cw) * .3); }
+.pcard-index-end { display: none; }
+[data-art-card-face] .pcard:not(.pcard-back, .pcard-slot) { background: linear-gradient(168deg, transparent 45%, color-mix(in srgb, var(--ink) 9%, transparent)), var(--art-card-face) center / 100% 100%, var(--card-face); }
 .pcard-pip { position: absolute; right: 7%; bottom: 2%; font-size: calc(var(--cw) * .58); line-height: 1; }
 /* At phone scale a single large suit reads better than two tiny ones. */
 @media (max-width: 559px), (max-height: 560px) {
@@ -464,7 +460,7 @@
 .bet-won { background: var(--win); color: var(--ink); }
 .bet { box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 25%, transparent); }
 .chipstack { display: inline-grid; }
-.chipstack i { --chip: var(--chip-red); grid-area: 1 / 1; width: var(--chip-size, 16px); height: var(--chip-size, 16px); border-radius: var(--r-round); background: radial-gradient(circle, var(--chip) 36%, var(--on-dark) 38% 45%, transparent 47%), repeating-conic-gradient(var(--on-dark) 0 18deg, var(--chip) 18deg 60deg); box-shadow: 0 0 0 1px var(--outline); }
+.chipstack i { --chip: var(--chip-red); grid-area: 1 / 1; width: var(--chip-size, 16px); height: var(--chip-size, 16px); border-radius: var(--r-round); background: radial-gradient(circle, var(--chip) 36%, var(--on-dark) 38% 45%, transparent 47%), repeating-conic-gradient(var(--on-dark) 0 18deg, var(--chip) 18deg 60deg); box-shadow: 0 0 0 1px var(--outline), 0 1.5px 0 1px color-mix(in srgb, var(--chip) 55%, var(--ink)); }
 .chipstack i:nth-child(2) { translate: 0 calc(-1 * var(--chip-rise, 3px)); }
 .chipstack i:nth-child(3) { translate: 0 calc(-2 * var(--chip-rise, 3px)); }
 .chipstack i:nth-child(4) { translate: 0 calc(-3 * var(--chip-rise, 3px)); }
