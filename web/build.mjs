@@ -10,7 +10,9 @@ import { renderSitemap } from './tools/sitemap.mjs';
 import { agentFiles } from './tools/agent-files.mjs';
 import { LOOKS } from './js/core/looks.js';
 
+// Paths are relative to where the build was started.
 const skill = process.env.NLH_SKILL_FILE && resolve(process.env.NLH_SKILL_FILE);
+if (process.env.NLH_LOOKS_FILE) process.env.NLH_LOOKS_FILE = resolve(process.env.NLH_LOOKS_FILE);
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const version = readFileSync('VERSION', 'utf8').trim();
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric club version (major.minor.patch)');
