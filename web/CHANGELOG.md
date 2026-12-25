@@ -5,6 +5,15 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-25
+
+- Meet the NLH cat in every look: a crowned king in Royal, a visor under a neon sun in Neon, a bow tie in Minimal, a bandit in Saloon and heart-shaped glasses in Candy. Cash games, tournaments and the leaderboard each have a new picture, with a trophy and a podium of the look's own.
+- Give every look its own play chip. Club's shows the cat, and the picture is the whole chip in every list and dialog.
+- Minimal has headers with artwork now.
+- Show more of the lobby under the wide headers of Royal and Neon. Their titles follow the width of the header, so they stay clear of the picture beside a side navigation.
+- Keep the hazard stripes for the looks with hard shadows. The others have a fine rule.
+- Show each look's artwork where the header has it when you choose a look, Club's included.
+
 ## [0.37.0] - 2026-12-25
 
 - Choose between six looks where you enter a room server and on your profile: Club, Royal, Neon, Minimal, Saloon and Candy. Each preview shows the look dark and light at once, and a choice restyles the client immediately. On a phone the looks are a strip to swipe.

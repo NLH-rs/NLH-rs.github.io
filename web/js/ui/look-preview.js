@@ -10,6 +10,10 @@ import { icon } from './icons.js';
 
 const [WIDTH, HEIGHT] = [320, 200];
 const RAIL = 9;
+/** The cash header of a look without one of its own (css/lobby.css). */
+const STOCK_HEADER = new URL('../../art/cash.svg', import.meta.url).href;
+/** Width to height of a poster's artwork. */
+const POSTER_RATIO = 440 / 204;
 let serial = 0;
 
 const box = (name, x, y, width, height) => s('rect', { class: `lp-${name}`, x, y, width, height });
@@ -31,13 +35,14 @@ function navigation(look) {
 function header(look, name, { left, top }) {
   const { hero } = look.layout;
   const [x, y, width, height] = hero === 'banner' ? [left, top, WIDTH - left, 56] : [left + 10, top + 9, WIDTH - left - 20, 45];
-  const art = roomArt('cash', look);
+  const art = roomArt('cash', look) ?? STOCK_HEADER;
+  // A poster's artwork stands at its end. The box has the artwork's shape: browsers centre an SVG in a wider one.
+  const span = hero === 'poster' ? height * POSTER_RATIO : width;
   const clip = `look-hero-${++serial}`;
   return s('g', null,
-    hero === 'plain' ? null : [box(hero, x, y, width, height), art ? [
+    hero === 'plain' ? null : [box(hero, x, y, width, height),
       s('clipPath', { id: clip }, s('rect', { class: `lp-${hero}`, x, y, width, height })),
-      s('image', { href: art, x, y, width, height, 'clip-path': `url(#${clip})`, preserveAspectRatio: hero === 'banner' ? 'xMaxYMid slice' : 'xMaxYMax meet' }),
-    ] : null],
+      s('image', { href: art, x: x + width - span, y, width: span, height, 'clip-path': `url(#${clip})`, preserveAspectRatio: hero === 'banner' ? 'xMaxYMid slice' : 'xMaxYMax meet' })],
     label(hero === 'plain' ? 'title lp-on-page' : 'title', x + 11, y + 26, name),
     box('fill', x + 11, y + 33, 34, 7), box('ghost', x + 50, y + 33, 22, 7));
 }

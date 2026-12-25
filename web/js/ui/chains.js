@@ -4,7 +4,7 @@
 // a neutral generic logo for chains that have none and one for play money.
 //
 //   chainLogo(1)                    Ethereum
-//   chainLogo(null)                 play money (no chain): the room's coin, if it has one
+//   chainLogo(null)                 play money (no chain): the look's coin, or the club's chip
 //   chainLogo('all')                "all networks" (filter chips)
 //   chainLogo(asset.chain_id)       any chain, unknown ones get the generic logo
 //   assetChainLogo(asset)           the same, from an asset
@@ -48,13 +48,17 @@ const LOGOS = {
     name: 'BNB Smart Chain',
     shapes: [DISC('#F3BA2F'), path('m12 4.5 4.7 4.7-1.9 1.9L12 8.3l-2.8 2.8-1.9-1.9ZM12 19.5l-4.7-4.7 1.9-1.9 2.8 2.8 2.8-2.8 1.9 1.9ZM4.5 12l1.9-1.9L8.3 12l-1.9 1.9Zm5.6 0 1.9-1.9 1.9 1.9-1.9 1.9Zm5.6 0 1.9-1.9 1.9 1.9-1.9 1.9Z', { fill: '#17202C' })],
   },
-  // Not a chain: the room's play chips.
+  // Not a chain: the club's play chip, the NLH cat inside eight edge spots. Its
+  // colours are tokens (css/coins.css), so it has no fixed fills.
   play: {
     shapes: [
-      // The disc takes the player's accent (css/base.css), so it has no fixed fill.
-      { tag: 'circle', cx: 12, cy: 12, r: 10.5, class: 'logo-accent' },
-      { tag: 'g', fill: 'none', stroke: '#fff', 'stroke-width': 1.35, children: [{ tag: 'circle', cx: 12, cy: 12, r: 7 }, { tag: 'circle', cx: 12, cy: 12, r: 4.8 }, path('M12 5v2.2m0 9.6V19M5 12h2.2m9.6 0H19M7.05 7.05l1.56 1.56m6.78 6.78 1.56 1.56M7.05 16.95l1.56-1.56m6.78-6.78 1.56-1.56')] },
-      path('M12 8.8c-1.1 1.5-3 2.5-3 4a1.8 1.8 0 0 0 2.8 1.5l-.8 1.3h2l-.8-1.3a1.8 1.8 0 0 0 2.8-1.5c0-1.5-1.9-2.5-3-4Z', { fill: '#fff' }),
+      { tag: 'circle', cx: 12, cy: 12, r: 12, class: 'chip-ink' },
+      { tag: 'circle', cx: 12, cy: 12, r: 11, class: 'chip-body' },
+      { tag: 'circle', cx: 12, cy: 12, r: 9.4, class: 'chip-spots', pathLength: 16, 'stroke-dasharray': '.8 1.2', 'stroke-dashoffset': '.4' },
+      { tag: 'circle', cx: 12, cy: 12, r: 7.8, class: 'chip-ink' },
+      { tag: 'circle', cx: 12, cy: 12, r: 7, class: 'chip-paper' },
+      path('M7.3 12.2 7.6 7.3l2.7 1.8q1.7-.4 3.4 0l2.7-1.8.3 4.9c1.1 6.3-10.5 6.3-9.4 0Z', { class: 'chip-ink' }),
+      path('M8.5 11.4 11.2 12.3Q10.6 13.8 9.4 13.4 8.5 13 8.5 11.4ZM15.5 11.4 12.8 12.3Q13.4 13.8 14.6 13.4 15.5 13 15.5 11.4Z', { class: 'chip-body' }),
     ],
   },
   all: {
@@ -89,7 +93,7 @@ export function chainLogo(chain, { className = '', label = null } = {}) {
   return s(
     'svg',
     {
-      class: ['chain-logo', coin && 'room-coin', className].filter(Boolean).join(' '),
+      class: ['chain-logo', key === 'play' && 'play-chip', className].filter(Boolean).join(' '),
       viewBox: '0 0 24 24',
       'aria-hidden': label ? null : 'true',
       role: label ? 'img' : null,

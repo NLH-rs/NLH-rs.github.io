@@ -11,13 +11,15 @@
 }
 
 /* HERO */
+/* The hazard stripes beside the tagline belong to the hard-shadowed looks; the others draw a fine rule. */
+[data-room-shadow]:not([data-room-shadow="offset"]) .poster-type p::before { height: 2px; background: currentColor; }
 [data-room-hero="banner"] .poster {
-  display: grid; align-content: end;
-  min-height: clamp(190px, 25vw, 330px);
+  container-type: inline-size; display: grid; align-content: center;
+  min-height: clamp(180px, 22vw, 280px);
   background-position: 100% 50%; background-size: cover;
 }
 [data-room-hero="banner"] .poster-type { width: min(100%, 46rem); padding-block: clamp(18px, 3vw, 40px); }
-[data-room-hero="banner"] .poster h1 { font-size: clamp(36px, 5vw, 78px); line-height: .98; margin-block: 10px 18px; max-width: none; }
+[data-room-hero="banner"] .poster h1 { font-size: clamp(32px, 5cqi, 64px); line-height: .98; margin-block: 10px 18px; max-width: none; }
 [data-room-hero="banner"] .poster .totals { max-width: none; }
 [data-room-hero="plain"] .poster { background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text); }
 [data-room-hero="plain"] .poster-type { width: 100%; padding: 0; }
@@ -30,8 +32,8 @@
 }
 /* No room for type beside the artwork: the artwork goes above it. */
 @media (max-width: 650px) {
-  [data-room-hero="banner"] .poster { min-height: 0; padding-block-start: 36vw; background-size: auto 36vw; background-position: 100% 0; background-color: var(--hero); }
-  [dir="rtl"][data-room-hero="banner"] .poster::before { background-size: auto 36vw; background-position: 100% 0; }
+  [data-room-hero="banner"] .poster { min-height: 0; padding-block-start: 32vw; background-size: auto 32vw; background-position: 100% 0; background-color: var(--hero); }
+  [dir="rtl"][data-room-hero="banner"] .poster::before { background-size: auto 32vw; background-position: 100% 0; }
   [data-room-hero="banner"] .poster-type { padding-block: 14px 16px; }
 }
 @media (max-height: 480px) {

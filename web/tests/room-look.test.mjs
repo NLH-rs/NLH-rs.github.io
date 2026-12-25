@@ -137,3 +137,21 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
     assert.equal(room.layout.table, 'racetrack');
   }
 });
+
+test('every ready-made look draws its own headers and play chip', async () => {
+  const { LOOKS } = await import('../js/core/looks.js');
+  const [club, ...dressed] = LOOKS;
+  assert.equal(club.art, undefined, 'the club is the stock client');
+  for (const key of ['cash', 'tournaments', 'benchmarks', 'coin']) {
+    const pictures = dressed.map(({ art }) => art[key]);
+    assert.equal(new Set(pictures).size, dressed.length, `${key}: no two looks share one`);
+    for (const [i, svg] of pictures.entries()) {
+      const name = `${dressed[i].id} ${key}`;
+      const [, box] = svg.match(/^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 (\d+ \d+)'>/) ?? [];
+      assert.equal(box, key === 'coin' ? '64 64' : dressed[i].layout.hero === 'banner' ? '1200 400' : '440 204', name);
+      const ids = new Set([...svg.matchAll(/ id='([^']+)'/g)].map(([, id]) => id));
+      for (const [, id] of svg.matchAll(/(?:href='|url\()#([^')]+)/g)) assert.ok(ids.has(id), `${name}: #${id}`);
+      assert.doesNotMatch(svg, /<(?:script|text|foreignObject)|\bon\w+=/, name);
+    }
+  }
+});

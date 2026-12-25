@@ -287,8 +287,6 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: var(--sp-2) 0; }
 /* Network logos (js/ui/chains.js): inline, or as the badge on a token mark. */
 svg.chain-logo { width: 18px; height: 18px; flex: none; }
 .tm-chain { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: var(--r-round); }
-/* Play money's logo takes the player's accent. */
-.chain-logo .logo-accent { fill: var(--accent); }
 .token-mark.lg .tm-chain { width: 22px; height: 22px; inset-inline-end: -5px; bottom: -5px; }
 /* Tables seen from above (js/ui/icons.js tableIcon): outline, soft tint or felt. */
 svg.table-icon { width: 30px; height: auto; flex: none; overflow: visible; }

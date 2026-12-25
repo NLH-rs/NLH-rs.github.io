@@ -16,7 +16,7 @@
 .poster-type p::before { content: ""; width: 35px; height: 9px; background: repeating-linear-gradient(-60deg, currentColor 0 4px, transparent 4px 7px); }
 .poster h1 {
   font: 1000 clamp(36px,4.7vw,72px)/1.1 var(--headline);
-  letter-spacing: var(--headline-track); margin: 5px 0 17px; text-wrap: balance;
+  letter-spacing: var(--headline-track); margin: 8px 0 14px; text-wrap: balance;
 }
 :is(:lang(fa),:lang(ur),:lang(bn),:lang(hi)) .poster h1 { letter-spacing: normal; line-height: 1.35; }
 .totals, .totals .metric { display: flex; flex-wrap: wrap; align-items: baseline; }

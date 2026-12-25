@@ -12,10 +12,13 @@
 [data-theme="light"] .token-mark { background: repeating-conic-gradient(from -10deg, var(--paper) 0deg 20deg, var(--ink) 20deg 45deg); }
 [data-theme="light"] .token-mark::before { background: var(--ink); }
 .token-mark svg.coin-face { width: 92%; height: 92%; margin: 0; } /* beats `.chip svg.chain-logo`, so every face fills the disc alike */
-.token-mark .coin-face .logo-accent { fill: var(--play-coin); }
-/* A room's own coin (`[room.art] coin`) is the whole disc. */
-.token-mark:has(> .room-coin), .token-mark:has(> .room-coin)::before { background: none; }
-.token-mark > svg.room-coin { width: 100%; height: 100%; }
+/* A play chip, the club's own (js/ui/chains.js) or a look's (`[room.art] coin`), is the whole disc. */
+.token-mark:has(> .play-chip), .token-mark:has(> .play-chip)::before { background: none; }
+.token-mark > svg.play-chip { width: 100%; height: 100%; }
+.play-chip .chip-ink { fill: var(--ink); }
+.play-chip .chip-paper { fill: var(--paper); }
+.play-chip .chip-body { fill: var(--play-chip); }
+.play-chip .chip-spots { fill: none; stroke: var(--paper); stroke-width: 3.2px; }
 .token-mark .tm-symbol {
   display: grid; place-items: center; width: 76%; height: 76%; border-radius: var(--r-round);
   background: hsl(var(--hue) 72% 79%); letter-spacing: -.03em;
