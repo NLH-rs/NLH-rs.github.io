@@ -21,6 +21,7 @@ import { button, iconButton } from '../ui/button.js';
 import { avatar, busy, cardTitle, confirmButton, copyButton, emptyState, errorText, segmented, sk, skeleton, toggle } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { languagePicker } from '../ui/language.js';
+import { lookPicker } from '../ui/look-picker.js';
 import { joinPanel } from '../ui/join.js';
 import { openModal } from '../ui/modal.js';
 import { invitePanel } from '../ui/invite.js';
@@ -52,6 +53,8 @@ export function preferences() {
 
   return h('section', { class: 'prefs' },
     h('div', { class: 'prefs-head' }, cardTitle('palette', t('pref.title'))),
+    // A room with its own look leaves nothing to choose.
+    room.themed ? null : h('div', { class: 'card look-pref' }, lookPicker()),
     h('div', { class: 'profile-columns' }, h('div', { class: 'card' }, display), h('div', { class: 'card' }, table, feedback)));
 }
 

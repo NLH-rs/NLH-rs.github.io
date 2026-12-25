@@ -32,7 +32,7 @@ function clientServer(api, mode, exported, csp) {
     try {
       res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
       const data = await readFile(new URL(file, dir));
-      if (file === 'theme-init.js') return res.end(data.toString().replaceAll('%ASSETS%', '/source').replaceAll('%MODE%', mode).replaceAll('%LOCKED%', 'false'));
+      if (file === 'theme-init.js') return res.end(data.toString().replaceAll('%ASSETS%', '/source').replaceAll('%MODE%', mode).replaceAll('%LOCKED%', 'false').replaceAll('%LOOK%', 'club'));
       if (file === 'config.js') return res.end(data.toString().replace("'hosted'", `'${mode}'`));
       res.end(data);
     } catch { res.writeHead(404).end(); }

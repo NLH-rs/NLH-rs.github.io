@@ -73,6 +73,7 @@ const stubs = {
   },
   'icons.js': { icon: () => h('span') },
   'language.js': { languagePicker: () => h('div') },
+  'look-picker.js': { lookPicker: () => h('div') },
   'join.js': { joinPanel: () => h('form') },
   'hands.js': { handRow() {}, handSkeletons() {} },
   'tooltip.js': { infoTip: () => h('button') },

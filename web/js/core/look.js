@@ -5,6 +5,7 @@
 // theme-init.js marks the page `data-look="pending"`: a neutral, unbranded
 // wait (css/loading.css) that app.js ends once the room is known.
 
+import { lookChoice } from './look-choice.js';
 import { roomArt, roomLogo, room, styleRoom } from './room.js';
 import { roomFontsReady } from './room-fonts.js';
 
@@ -32,6 +33,8 @@ export function saveLook(felt, accent) {
     .filter(({ name }) => /^data-(?:room-|art-|felt$)/.test(name)).map(({ name, value }) => [name, value]));
   try {
     localStorage.setItem(key, JSON.stringify({
+      // The ready-made look it was saved in; theme-init.js drops it once the visitor chose another.
+      ...(room.themed ? {} : { look: lookChoice() }),
       theme: room.theme.default, home: room.layout.home, name: room.name, icon: roomLogo(),
       attrs, light: css('light'), dark: css('dark'),
     }));
@@ -42,7 +45,7 @@ export function saveLook(felt, accent) {
 
 /** Settles when the fonts and the first artwork on screen can be painted, or after a short limit. `art`: keys of `[room.art]`. */
 export function lookReady(art = []) {
-  const images = typeof Image === 'function' ? [roomLogo(), ...['navigation', ...art].map(roomArt)].filter(Boolean) : [];
+  const images = typeof Image === 'function' ? [roomLogo(), ...['navigation', ...art].map((key) => roomArt(key))].filter(Boolean) : [];
   const decoded = images.map((src) => {
     const image = new Image();
     image.src = src;

@@ -5,6 +5,17 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-25
+
+- Choose between six looks where you enter a room server and on your profile: Club, Royal, Neon, Minimal, Saloon and Candy. Each preview shows the look dark and light at once, and a choice restyles the client immediately. On a phone the looks are a strip to swipe.
+- A room with its own look always shows that. Your choice dresses the rooms that have none.
+- `NLH_LOOK` sets the look a build starts with, next to `NLH_SERVER_URL`.
+- Give the server page and dialog a layout for wide and narrow screens.
+- Let the native apps reach rooms on your own network over HTTP. Their security policy allowed only this device. On Windows and Android such a room still needs HTTPS.
+- Draw fine lines in a room's own colours instead of the stock grey.
+- Keep the side navigation's button style out of the rest of the page.
+- Needs a 0.37 server to tell whether a room has its own look.
+
 ## [0.36.0] - 2026-12-25
 
 - Load a room's own fonts in the native apps. Their security policy blocked them, so macOS, Windows, Linux, Android and iOS showed the fallback font.

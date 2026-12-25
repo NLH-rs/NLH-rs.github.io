@@ -8,6 +8,7 @@ import { PUBLIC_CLIENT_URL } from './config.js';
 import { serverOrigin } from './js/core/server-url.js';
 import { renderSitemap } from './tools/sitemap.mjs';
 import { agentFiles } from './tools/agent-files.mjs';
+import { LOOKS } from './js/core/looks.js';
 
 const skill = process.env.NLH_SKILL_FILE && resolve(process.env.NLH_SKILL_FILE);
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
@@ -24,6 +25,8 @@ const storageOrigin = serverOrigin(process.env.NLH_ROOM_STORAGE_ORIGIN);
 if (process.env.NLH_ROOM_STORAGE_ORIGIN && (mode !== 'hosted' || !storageOrigin)) {
   throw new Error('NLH_ROOM_STORAGE_ORIGIN requires hosted mode and a valid former API origin');
 }
+const look = process.env.NLH_LOOK || LOOKS[0].id;
+if (!LOOKS.some(({ id }) => id === look)) throw new Error(`NLH_LOOK must be one of ${LOOKS.map(({ id }) => id).join(', ')}`);
 const publicURL = new URL(process.env.NLH_WEB_ORIGIN || PUBLIC_CLIENT_URL);
 if (!/^https?:$/.test(publicURL.protocol) || publicURL.username || publicURL.password || publicURL.search || publicURL.hash) {
   throw new Error('NLH_WEB_ORIGIN must be an HTTP(S) site URL without credentials, query, or fragment');
@@ -33,6 +36,7 @@ const assets = `${mode === 'standalone' ? './' : '/'}${base}`;
 const image = new URL(`${mode === 'standalone' ? '' : '/'}${base}/art/share.png`, publicURL).href;
 if (process.argv.includes('--check')) {
   execFileSync(process.execPath, ['tools/i18n.mjs', 'check'], { stdio: 'inherit' });
+  execFileSync(process.execPath, ['tools/looks.mjs', 'check'], { stdio: 'inherit' });
 }
 rmSync('dist', { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -60,11 +64,12 @@ if (skill || existsSync(siblingSkill)) cpSync(skill || siblingSkill, 'dist/skill
 writeFileSync(`${out}/config.js`, [
   `export const WEB_MODE = ${JSON.stringify(mode)};`,
   `export const SERVER_PRESET = ${JSON.stringify(preset)};`,
+  `export const DEFAULT_LOOK = ${JSON.stringify(look)};`,
   `export const ROOM_STORAGE_ORIGIN = ${JSON.stringify(storageOrigin)};`,
   `export const PUBLIC_CLIENT_URL = ${JSON.stringify(publicURL.href)};`,
   '',
 ].join('\n'));
-writeFileSync(`${out}/theme-init.js`, text('theme-init.js').replaceAll('%ASSETS%', assets).replaceAll('%MODE%', mode).replaceAll('%LOCKED%', String(preset !== null)));
+writeFileSync(`${out}/theme-init.js`, text('theme-init.js').replaceAll('%ASSETS%', assets).replaceAll('%MODE%', mode).replaceAll('%LOCKED%', String(preset !== null)).replaceAll('%LOOK%', look));
 // Every statically imported module, found from app.js. Hinting them all lets the
 // browser fetch the whole graph in parallel instead of one import level at a time.
 const staticImport = /^\s*(?:(?:import|export)\b[^'"`;]*?\bfrom|import)\s*['"](\.[^'"]+)['"]/gm;

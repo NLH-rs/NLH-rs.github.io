@@ -222,23 +222,8 @@ async function start() {
   }
 
   routeChanged.on(paintRoute);
-  // A new name or logo: repaint the dock and remount the screen with it.
-  roomChanged.on(() => {
-    paintChrome();
-    if (!netbar.hidden) paintNetbar(live.status);
-    refreshMeta();
-    paintDock(dock, parse());
-    // The operator screen doesn't use room branding. A late branding reply
-    // must not interrupt token entry or discard an unlocked dashboard.
-    if (current?.name === 'admin') return;
-    if (current) {
-      current.screen.destroy?.();
-      current = null;
-      show(parse());
-    }
-  });
-  // A new language: the shell's words, the title, the dock and the screen are built again, in place.
-  localeChanged.on(() => {
+  /** Builds the shell's words and the screen again, and keeps the visitor's place: the control they used may be one of the rebuilt. */
+  function rebuild() {
     const scroll = screenEl.scrollTop;
     const focusKey = document.activeElement?.closest?.('[data-focus-key]')?.dataset.focusKey;
     paintChrome();
@@ -246,10 +231,23 @@ async function start() {
     current?.screen.destroy?.();
     current = null;
     paintRoute(parse());
-    // The visitor changed the language with a control that has just been rebuilt: keep their place.
     screenEl.scrollTop = scroll;
     if (focusKey) screenEl.querySelector(`[data-focus-key="${focusKey}"]`)?.focus({ preventScroll: true });
+  }
+  // A new name, logo or look: repaint the dock and remount the screen with it.
+  roomChanged.on(() => {
+    refreshMeta();
+    paintDock(dock, parse());
+    // The operator screen doesn't use room branding. A late branding reply
+    // must not interrupt token entry or discard an unlocked dashboard.
+    if (current && current.name !== 'admin') rebuild();
+    else {
+      paintChrome();
+      if (!netbar.hidden) paintNetbar(live.status);
+    }
   });
+  // A new language: the shell's words, the title, the dock and the screen are built again, in place.
+  localeChanged.on(rebuild);
   sessionChanged.on(() => paintDock(dock, parse()));
   modeChanged.on(() => paintDock(dock, parse()));
   account.changed.on(() => paintDock(dock, parse()));

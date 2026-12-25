@@ -6,6 +6,7 @@ import { serverOrigin } from '../core/server-url.js';
 import { button } from './button.js';
 import { field } from './components.js';
 import { icon } from './icons.js';
+import { lookPicker } from './look-picker.js';
 import { openModal } from './modal.js';
 
 function serverForm({ value = API_ORIGIN ?? '', invalid = selection.invalid } = {}) {
@@ -53,11 +54,13 @@ function roomAddress() {
 
 export function serverSetup({ language, draft } = {}) {
   return h('div', { class: 'page server-page' },
-    h('section', { class: 'server-card', 'aria-labelledby': 'server-setup-title' },
-      h('header', { class: 'server-card-head' }, icon('server'), language),
-      h('h1', { id: 'server-setup-title' }, t('server.title')),
-      h('p', { class: 'server-intro' }, t('server.setup')),
-      serverForm(draft), resetServer()));
+    h('section', { class: 'server-card server-setup', 'aria-labelledby': 'server-setup-title' },
+      h('div', { class: 'server-join' },
+        h('header', { class: 'server-card-head' }, icon('server'), language),
+        h('h1', { id: 'server-setup-title' }, t('server.title')),
+        h('p', { class: 'server-intro' }, t('server.setup')),
+        serverForm(draft), resetServer()),
+      lookPicker({ theme: true })));
 }
 
 export function serverConnectionError({ retry, dockless }) {
@@ -78,8 +81,8 @@ export function serverSettingsButton({ compact = false } = {}) {
   if (!configurable) return null;
   const label = t('server.title');
   function onclick(event) {
-    openModal({ icon: 'server', title: label, className: 'server-modal', opener: event.currentTarget,
-      body: [roomAddress(), serverForm(), resetServer()] });
+    openModal({ icon: 'server', title: label, size: 'lg', className: 'server-modal', opener: event.currentTarget,
+      body: [roomAddress(), serverForm(), resetServer(), lookPicker({ theme: true })] });
   }
   return compact
     ? h('button', { type: 'button', class: 'utility-control server-control', 'aria-label': label,

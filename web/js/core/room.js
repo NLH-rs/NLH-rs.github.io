@@ -7,6 +7,9 @@
 // here again: only hex colours, plain family names, its own paths and known
 // names are ever used. Anything else falls back to the stock club.
 //
+// A room without a look of its own (`themed: false`) wears the ready-made one
+// the visitor chose (look-choice.js).
+//
 // The last answer is kept in localStorage so the next visit paints with the
 // room's look at once. Colours are applied as CSS custom properties through the CSSOM, which
 // the strict Content Security Policy allows. No markup is written here.
@@ -20,10 +23,12 @@ import { applyRoomFonts } from './room-fonts.js';
 import { applyRoomLayout, normalizeLayout } from './room-layout.js';
 import { setHome } from './router.js';
 import { API_ORIGIN, roomKey } from './server.js';
+import { chosenLook, saveLookChoice } from './look-choice.js';
 
 const KEY = roomKey('branding');
 
 export const DEFAULT_ROOM = Object.freeze({
+  themed: false,
   money_mode: null,
   play_money_default: false,
   web_url: null,
@@ -107,26 +112,43 @@ export const roomChanged = new Emitter();
 function read() {
   try {
     const stored = KEY && JSON.parse(localStorage.getItem(KEY));
-    if (stored && typeof stored.name === 'string') return normalize(stored);
+    if (stored && typeof stored.name === 'string') return stored;
   } catch {
     // Unreadable cache: defaults.
   }
-  return normalize(DEFAULT_ROOM);
+  return DEFAULT_ROOM;
+}
+
+/** A ready-made look in the shape of a room's answer: its artwork is markup until here. */
+const lookOf = ({ layout, art, theme }) => ({
+  layout, theme,
+  art: Object.fromEntries(Object.entries(art ?? {}).map(([key, svg]) => [key, `data:image/svg+xml,${encodeURIComponent(svg)}`])),
+});
+
+/** The room as it is shown: in its own look, or in the visitor's choice for one without. */
+function dress(value) {
+  if (value.themed !== false) return normalize(value);
+  const look = lookOf(chosenLook());
+  return normalize({ ...value, ...look, layout: { ...value.layout, ...look.layout } });
 }
 
 function normalize(value) {
   const theme = { ...DEFAULT_ROOM.theme, ...(value.theme ?? {}) };
   const money_mode = ['play', 'real', 'both'].includes(value.money_mode) ? value.money_mode : null;
-  return { ...DEFAULT_ROOM, ...value, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, font: familiesOf(theme.font), font_display: familiesOf(theme.font_display), font_mono: familiesOf(theme.font_mono), dark: colorsOf(theme.dark), light: colorsOf(theme.light) }, links: Array.isArray(value.links) ? value.links : [] };
+  return { ...DEFAULT_ROOM, ...value, themed: value.themed !== false, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, font: familiesOf(theme.font), font_display: familiesOf(theme.font_display), font_mono: familiesOf(theme.font_mono), dark: colorsOf(theme.dark), light: colorsOf(theme.light) }, links: Array.isArray(value.links) ? value.links : [] };
 }
 
 /** The current room (cached, then the server's). */
-export const room = read();
+let answer = read();
+export const room = dress(answer);
 setRoomCopy(room.locales);
 setHome(room.layout.home);
 
 /** The site name for the felt: the configured one or the host serving the client. */
 export const roomSite = () => room.website || (API_ORIGIN ? new URL(API_ORIGIN).host : '');
+
+/** A ready-made look as `styleRoom` and the pickers take it. */
+export const lookRoom = (look) => normalize({ ...DEFAULT_ROOM, ...lookOf(look) });
 
 /** Whether the room defines its own felt colours (the `room` felt). */
 export const hasRoomFelt = () => ['felt_hi', 'felt_mid', 'felt_lo'].every((k) => room.theme.dark[k] || room.theme.light[k]);
@@ -151,9 +173,9 @@ const ACCENT_KEYS = ['accent', 'accent_hi', 'accent_lo', 'accent_text', 'on_acce
  * `accent` is the visitor's own accent colour (or null): it takes the place of
  * the room's accent, and every shade is derived from it (css/tokens.css).
  */
-export function applyRoomTheme(theme, felt, accent = null, style = document.documentElement.style) {
-  applyRoomDesign(style, room.theme.design);
-  const colors = room.theme[theme] ?? {};
+export function applyRoomTheme(theme, felt, accent = null, style = document.documentElement.style, from = room) {
+  applyRoomDesign(style, from.theme.design);
+  const colors = from.theme[theme] ?? {};
   for (const [key, props] of Object.entries(TOKENS)) {
     const own = accent && ACCENT_KEYS.includes(key);
     for (const prop of props) {
@@ -177,13 +199,13 @@ export function applyRoomTheme(theme, felt, accent = null, style = document.docu
     else style.removeProperty('--surface-2');
   }
   // The room's felt colours apply only while the room felt is chosen.
-  const feltColors = { ...room.theme.dark, ...room.theme.light, ...colors };
+  const feltColors = { ...from.theme.dark, ...from.theme.light, ...colors };
   for (const [key, prop] of Object.entries(FELT_TOKENS)) {
     if (felt === 'room' && feltColors[key]) style.setProperty(prop, feltColors[key]);
     else style.removeProperty(prop);
   }
-  for (const [prop, families] of [['--font', room.theme.font], ['--font-display', room.theme.font_display],
-    ['--headline', room.theme.font_display], ['--mono', room.theme.font_mono]]) {
+  for (const [prop, families] of [['--font', from.theme.font], ['--font-display', from.theme.font_display],
+    ['--headline', from.theme.font_display], ['--mono', from.theme.font_mono]]) {
     const stack = fontStack(families);
     if (stack) style.setProperty(prop, stack);
     else style.removeProperty(prop);
@@ -196,25 +218,25 @@ const SHADOWS = ['offset', 'soft', 'glow', 'none'];
 const HEADING_CASES = { upper: 'uppercase', lower: 'lowercase' };
 
 /** The room's artwork for `key` as a URL, or null for the client's own. */
-export const roomArt = (key) => safeAsset(room.art[key], true);
+export const roomArt = (key, from = room) => safeAsset(from.art[key], true);
 
 const artName = (key) => key.replace('_', '-');
 
-function applyRoomArt(style) {
+function applyRoomArt(style, from = room) {
   for (const key of ART) {
-    const url = roomArt(key);
+    const url = roomArt(key, from);
     if (url) style.setProperty(`--art-${artName(key)}`, `url(${JSON.stringify(url)})`);
     else style.removeProperty(`--art-${artName(key)}`);
   }
-  const heading = HEADING_CASES[room.theme.heading_case];
+  const heading = HEADING_CASES[from.theme.heading_case];
   if (heading) style.setProperty('--heading-case', heading);
   else style.removeProperty('--heading-case');
 }
 
-/** Every custom property of the room's look in one `theme`, set on `style`. */
-export function styleRoom(style, theme, felt, accent) {
-  applyRoomTheme(theme, felt, accent, style);
-  applyRoomArt(style);
+/** Every custom property of the look of `from` in one `theme`, set on `style`. */
+export function styleRoom(style, theme, felt, accent, from = room) {
+  applyRoomTheme(theme, felt, accent, style, from);
+  applyRoomArt(style, from);
 }
 
 /** What does not depend on the visitor's theme: arrangement, artwork, fonts, shadows and heading case. */
@@ -250,20 +272,33 @@ export const roomLogo = () => safeAsset(room.logo, true);
 export async function loadRoom({ signal } = {}) {
   let next;
   try {
-    next = normalize(await api.get('/v1/room', { auth: false, signal }));
+    next = await api.get('/v1/room', { auth: false, signal });
   } catch (error) {
-    if (error?.status === 404) next = normalize(DEFAULT_ROOM);
+    if (error?.status === 404) next = DEFAULT_ROOM;
     else return; // Offline or failing: keep the cached look.
   }
+  answer = next;
+  try {
+    if (KEY) localStorage.setItem(KEY, JSON.stringify(answer));
+  } catch {
+    // Storage unavailable: the room is fetched again next time.
+  }
+  wear();
+}
+
+/** Shows the last answer in the look that is due now. */
+function wear() {
+  const next = dress(answer);
   const changed = JSON.stringify(next) !== JSON.stringify(room);
   Object.assign(room, next);
   setRoomCopy(room.locales);
   setHome(room.layout.home);
-  try {
-    if (KEY) localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Storage unavailable: the room is fetched again next time.
-  }
   applyRoomDocument();
   if (changed) roomChanged.emit(room);
+}
+
+/** The visitor's look for every room without its own. */
+export function chooseLook(id) {
+  saveLookChoice(id);
+  wear();
 }

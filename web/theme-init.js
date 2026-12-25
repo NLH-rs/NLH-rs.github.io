@@ -17,11 +17,14 @@
   var asked = single || typeof location === 'undefined' ? null : /[?&]server=([^&#]*)/.exec(location.search || '');
   var selected = single ? '' : asked ? asked[1] : read('server');
   var look = null;
+  // Before a room is chosen the setup page keeps its look under the empty selection.
+  root.dataset.lookKey = 'nlh.look@' + (selected || '');
+  try {
+    look = JSON.parse(read('look@' + (selected || '')));
+  } catch (e) { /* Unreadable: as if it had never been saved. */ }
+  // Saved in a ready-made look the visitor has changed since (js/core/look-choice.js).
+  if (look && look.look && look.look !== (read('look') || '%LOOK%')) look = null;
   if (selected !== null) {
-    root.dataset.lookKey = 'nlh.look@' + selected;
-    try {
-      look = JSON.parse(read('look@' + selected));
-    } catch (e) { /* Unreadable: as if it had never been saved. */ }
     if (!look) root.dataset.look = 'pending';
     document.title = look ? look.name : '…';
     document.querySelectorAll('link[rel="icon"]').forEach(function (icon) {

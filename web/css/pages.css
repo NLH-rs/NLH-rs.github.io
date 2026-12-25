@@ -570,19 +570,6 @@
 .auth-head, .auth-return, .auth-scope li, .auth-info { display: flex; align-items: center; gap: 8px; }
 .auth-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .auth-head h1 { font: 800 16px/1.25 var(--headline); text-transform: none; letter-spacing: normal; }
-.server-page { align-content: safe center; justify-items: center; }
-.server-card, .server-form {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad);
-}
-.server-card { --server-pad: clamp(16px, 4vw, 30px); }
-.server-card { width: min(100%, 34rem); padding: var(--server-pad); }
-.server-card-head { display: flex; align-items: center; justify-content: space-between; }
-.server-card-head > .icon {
-  width: 48px; height: 48px; padding: 10px; border: var(--border-surface);
-  border-radius: var(--r-inset); color: var(--on-accent); background: var(--fill);
-}
-.server-card h1 { font: 900 clamp(25px, 4vw, 38px)/1.12 var(--headline); }
-.server-intro { color: var(--text-2); }
 .server-error-copy { display: grid; gap: 10px; }
 .server-current {
   padding: 12px 14px; display: grid; gap: 4px; border: 1px solid var(--line);

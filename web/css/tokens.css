@@ -34,9 +34,13 @@
    COLOUR. Everything accent-coloured derives from --accent-src (the room's
    colour or the visitor's pick); see ACCENT below. Fixed colours exist only as
    named semantic tokens: --ok/--warn/--danger/--info and --win, the --tint-*
-   categorical tags, the suits, felts, rail, paper, ink and the QR code. */
+   categorical tags, the suits, felts, rail, paper, ink and the QR code.
 
-:root {
+   SCOPE. Derived tokens resolve where they are declared, so an element that
+   shows another look than the page (js/ui/look-picker.js) takes the class
+   .look-scope with its own data-theme and data-room-shadow. */
+
+:root, .look-scope {
   /* System UI faces (SF Pro, Segoe UI, Roboto) have balanced ascent and
      descent, so text sits in the optical middle of buttons and pills. After
      Arial come faces for the scripts of the supported languages (Arabic for
@@ -150,14 +154,12 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #17171b;
-  --bg-2: #101013;
   --surface: #25252c;
   --surface-solid: var(--surface);
   --surface-2: #313139;
   --surface-3: #40404a;
   --outline: #08080b;
   --line: #53535b;
-  --line-2: #393941;
   --line-strong: var(--text);
   --text: #fff9eb;
   --text-2: #dddbe0;
@@ -184,13 +186,11 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg: #f5f3eb;
-  --bg-2: #eeeae1;
   --surface: #fffef9;
   --surface-2: #f2f0e8;
   --surface-3: #e3e0d6;
   --outline: var(--ink);
   --line: #c0bfb8;
-  --line-2: #dfddd6;
   --text: var(--ink);
   --text-2: #44454c;
   --muted: #606168;
@@ -226,7 +226,7 @@
    contrast against a fill (--contrast-pivot, WCAG luminance 0.18); the 1000
    gain only makes the flip abrupt, so the result is black or white, never a
    grey. */
-:root {
+:root, .look-scope {
   --accent-src: #ffcb42;
   --contrast-pivot: .565;
   --accent: oklch(from var(--accent-src) clamp(var(--fill-l-min), l, var(--fill-l-max)) c h);
@@ -239,6 +239,8 @@
   --on-accent: oklch(from var(--fill) clamp(0, calc((var(--contrast-pivot) - l) * 1000), 1) calc(c * .12) h);
   --on-danger: oklch(from var(--danger) clamp(0, calc((var(--contrast-pivot) - l) * 1000), 1) 0 h);
   --on-ok: oklch(from var(--ok) clamp(0, calc((var(--contrast-pivot) - l) * 1000), 1) 0 h);
+  /* Hairlines and the dots on paper: --line, half way into the page. */
+  --line-2: color-mix(in srgb, var(--line) 50%, var(--bg));
   --sel-bg: color-mix(in srgb, var(--accent) 18%, var(--surface));
   /* Focus halo around a field. */
   --halo: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -263,7 +265,7 @@
    and --on-accent is the black or white that core/prefs.js computes from the
    source (core/contrast.js) and sets as --on-accent-fallback. */
 @supports not (color: oklch(from red l c h)) {
-  :root {
+  :root, .look-scope {
     --accent: var(--accent-src);
     --accent-hi: color-mix(in srgb, var(--accent) 75%, #fff);
     --accent-lo: color-mix(in srgb, var(--accent) 70%, #000);
@@ -273,12 +275,12 @@
     --on-ok: var(--ink);
   }
   [data-theme="light"] { --on-danger: #fff; --on-ok: #fff; }
-  :root, [data-theme="dark"] { --accent-text: color-mix(in srgb, var(--accent-src) 45%, #fff); }
+  :root, .look-scope, [data-theme="dark"] { --accent-text: color-mix(in srgb, var(--accent-src) 45%, #fff); }
   [data-theme="light"] { --accent-text: color-mix(in srgb, var(--accent-src) 45%, #000); }
 }
 
 /* Semantic colours that are not the accent. */
-:root {
+:root, .look-scope {
   /* Positive highlights on the table (a winner, won chips) and the wallet button. */
   --win: #80efb7;
   /* Categorical tags: a game format, a podium place, a bot. Ink text on each. */
@@ -317,7 +319,7 @@
 
 /* Table art: the rail, its lip and the felt's lines, lit from above. A room
    may set the rail body (--rail-mid) and edge (--rail-lo). */
-:root {
+:root, .look-scope {
   --rail-hi: #414757;
   --rail-mid: #262b39;
   --rail-lo: #191c27;
@@ -343,5 +345,5 @@
 [data-felt="graphite"], .felt-graphite { --felt-hi: #545d6d; --felt-mid: #3a404c; --felt-lo: #22262e; }
 
 /* Suit colours. Four-colour deck: clubs green, diamonds blue. */
-:root { --suit-s: #15151a; --suit-h: #c8212f; --suit-c: var(--suit-s); --suit-d: var(--suit-h); }
+:root, .look-scope { --suit-s: #15151a; --suit-h: #c8212f; --suit-c: var(--suit-s); --suit-d: var(--suit-h); }
 [data-deck="four"] { --suit-c: #1d7a3a; --suit-d: #1f5fc4; }

@@ -111,4 +111,29 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
   assert.equal(root.dataset.roomNavigation, 'top');
   assert.equal(loaded.size, 0);
   assert.deepEqual([...style.keys()], []);
+
+  // A room that says it has no look of its own wears the visitor's choice, and still leads with its own screens.
+  const { chooseLook } = await import('../js/core/room.js');
+  const { LOOKS } = await import('../js/core/looks.js');
+  const neon = LOOKS.find(({ id }) => id === 'neon');
+  answer = { name: 'Plain', themed: false, layout: { sections: ['cash', 'cashier'], table: 'racetrack' } };
+  await loadRoom();
+  assert.deepEqual([...style.keys()], [], 'the default look is the stock club');
+  chooseLook('neon');
+  assert.equal(saved.get('nlh.look'), 'neon');
+  assert.equal(room.themed, false);
+  assert.equal(room.name, 'Plain');
+  assert.deepEqual(room.layout.sections, ['cash', 'cashier']);
+  assert.equal(room.layout.table, neon.layout.table);
+  assert.equal(style.get('--bg'), neon.theme.dark.bg);
+  assert.match(roomArt('table'), /^data:image\/svg\+xml,/);
+
+  // A room with its own look, or an older server that cannot say, is shown as it is.
+  for (const themed of [true, undefined]) {
+    answer = { name: 'Own', themed, theme: { dark: { bg: '#abcdef' } } };
+    await loadRoom();
+    assert.equal(style.get('--bg'), '#abcdef');
+    assert.equal(roomArt('table'), null);
+    assert.equal(room.layout.table, 'racetrack');
+  }
 });

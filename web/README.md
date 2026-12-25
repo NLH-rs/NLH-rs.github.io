@@ -16,6 +16,8 @@ Run `CHROME=/path/to/chrome node web/tests/first-paint.browser.mjs` to check tha
 a custom room never shows the stock club while it loads.
 Run `CHROME=/path/to/chrome node web/tests/room-theme.browser.mjs` to check that
 rooms with opposite looks restyle the client under the native apps' security policy.
+Run `CHROME=/path/to/chrome node web/tests/looks.browser.mjs` to check the choice
+of a look in every language, on narrow and wide screens.
 
 Publish **`web/dist/`**. By default the build uses hash routes, so static
 hosting (including a GitHub Pages subdirectory) needs no SPA rewrites.
@@ -98,6 +100,26 @@ theme looks the same on the web, macOS, Windows, Linux, Android and iOS.
 | `[room.art]` | `js/core/room.js`: `--art-*` and `data-art-*`; the felt print is drawn by `js/ui/stage.js`, the coin by `js/ui/chains.js`. |
 | `[[room.fonts]]` | `js/core/room-fonts.js`: the FontFace API. |
 | `[room.theme]` | `js/core/room.js`: fonts, heading case, shadows, palettes and the `design` tokens. |
+
+### Ready-made looks
+
+The page and the dialog that choose a room server, and the profile, offer the
+looks of `js/core/looks.js` (`look-picker.js`, `look-preview.js`). A look has the
+shape of a room's `layout`, `art` and `theme`, so the code that dresses the
+client for a room dresses it for a look too, and the previews are drawn with the
+real tokens. The visitor's choice (`js/core/look-choice.js`) holds until a room
+answers with `themed: true`: a room with its own look always shows that. Theme,
+felt and accent choices work on top of either.
+
+The looks belong to the server (`src/config/room/looks.json` in NLH), where
+`[room] look` wears them. `node web/tools/looks.mjs sync` copies them here from a
+sibling `NLH` checkout or `NLH_LOOKS_FILE`, and `--check` fails when the copy has
+drifted. To add one, follow the server's
+[theme guide](https://nlh-rs.github.io/NLH/guide/themes#add-a-look-for-everyone)
+and translate its `look.<id>` line.
+
+`NLH_LOOK=neon` at build time sets the look a client starts with. Together with
+`NLH_SERVER_URL` it dresses a client locked to a room without a look of its own.
 
 The stock club is never shown first. `js/core/look.js` saves the room's look
 (attributes, custom properties for both themes, home screen, name and icon) and

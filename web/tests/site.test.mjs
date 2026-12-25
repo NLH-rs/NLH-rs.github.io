@@ -116,7 +116,7 @@ test('the native apps may load everything a room can bring', () => {
   const config = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
   const policy = Object.fromEntries(config.app.security.csp.split(';').map(part => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
   for (const directive of ['connect-src', 'img-src', 'font-src']) {
-    for (const source of ["'self'", 'https:', 'http://localhost:*', 'http://127.0.0.1:*']) {
+    for (const source of ["'self'", 'https:', 'http:', ...(directive === 'connect-src' ? ['wss:', 'ws:'] : [])]) {
       assert.ok(policy[directive]?.includes(source), `${directive} ${source}`);
     }
   }

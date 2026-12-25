@@ -79,7 +79,7 @@
   }
   [data-room-navigation="side"] .wordmark { max-width: none; flex-direction: column; align-items: flex-start; gap: 12px; padding-inline: 10px; margin-bottom: 14px; }
   [data-room-navigation="side"] .wordmark img { width: 84px; height: 84px; rotate: none; }
-  [data-room-navigation="side"] .wordmark strong { font-size: 27px; max-width: 100%; }
+  [data-room-navigation="side"] .wordmark strong { font-size: 27px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   [data-room-navigation="side"] .sections { flex-direction: column; align-items: stretch; gap: 4px; }
   [data-room-navigation="side"] #dock .tab {
     justify-content: flex-start; gap: 12px; width: 100%; max-width: none; min-height: 48px; padding-inline: 14px; font-size: 15px;
@@ -89,7 +89,7 @@
   [data-room-navigation="side"] .sections .tab-cashier { border: 0; }
   [data-room-navigation="side"] .sections .tab-cashier:not([aria-current], :hover) { background: none; }
   [data-room-navigation="side"] .utilities { margin: auto 0 0; }
-  [data-room-navigation="side"] .utility-control { flex: 1; }
+  [data-room-navigation="side"] #dock .utility-control { flex: 1; }
 }
 /* On narrow screens the sections become a bar along the bottom edge. */
 @media (max-width: 820px), (max-height: 480px) {

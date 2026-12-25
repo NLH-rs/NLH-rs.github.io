@@ -57,8 +57,13 @@ WebView, origin and OS permissions; test on actual devices.
 
 Native always uses hash routing. Set a trusted server in the app, or
 optionally set `NLH_SERVER_URL` when building to provide a preset. The
-native CSP allows HTTPS and WSS connections so users can choose a room.
-Loopback HTTP support depends on WebView and OS transport policies. Shared
+native CSP allows any host, because the user chooses the room; the client
+itself accepts plain HTTP only for loopback and private addresses
+(`web/js/core/server-url.js`). Apple's App Transport Security is opened for the
+local network alone, and iOS asks before the first connection to it. The
+WebViews of Windows and Android serve the app over HTTPS and block plain HTTP
+beyond loopback as mixed content: give a room on your network HTTPS there. Set
+`NLH_LOOK` to choose the look for rooms without their own. Shared
 links use the public hash client (`NLH_WEB_ORIGIN`, default
 `https://nlh-rs.github.io/`) rather than a native origin.
 

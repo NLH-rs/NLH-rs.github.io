@@ -21,7 +21,8 @@ const OUTLINES = {
   oval: { wide: { n: 2.3 }, tall: { n: 2.3 } },
   octagon: { wide: { cut: 0.5 }, tall: { cut: 0.5 } },
 };
-const outlineOf = (table, portrait) => (OUTLINES[table] ?? OUTLINES.racetrack)[portrait ? 'tall' : 'wide'];
+/** The outline of a table on a wide or a tall stage. */
+export const outlineOf = (table, portrait) => (OUTLINES[table] ?? OUTLINES.racetrack)[portrait ? 'tall' : 'wide'];
 
 /** The point of an outline with radii `a` and `b` in the direction of angle `t`, from its centre. */
 function outlinePoint(t, a, b, { n, cut }) {
