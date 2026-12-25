@@ -5,6 +5,14 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-25
+
+- Load a room's own fonts in the native apps. Their security policy blocked them, so macOS, Windows, Linux, Android and iOS showed the fallback font.
+- Notice a connection that died silently, after sleep or a change of network, and replace it at once instead of missing a turn.
+- Let a room colour the badges of formats, podium places and bots (`tint_violet`, `tint_mint`, `tint_coral`, `tint_sky`).
+- Check every theme value a room sends: only hex colours and plain font names are applied. The accent picker always starts from the room's real accent.
+- **Breaking:** needs a 0.36 server for custom fonts and colours written in functions, which now arrive as lists of names and as hex. `room.stylesheet` and the `spot` colour are gone.
+
 ## [0.35.0] - 2026-12-23
 
 - Step through the hand inside **Share this hand** with the arrows or the keyboard: the picture, the link, the exports and the replay behind it follow.

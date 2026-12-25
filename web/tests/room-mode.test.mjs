@@ -6,6 +6,7 @@ test('the declared room mode takes precedence over the catalogue and visitor pre
   globalThis.location = new URL('https://room.example/');
   const write = (_, __, url) => { location.href = new URL(url, location); };
   globalThis.history = { pushState: write, replaceState: write };
+  globalThis.window = new EventTarget();
   globalThis.document = Object.assign(new EventTarget(), {
     documentElement: new Node('html'), querySelector: () => null, getElementById: () => null,
   });

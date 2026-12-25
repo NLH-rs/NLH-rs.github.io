@@ -14,8 +14,7 @@ import { icon } from './icons.js';
 /** The accent the room itself would show in the current theme. */
 function roomAccent() {
   const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  const colors = room.theme[theme];
-  return colors?.accent ?? colors?.spot ?? DEFAULT_ACCENT;
+  return room.theme[theme].accent ?? DEFAULT_ACCENT;
 }
 
 export function accentPicker() {

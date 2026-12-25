@@ -33,12 +33,12 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
     createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag),
   });
   let answer = {
-    name: 'llama.poker', money_mode: 'play', logo: file('logo.svg'), stylesheet: '/room.css',
+    name: 'llama.poker', money_mode: 'play', logo: file('logo.svg'),
     art: { cash: file('cash.svg'), table: file('felt.svg'), card_back: file('back.svg'), pattern: 'https://cdn.example/x.svg', navigation: null },
     fonts: [{ family: 'Room Sans', src: file('sans.woff2'), weight: '200 800' }, { family: 'Evil', src: 'https://cdn.example/x.woff2' }],
     layout: { home: 'benchmarks', sections: ['benchmarks', 'cash', 'nonsense'], navigation: 'side', hero: 'banner', table: 'octagon', cards: 'triangle' },
-    theme: { default: 'light', felt: 'room', font_display: '"Room Sans"', font_mono: 'monospace', shadow: 'soft', heading_case: 'lower',
-      light: { accent: '#c2185b', nav: '#1f2a63', suit_red: '#c2185b', surface_2: '#eeeeee', felt_hi: '#111111', felt_mid: '#222222', felt_lo: '#333333' } },
+    theme: { default: 'light', felt: 'room', font: ['Inter; x', 'url(x)'], font_display: ['Room Sans', 'sans-serif'], font_mono: ['monospace'], shadow: 'soft', heading_case: 'lower',
+      light: { accent: '#c2185b', tint_sky: '#abcdef', bg: 'url(https://cdn.example/x)', text: 'red', line: 7, nav: '#1f2a63', suit_red: '#c2185b', surface_2: '#eeeeee', felt_hi: '#111111', felt_mid: '#222222', felt_lo: '#333333' } },
   };
   t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url, `${SERVER}/v1/room`, 'a bare private address is reached over HTTP');
@@ -81,9 +81,10 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
   assert.equal(prefs.felt, 'room');
   assert.equal(prefs.accent, null);
   for (const [name, value] of Object.entries({ '--accent-src': '#c2185b', '--nav-bg': '#1f2a63', '--suit-h': '#c2185b', '--surface-2': '#eeeeee',
-    '--felt-mid': '#222222', '--headline': '"Room Sans"', '--mono': 'monospace', '--heading-case': 'lowercase' })) {
+    '--felt-mid': '#222222', '--headline': '"Room Sans", sans-serif', '--tint-sky': '#abcdef', '--mono': 'monospace', '--heading-case': 'lowercase' })) {
     assert.equal(style.get(name), value, name);
   }
+  for (const name of ['--bg', '--text', '--line', '--font']) assert.ok(!style.has(name), `${name} is not a value a theme may hold`);
   setPref('accent', '#35c487');
   assert.equal(saved.get(`nlh.room@${encodeURIComponent(SERVER)}.accent`), '#35c487');
   assert.equal(saved.get('nlh.accent'), '#123456');

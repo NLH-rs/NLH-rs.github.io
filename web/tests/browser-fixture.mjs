@@ -13,7 +13,7 @@ const html = (await readFile(new URL('index.html', dir), 'utf8'))
   .replaceAll('/%BASE%', '/source').replace('%MODULEPRELOAD%', '');
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
-function clientServer(api, mode, exported) {
+function clientServer(api, mode, exported, csp) {
   return createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     if (path.startsWith('/v1/')) {
@@ -24,6 +24,7 @@ function clientServer(api, mode, exported) {
       if (await exported?.(req, res)) return;
       if (!req.headers.accept?.includes('text/html')) return res.writeHead(404).end();
       res.setHeader('Content-Type', 'text/html');
+      if (csp) res.setHeader('Content-Security-Policy', csp);
       return res.end(html);
     }
     const file = path.slice('/source/'.length);
@@ -94,8 +95,8 @@ export const rowFaults = `(() => {
   return faults;
 })()`;
 
-export async function withBrowser({ api, mode = 'hosted', exported }, check) {
-  const server = clientServer(api, mode, exported);
+export async function withBrowser({ api, mode = 'hosted', exported, csp }, check) {
+  const server = clientServer(api, mode, exported, csp);
   const profile = await mkdtemp(join(tmpdir(), 'nlh-browser-'));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

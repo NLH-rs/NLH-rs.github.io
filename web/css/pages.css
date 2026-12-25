@@ -787,7 +787,7 @@
 .site-foot a:hover { color: var(--text); background: var(--surface-2); }
 .site-foot .foot-icon svg { width: 20px; height: 20px; }
 
-/* The prize pool leads the tournament figures, in the room's spot colour like the balance page.
+/* The prize pool leads the tournament figures, in the room's accent like the balance page.
    On a narrow screen it has a row of its own, so the other two share the next one. */
 .th-stats .stat-key { background: var(--fill); color: var(--on-accent); }
 .th-stats .stat-key .info-tip { color: inherit; }

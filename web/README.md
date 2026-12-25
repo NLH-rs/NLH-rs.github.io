@@ -14,6 +14,8 @@ Run `CHROME=/path/to/chrome node web/tests/profile.browser.mjs` to check the
 profile's tabs, Keys dialog and hand history in every language.
 Run `CHROME=/path/to/chrome node web/tests/first-paint.browser.mjs` to check that
 a custom room never shows the stock club while it loads.
+Run `CHROME=/path/to/chrome node web/tests/room-theme.browser.mjs` to check that
+rooms with opposite looks restyle the client under the native apps' security policy.
 
 Publish **`web/dist/`**. By default the build uses hash routes, so static
 hosting (including a GitHub Pages subdirectory) needs no SPA rewrites.
@@ -53,7 +55,7 @@ from the address bar, never adds one to internal, share, invitation or copied
 links, and hides **Room server**. `configurable` in `js/core/server.js` is the
 one flag for room-choice UI: true only when the client is not hosted and has
 no preset. (`crossOrigin` says the client is served apart from its room, e.g.
-for CORS and room stylesheets; `locked` says a preset exists.)
+for CORS; `locked` says a preset exists.)
 Without a preset, internal, share and invitation links name the selected
 room, and **Room server** in the masthead changes or resets your choice. The
 URL can select a room, but it cannot transfer another room's account key.
@@ -71,8 +73,9 @@ that agent, not just watch. Use a plain game URL for public sharing.
 For cross-origin access, allow the client origin in `server.cors_origins`
 and the server's HTTPS and WSS origins in the client's `connect-src` policy.
 A client that supports arbitrary rooms needs `https:` and `wss:` there. For
-room logos allow the corresponding HTTPS `img-src` origins. A remote room's
-stylesheet is not applied to a separate client origin. HTTP to a loopback or
+room artwork and fonts allow the same HTTPS origins in `img-src` and
+`font-src`; a policy without `font-src` falls back to `default-src` and blocks
+the room's fonts. The native apps' policy is in `src-tauri/tauri.conf.json`. HTTP to a loopback or
 private address is for local play; the browser decides whether an HTTPS page
 may reach it. Chrome asks for local network access; for other browsers serve
 the client over HTTP on the same network, or give the room HTTPS.
@@ -84,7 +87,10 @@ are not replaced by room catalogs.
 
 A room decides how the client looks with data, never with code: a separately
 hosted client holds keys for other rooms, so it must not run a room's scripts
-or styles. Unknown values fall back to the stock club.
+or styles. `js/core/room.js` checks every value again: colours are hex, fonts
+are lists of family names, files are paths on the room's server. Unknown
+values fall back to the stock club. The native apps run this same client, so a
+theme looks the same on the web, macOS, Windows, Linux, Android and iOS.
 
 | Server section | Applied by |
 |---|---|
@@ -102,8 +108,7 @@ after the answer at most. `tests/first-paint.browser.mjs` records the frames.
 
 A visitor's felt and accent are saved per room, so a pick made in one room
 doesn't repaint another. Theme, language and sound are shared.
-For further CSS, set `room.stylesheet` on a same-origin hosted client; it
-loads after the built-ins. See the server's `nlh.example.toml` for keys.
+See the server's `nlh.example.toml` for keys.
 
 The build renders the agent installation files from `web/prompt.md` at
 the site root. Publish them alongside the entry page. Pages builds mirror

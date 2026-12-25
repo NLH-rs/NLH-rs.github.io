@@ -14,6 +14,11 @@ const WS_ORIGIN = API_ORIGIN?.replace(/^http/, 'ws');
 const BACKOFF_MS = [500, 1000, 2000, 5000, 10000, 20000, 30000];
 const POLL_MS = 2500;
 const REQUEST_TIMEOUT_MS = 12_000;
+// A phone that slept or changed networks keeps an open socket nothing arrives
+// on. After this long without a frame the server is asked for a sign of life,
+// and a socket that stays silent is replaced.
+const QUIET_MS = 20_000;
+const REPLY_MS = 8_000;
 
 class Live {
   /** 'connecting' | 'live' | 'polling' */
@@ -26,6 +31,7 @@ class Live {
   #attempt = 0;
   #retryTimer = null;
   #pollTimer = null;
+  #quietTimer = null;
 
   /**
    * Follows `topic`. `deliver(data, revision)` receives every snapshot,
@@ -65,7 +71,26 @@ class Live {
     this.#connect();
   }
 
+  /** Makes sure updates still arrive, e.g. after the device woke up or its network came back. */
+  check() {
+    if (this.status === 'live') this.#probe();
+    else this.restart();
+  }
+
+  #probe() {
+    clearTimeout(this.#quietTimer);
+    this.#quietTimer = setTimeout(() => this.restart(), REPLY_MS);
+    this.#send({ op: 'ping' });
+  }
+
+  /** Any frame proves the socket works: starts the quiet period anew. */
+  #heard() {
+    clearTimeout(this.#quietTimer);
+    this.#quietTimer = setTimeout(() => this.#probe(), QUIET_MS);
+  }
+
   #drop() {
+    clearTimeout(this.#quietTimer);
     const socket = this.#socket;
     this.#socket = null;
     if (!socket) return;
@@ -107,14 +132,18 @@ class Live {
       if (this.#socket !== socket) return;
       this.#attempt = 0;
       this.#set('live');
+      this.#heard();
       for (const topic of this.#topics.keys()) this.#send({ op: 'subscribe', topic });
     });
     socket.addEventListener('message', (event) => {
-      if (this.#socket === socket) this.#receive(event.data);
+      if (this.#socket !== socket) return;
+      this.#heard();
+      this.#receive(event.data);
     });
     socket.addEventListener('close', (event) => {
       if (this.#socket !== socket) return;
       this.#socket = null;
+      clearTimeout(this.#quietTimer);
       this.#retry(event.code === 1008 ? 60_000 : 0);
     });
   }
@@ -205,5 +234,6 @@ export const live = new Live();
 // Coming back to the tab: catch up at once instead of waiting for the next
 // push or poll (mobile browsers suspend sockets in the background).
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && live.status !== 'live') live.restart();
+  if (document.visibilityState === 'visible') live.check();
 });
+window.addEventListener('online', () => live.check());

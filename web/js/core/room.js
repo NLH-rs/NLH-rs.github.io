@@ -1,7 +1,11 @@
 // The room's identity and look, from the server's `[room]` section
 // (`GET /v1/room`): name, copy, logo, links, artwork, fonts, the arrangement of
 // the screens (room-layout.js), theme colours and design tokens
-// (room-design.js), and an optional same-origin stylesheet.
+// (room-design.js).
+//
+// A client may hold the keys of other rooms, so what a room sends is checked
+// here again: only hex colours, plain family names, its own paths and known
+// names are ever used. Anything else falls back to the stock club.
 //
 // The last answer is kept in localStorage so the next visit paints with the
 // room's look at once. Colours are applied as CSS custom properties through the CSSOM, which
@@ -15,7 +19,7 @@ import { applyRoomDesign } from './room-design.js';
 import { applyRoomFonts } from './room-fonts.js';
 import { applyRoomLayout, normalizeLayout } from './room-layout.js';
 import { setHome } from './router.js';
-import { API_ORIGIN, crossOrigin, roomKey } from './server.js';
+import { API_ORIGIN, roomKey } from './server.js';
 
 const KEY = roomKey('branding');
 
@@ -35,8 +39,7 @@ export const DEFAULT_ROOM = Object.freeze({
   art: {},
   fonts: [],
   layout: normalizeLayout(),
-  theme: { default: null, felt: null, font: null, font_display: null, font_mono: null, shadow: 'offset', heading_case: 'none', dark: {}, light: {} },
-  stylesheet: null,
+  theme: { default: null, felt: null, font: [], font_display: [], font_mono: [], shadow: 'offset', heading_case: 'none', dark: {}, light: {} },
   // Server features: voice and video chat at the tables (`[voice]`).
   voice: { enabled: false, real_money: false },
 });
@@ -67,6 +70,10 @@ const TOKENS = {
   danger: ['--danger'],
   info: ['--info'],
   win: ['--win'],
+  tint_violet: ['--tint-violet'],
+  tint_mint: ['--tint-mint'],
+  tint_coral: ['--tint-coral'],
+  tint_sky: ['--tint-sky'],
   fold: ['--act-fold'],
   call: ['--act-call'],
   card_face: ['--card-face'],
@@ -84,6 +91,16 @@ const TOKENS = {
 };
 const FELT_TOKENS = { felt_hi: '--felt-hi', felt_mid: '--felt-mid', felt_lo: '--felt-lo' };
 
+const COLOR = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/;
+const FAMILY = /^[\p{Alphabetic}\p{N}][\p{Alphabetic}\p{N} -]{0,63}$/u;
+const GENERIC_FAMILY = /^(?:serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-(?:serif|sans-serif|monospace|rounded))$/;
+
+const colorsOf = (value) => Object.fromEntries(Object.entries(value ?? {}).filter(([, color]) => typeof color === 'string' && COLOR.test(color)));
+const familiesOf = (value) => (Array.isArray(value) ? value.filter((name) => typeof name === 'string' && FAMILY.test(name)) : []);
+
+/** A list of families as a CSS `font-family` value, or null for the client's own. */
+const fontStack = (families) => families.map((name) => (GENERIC_FAMILY.test(name) ? name : `"${name}"`)).join(', ') || null;
+
 /** Emits after the room changed (a fresh answer from the server). */
 export const roomChanged = new Emitter();
 
@@ -100,7 +117,7 @@ function read() {
 function normalize(value) {
   const theme = { ...DEFAULT_ROOM.theme, ...(value.theme ?? {}) };
   const money_mode = ['play', 'real', 'both'].includes(value.money_mode) ? value.money_mode : null;
-  return { ...DEFAULT_ROOM, ...value, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, dark: { ...(theme.dark ?? {}) }, light: { ...(theme.light ?? {}) } }, links: Array.isArray(value.links) ? value.links : [] };
+  return { ...DEFAULT_ROOM, ...value, money_mode, layout: normalizeLayout(value.layout), art: { ...(value.art ?? {}) }, fonts: Array.isArray(value.fonts) ? value.fonts : [], voice: { ...DEFAULT_ROOM.voice, ...(value.voice ?? {}) }, theme: { ...theme, font: familiesOf(theme.font), font_display: familiesOf(theme.font_display), font_mono: familiesOf(theme.font_mono), dark: colorsOf(theme.dark), light: colorsOf(theme.light) }, links: Array.isArray(value.links) ? value.links : [] };
 }
 
 /** The current room (cached, then the server's). */
@@ -136,9 +153,7 @@ const ACCENT_KEYS = ['accent', 'accent_hi', 'accent_lo', 'accent_text', 'on_acce
  */
 export function applyRoomTheme(theme, felt, accent = null, style = document.documentElement.style) {
   applyRoomDesign(style, room.theme.design);
-  const themed = room.theme[theme] ?? {};
-  // The room's "spot colour" is its accent (`accent` wins when both are set).
-  const colors = { ...themed, accent: themed.accent ?? themed.spot };
+  const colors = room.theme[theme] ?? {};
   for (const [key, props] of Object.entries(TOKENS)) {
     const own = accent && ACCENT_KEYS.includes(key);
     for (const prop of props) {
@@ -149,7 +164,7 @@ export function applyRoomTheme(theme, felt, accent = null, style = document.docu
   if (accent) style.setProperty('--accent-src', accent);
   // For browsers without relative colours (css/tokens.css, `@supports not`): the black or
   // white that reads on the accent as it is, since the stylesheet cannot work it out there.
-  const readable = readableOn(accent ?? colors.accent);
+  const readable = readableOn(accent ?? colors.accent?.slice(0, 7));
   if (readable) style.setProperty('--on-accent-fallback', readable);
   else style.removeProperty('--on-accent-fallback');
   // A configured surface also tints the translucent panels built from it.
@@ -167,14 +182,12 @@ export function applyRoomTheme(theme, felt, accent = null, style = document.docu
     if (felt === 'room' && feltColors[key]) style.setProperty(prop, feltColors[key]);
     else style.removeProperty(prop);
   }
-  if (room.theme.font) style.setProperty('--font', room.theme.font);
-  else style.removeProperty('--font');
-  for (const prop of ['--font-display', '--headline']) {
-    if (room.theme.font_display) style.setProperty(prop, room.theme.font_display);
+  for (const [prop, families] of [['--font', room.theme.font], ['--font-display', room.theme.font_display],
+    ['--headline', room.theme.font_display], ['--mono', room.theme.font_mono]]) {
+    const stack = fontStack(families);
+    if (stack) style.setProperty(prop, stack);
     else style.removeProperty(prop);
   }
-  if (room.theme.font_mono) style.setProperty('--mono', room.theme.font_mono);
-  else style.removeProperty('--mono');
 }
 
 /** Artwork the room may replace, by its key in `[room.art]`. */
@@ -211,14 +224,14 @@ function applyRoomLook() {
   root.dataset.roomShadow = SHADOWS.includes(room.theme.shadow) ? room.theme.shadow : SHADOWS[0];
   for (const key of ART) root.toggleAttribute(`data-art-${artName(key)}`, roomArt(key) !== null);
   applyRoomArt(root.style);
-  root.toggleAttribute('data-room-headline', Boolean(room.theme.font_display));
+  root.toggleAttribute('data-room-headline', room.theme.font_display.length > 0);
   applyRoomFonts(room.fonts.flatMap(({ family, src, weight }) => {
     const url = safeAsset(src, false);
     return url && typeof family === 'string' ? [{ family, url, weight: String(weight ?? 400) }] : [];
   }));
 }
 
-/** Everything outside the screens: the look, the favicon and the room's stylesheet (the title and description are `meta.js`). */
+/** Everything outside the screens: the look and the favicon (the title and description are `meta.js`). */
 export function applyRoomDocument() {
   applyRoomLook();
   const logo = safeAsset(room.logo, true);
@@ -227,19 +240,6 @@ export function applyRoomDocument() {
     icon.setAttribute('href', logo ?? new URL('../../favicon.svg', import.meta.url).href);
     if (logo) icon.removeAttribute('type');
     else icon.setAttribute('type', 'image/svg+xml');
-  }
-  // Only the site hosting the app may style it with an external CSS file.
-  const sheet = crossOrigin ? null : safeAsset(room.stylesheet, false);
-  let link = document.getElementById('room-css');
-  if (sheet && !link) {
-    link = document.createElement('link');
-    link.id = 'room-css';
-    link.rel = 'stylesheet';
-    document.head.append(link);
-  }
-  if (link) {
-    if (sheet) link.href = sheet;
-    else link.remove();
   }
 }
 

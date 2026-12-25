@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { mock } from 'node:test';
+
+// The connection watches itself with timers; each test moves them by hand.
+mock.timers.enable({ apis: ['setTimeout'] });
 
 globalThis.document = Object.assign(new EventTarget(), { documentElement: {} });
 globalThis.location = new URL('https://room.example/');
@@ -110,4 +113,39 @@ test('restart discards a previous viewer’s socket and in-progress poll', async
   await reading;
   current.frame({ type: 'snapshot', topic: 'lobby', data: 'current' });
   assert.deepEqual(deliver.mock.calls.map(c => c.arguments[0]), ['current']);
+});
+
+test('a socket that went silent is replaced, a quiet one that answers is kept', t => {
+  const socket = connect();
+  t.after(live.follow('lobby', { poll: async () => [], deliver() {} }));
+  mock.timers.tick(19_000);
+  socket.frame({ type: 'update', topic: 'lobby', data: [] });
+  mock.timers.tick(19_000);
+  assert.ok(!socket.sent.some(({ op }) => op === 'ping'), 'traffic is proof enough');
+  mock.timers.tick(1_000);
+  assert.equal(socket.sent.at(-1).op, 'ping');
+  socket.frame({ type: 'pong' });
+  mock.timers.tick(19_000);
+  assert.equal(Socket.latest, socket);
+  mock.timers.tick(1_000);
+  mock.timers.tick(8_000);
+  assert.notEqual(Socket.latest, socket);
+  Socket.latest.dispatchEvent(new Event('open'));
+  assert.deepEqual(Socket.latest.sent, [{ op: 'subscribe', topic: 'lobby' }]);
+});
+
+test('waking up or getting the network back asks at once', () => {
+  for (const wake of [
+    () => { document.visibilityState = 'visible'; document.dispatchEvent(new Event('visibilitychange')); },
+    () => window.dispatchEvent(new Event('online')),
+  ]) {
+    const socket = connect();
+    wake();
+    assert.deepEqual(socket.sent, [{ op: 'ping' }]);
+    mock.timers.tick(8_000);
+    assert.notEqual(Socket.latest, socket);
+    const waiting = Socket.latest;
+    wake();
+    assert.notEqual(Socket.latest, waiting, 'a connection still being made starts over');
+  }
 });

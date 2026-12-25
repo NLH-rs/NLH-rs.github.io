@@ -30,6 +30,7 @@ const head = {
   querySelectorAll(selector) { return this.children.filter((el) => matches(el, selector)); },
   querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; },
 };
+globalThis.window = new EventTarget();
 globalThis.document = Object.assign(new EventTarget(), {
   documentElement: { dir: '' }, head, title: '',
   createElement: (tag) => new Tag(tag),

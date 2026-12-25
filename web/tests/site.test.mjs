@@ -111,3 +111,15 @@ test('a language in the address applies before first paint, for every routing mo
   assert.equal(run('hosted', { search: '?lang=%E0%A4' }, 'de').lang, 'de', 'a malformed value is ignored');
   assert.equal(run('standalone', { search: '?lang=ru', hash: '#/' }).lang, undefined, 'hash routes read the route query');
 });
+
+test('the native apps may load everything a room can bring', () => {
+  const config = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
+  const policy = Object.fromEntries(config.app.security.csp.split(';').map(part => part.trim().split(/\s+/)).map(([name, ...sources]) => [name, sources]));
+  for (const directive of ['connect-src', 'img-src', 'font-src']) {
+    for (const source of ["'self'", 'https:', 'http://localhost:*', 'http://127.0.0.1:*']) {
+      assert.ok(policy[directive]?.includes(source), `${directive} ${source}`);
+    }
+  }
+  assert.deepEqual(policy['style-src'], ["'self'"]);
+  assert.deepEqual(policy['script-src'] ?? policy['default-src'], ["'self'"]);
+});
