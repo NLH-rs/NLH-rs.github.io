@@ -10,7 +10,8 @@
      --r-surface 10px   cards, tickets, panels, panes, menus, the action island
      --r-modal   14px   modal dialogs and page posters (the large surfaces)
      --r-pill  999px    status pills, badges, counters, floating bars
-     --r-round   50%    avatars, coins, dots, round icon buttons
+     --r-round   50%    coins, dots, round icon buttons
+     --r-avatar  50%    portraits and the camera in their place (css/room.css)
    A nested shape is its parent's radius minus the padding between them
    (calc(var(--r-surface) - var(--bw))), never a new number.
 
@@ -59,6 +60,7 @@
   --r-modal: 14px;
   --r-pill: 999px;
   --r-round: 50%;
+  --r-avatar: 50%;
   /* The skeleton stylesheet (css/loading.css) still names the old scale. */
   --r: var(--r-surface);
   --r-sm: var(--r-inset);

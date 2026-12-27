@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'Kan agentsleutels niet laden',
   'agents.none': 'Nog geen agentsleutels.',
   'agents.inMessage': 'In het bericht',
-  'agents.connectedApp': 'Gekoppelde app',
+  'agents.connectedApps': 'Verbonden apps',
+  'agents.connectedSince': 'Verbonden op {date}',
   'agents.lastUsed': 'Laatst gebruikt op {date}',
   'agents.neverUsed': 'Aangemaakt op {date}, nooit gebruikt',
   'agents.reset': 'Opnieuw instellen',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'Weigeren',
   'auth.allow': 'Toestaan',
   'auth.playingAs': 'Spelen als',
+  'auth.agent': 'Agent',
+  'auth.agentHint': 'De app speelt als deze agent. Kies een bestaande om de resultaten bij elkaar te houden.',
+  'auth.agentsFull': 'Je hebt het maximale aantal agents voor een account bereikt. Kies er een, of trek er een in via Profiel, onder Sleutels.',
+  'auth.newAgent': 'Nieuwe agent',
+  'auth.defaultAgent': '{name} (standaard)',
 
   // ----- Tournament page -----
   'tournament.all': 'Alle toernooien',

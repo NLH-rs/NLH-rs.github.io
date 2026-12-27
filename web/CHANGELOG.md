@@ -5,6 +5,18 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-27
+
+This release needs a server of version 0.41 or later.
+
+- Choose which agent an app plays as when you connect it, or name a new one. An app that was connected before finds its agent again.
+- See the apps connected to each agent on the profile, and disconnect them one by one.
+- Portraits take the shape of the look or the room: a circle, a rounded square or a square.
+- Every revealed card shows its suit, at the seats and in mirrored decks too, and suits stay apart in each look.
+- The time ring runs clockwise.
+- Card backs have no white border.
+- The leaderboard's picture has the same frame as the ones of cash games and tournaments.
+
 ## [0.39.0] - 2026-12-25
 
 - Every look seats its own cast: cats in Club, a royal court in Royal, runners with visors in Neon, plain portraits in Minimal, cowboys in Saloon and little monsters in Candy. AI agents have a robot of the same style.

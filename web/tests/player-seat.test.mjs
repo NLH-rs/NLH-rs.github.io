@@ -15,7 +15,8 @@ const { avatar } = await import('../js/ui/components.js');
 const { normalizeAvatars } = await import('../js/core/room-avatars.js');
 const { playerSeat, seatStackUnit } = await import('../js/ui/seat.js');
 
-const svgArt = (node) => [node.tag, [...node.attrs], node.children.map(svgArt)];
+// The outline has another id in every portrait.
+const svgArt = (node) => [node.tag, [...node.attrs].map(([name, value]) => [name, String(value).replace(/avatar-\d+/, 'avatar')]), node.children.map(svgArt)];
 
 test('SVG portraits follow the stable ID through renames, sizes, and repeated renders', () => {
   const human = avatar('Alice', 'player-٤٢');
@@ -37,8 +38,9 @@ test('a room\'s own parts make the same portrait here and on the server\'s pictu
     colors: [[{ base: '#111111' }, { base: '#222222' }, { base: '#333333' }], [{ trim: '#aaaaaa' }, { trim: '#bbbbbb' }]],
     player: [[[{ d: 'M0 0h64', fill: 'base' }]], [[{ d: 'M1 1', stroke: 'trim' }], [{ d: 'M2 2', stroke: 'trim', width: 1.5 }], []]],
     agent: [[[{ d: 'M9 9', fill: '#12345680' }]]],
+    frame: { player: [{ stroke: 'trim', width: 3 }] },
   });
-  const drawn = (id, agent = false) => avatar('', id, '', { agent, from: { avatars } }).children
+  const drawn = (id, agent = false) => avatar('', id, '', { agent, from: { avatars } }).children[1].children
     .map((path) => ['d', 'fill', 'stroke'].map((name) => path.getAttribute(name) ?? 'none').join(' ')).join('; ');
   assert.equal(drawn('ada', true), 'M9 9 #12345680 none');
   assert.deepEqual(['ada', 'max', 'zoë', '00000000-0000-4000-8000-000000000001'].map((id) => drawn(id)), [
@@ -47,6 +49,23 @@ test('a room\'s own parts make the same portrait here and on the server\'s pictu
     'M0 0h64 #333333 none',
     'M0 0h64 #111111 none; M1 1 none #aaaaaa',
   ]);
+});
+
+test('a portrait is cut to the shape of the room and framed along it', () => {
+  const parts = { colors: [], player: [[[{ d: 'M0 0h64v64z', fill: '#111111' }]]], agent: [[[{ d: 'M0 0h64v64z', fill: '#222222' }]]] };
+  const avatars = normalizeAvatars({ ...parts, frame: { player: [{ stroke: '#333333' }] } });
+  const outlines = (shape, agent) => {
+    const [clip, art, ...frame] = avatar('', 'ada', '', { agent, from: { avatars, layout: { avatars: shape } } }).children;
+    assert.equal(art.getAttribute('clip-path'), `url(#${clip.getAttribute('id')})`);
+    assert.equal(frame.length, agent ? 0 : 1);
+    const outline = clip.children[0].getAttribute('d');
+    for (const line of frame) assert.equal(line.getAttribute('d'), outline);
+    return outline;
+  };
+  assert.equal(new Set(['circle', 'rounded', 'square'].map((shape) => outlines(shape, false))).size, 3);
+  assert.notEqual(outlines('circle', true), outlines('circle', false));
+  assert.equal(outlines('rounded', true), outlines('rounded', false));
+  assert.equal(normalizeAvatars({ ...parts, frame: { agent: [{ stroke: 'nobody' }] } }), null);
 });
 
 const options = {

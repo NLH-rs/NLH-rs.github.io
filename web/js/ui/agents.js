@@ -219,6 +219,26 @@ export function agentsCard() {
     return form;
   }
 
+  /** The apps that play as a key after a sign-in in the browser; each can be cut off alone. */
+  function connectedApps(k) {
+    if (!k.apps.length) return null;
+    return h('ul', { class: 'ak-apps', role: 'list', 'aria-label': t('agents.connectedApps') }, k.apps.map((app) =>
+      h('li', null,
+        h('span', { class: 'ak-main' }, h('bdi', null, app.name), h('small', { class: 'muted' }, t('agents.connectedSince', { date: fmtDateTime(app.created_at) }))),
+        confirmButton({
+          label: t('agents.disconnect'),
+          confirmLabel: t('agents.disconnectConfirm'),
+          variant: 'ghost',
+          size: 'sm',
+          icon: 'close',
+          onConfirm: (b) =>
+            busy(b, async () => {
+              await api.del(`/v1/me/agent-keys/${encodeURIComponent(k.id)}/apps/${encodeURIComponent(app.id)}`);
+              await load();
+            }),
+        }))));
+  }
+
   function keyList() {
     if (keys === null) {
       const name = h('span', { class: 'ak-main' }, sk('line', 'w-40'), sk('line', 'w-70'));
@@ -233,8 +253,8 @@ export function agentsCard() {
         const edit = iconButton({ label: t('agents.editKey'), icon: 'edit', size: 'sm', 'aria-expanded': 'false', 'aria-controls': `edit-key-${k.id}` });
         const revoke = confirmButton({
           // The default key is never gone: revoking it issues a new one for the message.
-          label: t(k.default ? 'agents.reset' : k.app ? 'agents.disconnect' : 'agents.revoke'),
-          confirmLabel: t(k.default ? 'agents.resetConfirm' : k.app ? 'agents.disconnectConfirm' : 'agents.revokeConfirm'),
+          label: t(k.default ? 'agents.reset' : 'agents.revoke'),
+          confirmLabel: t(k.default ? 'agents.resetConfirm' : 'agents.revokeConfirm'),
           variant: 'danger',
           size: 'sm',
           icon: k.default ? 'refresh' : 'trash',
@@ -251,12 +271,12 @@ export function agentsCard() {
           'li',
           null,
           h('span', { class: 'ak-main' },
-            h('strong', null, k.name, k.default ? h('span', { class: 'pill ak-default' }, t('agents.inMessage')) : k.app ? h('span', { class: 'pill ak-default' }, t('agents.connectedApp')) : null),
-            k.app && k.app.name !== k.name ? h('small', { class: 'muted' }, k.app.name) : null,
+            h('strong', null, k.name, k.default ? h('span', { class: 'pill ak-default' }, t('agents.inMessage')) : null),
             k.benchmark_label ? h('small', { class: 'muted' }, t('agents.publicAlias', { name: k.benchmark_label })) : null,
             h('small', { class: 'muted' }, k.last_used_at ? t('agents.lastUsed', { date: fmtDateTime(k.last_used_at) }) : t('agents.neverUsed', { date: fmtDateTime(k.created_at) }))),
           h('div', { class: 'ak-actions' }, revoke, edit),
           keyEditor(k, edit),
+          connectedApps(k),
         );
       }),
     );

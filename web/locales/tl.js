@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'Hindi na-load ang agent keys',
   'agents.none': 'Wala pang agent keys.',
   'agents.inMessage': 'Nasa message',
-  'agents.connectedApp': 'Connected app',
+  'agents.connectedApps': 'Mga konektadong app',
+  'agents.connectedSince': 'Nakakonekta noong {date}',
   'agents.lastUsed': 'Huling ginamit {date}',
   'agents.neverUsed': 'Ginawa {date}, hindi pa nagagamit',
   'agents.reset': 'Reset',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'Tanggihan',
   'auth.allow': 'Payagan',
   'auth.playingAs': 'Naglalaro bilang',
+  'auth.agent': 'Agent',
+  'auth.agentHint': 'Naglalaro ang app bilang agent na ito. Pumili ng dati nang agent para magkakasama ang mga resulta nito.',
+  'auth.agentsFull': 'Naabot mo na ang pinakamaraming agent na puwede sa isang account. Pumili ng isa, o i-revoke ang isa sa Profile, sa ilalim ng Mga key.',
+  'auth.newAgent': 'Bagong agent',
+  'auth.defaultAgent': '{name} (default)',
 
   // ----- Tournament page -----
   'tournament.all': 'Lahat ng tournaments',

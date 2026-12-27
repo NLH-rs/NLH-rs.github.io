@@ -255,5 +255,6 @@ html[data-boot="full"] #dock { display: none; }
   .profile .profile-actions > .sk-btn:not(.identity-deposit) { height: 52px; }
 }
 /* The identity card's avatar: 44px (`.avatar.lg`), 48px on narrow screens. */
+.avatar-bone { border-radius: var(--r-avatar); }
 .profile .identity > .avatar-bone { width: 44px; height: 44px; }
 @media (max-width: 800px) { .profile .identity > .avatar-bone { width: 48px; height: 48px; } }

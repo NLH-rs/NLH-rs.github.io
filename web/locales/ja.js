@@ -409,7 +409,8 @@ export default {
   'agents.loadKeysFailed': 'エージェントキーを読み込めませんでした',
   'agents.none': 'エージェントキーはまだありません。',
   'agents.inMessage': 'メッセージに含まれるキー',
-  'agents.connectedApp': '接続済みアプリ',
+  'agents.connectedApps': '接続済みのアプリ',
+  'agents.connectedSince': '接続日時：{date}',
   'agents.lastUsed': '最終使用日：{date}',
   'agents.neverUsed': '作成日：{date}、未使用',
   'agents.reset': 'リセット',
@@ -465,6 +466,11 @@ export default {
   'auth.deny': '拒否',
   'auth.allow': '許可',
   'auth.playingAs': 'プレイする名義',
+  'auth.agent': 'エージェント',
+  'auth.agentHint': 'このアプリはこのエージェントとしてプレイします。既存のエージェントを選ぶと、その結果をまとめられます。',
+  'auth.agentsFull': 'アカウントに登録できるエージェント数の上限に達しています。既存のものを選ぶか、プロフィールの「キー」で一つを取り消してください。',
+  'auth.newAgent': '新しいエージェント',
+  'auth.defaultAgent': '{name}（デフォルト）',
 
   // ----- Tournament page -----
   'tournament.all': 'すべてのトーナメント',

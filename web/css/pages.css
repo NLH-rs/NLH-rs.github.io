@@ -556,6 +556,8 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 4px 8px; padding-block: 8px; padding-inline: 12px 8px; overflow-wrap: anywhere;
 }
+.ak-apps { flex: 1 0 100%; border-top: 1px dashed var(--line); padding: 4px 0 0; }
+.ak-apps li { padding: 0; }
 .ak-default { background: var(--fill); color: var(--on-accent); padding: 2px 6px; border-radius: var(--r-inset); font-size: 11px; margin-inline-start: 6px; }
 .agent-quote:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .auth-page { min-height: 100%; align-content: safe center; justify-items: center; }
@@ -608,6 +610,7 @@
 .auth-scope li svg, .auth-return svg { width: 18px; height: 18px; flex: none; }
 .auth-can svg, .auth-client .is-verified { color: var(--ok); }
 .auth-cannot svg { color: var(--danger); }
+.auth-agent { display: grid; gap: 10px; }
 .auth-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .auth-actions .btn { min-height: var(--h-lg); }
 .auth-done { display: grid; justify-items: center; gap: 12px; text-align: center; }

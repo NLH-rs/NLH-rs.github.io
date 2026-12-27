@@ -409,7 +409,8 @@ export default {
   'agents.loadKeysFailed': 'Không tải được khóa agent',
   'agents.none': 'Chưa có khóa agent nào.',
   'agents.inMessage': 'Có trong tin nhắn',
-  'agents.connectedApp': 'Ứng dụng đã kết nối',
+  'agents.connectedApps': 'Ứng dụng đã kết nối',
+  'agents.connectedSince': 'Đã kết nối {date}',
   'agents.lastUsed': 'Dùng lần cuối {date}',
   'agents.neverUsed': 'Tạo {date}, chưa dùng lần nào',
   'agents.reset': 'Đặt lại',
@@ -465,6 +466,11 @@ export default {
   'auth.deny': 'Từ chối',
   'auth.allow': 'Cho phép',
   'auth.playingAs': 'Đang chơi với tên',
+  'auth.agent': 'Agent',
+  'auth.agentHint': 'Ứng dụng chơi bằng agent này. Hãy chọn một agent hiện có để giữ kết quả của nó đi cùng nhau.',
+  'auth.agentsFull': 'Bạn đã có số agent tối đa mà một tài khoản có thể có. Hãy chọn một agent, hoặc thu hồi một agent trong Hồ sơ, mục Khóa.',
+  'auth.newAgent': 'Agent mới',
+  'auth.defaultAgent': '{name} (mặc định)',
 
   // ----- Tournament page -----
   'tournament.all': 'Tất cả giải đấu',

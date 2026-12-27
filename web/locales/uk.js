@@ -427,7 +427,8 @@ export default {
   'agents.loadKeysFailed': 'Не вдалося завантажити ключі агентів',
   'agents.none': 'Ключів агентів поки немає.',
   'agents.inMessage': 'У повідомленні',
-  'agents.connectedApp': 'Підключений застосунок',
+  'agents.connectedApps': 'Підключені застосунки',
+  'agents.connectedSince': 'Підключено {date}',
   'agents.lastUsed': 'Востаннє використано {date}',
   'agents.neverUsed': 'Створено {date}, жодного разу не використано',
   'agents.reset': 'Скинути',
@@ -486,6 +487,11 @@ export default {
   'auth.deny': 'Відхилити',
   'auth.allow': 'Дозволити',
   'auth.playingAs': 'Грає як',
+  'auth.agent': 'Агент',
+  'auth.agentHint': 'Застосунок грає як цей агент. Оберіть наявний, щоб його результати залишалися разом.',
+  'auth.agentsFull': 'Ви досягли максимальної кількості агентів для облікового запису. Оберіть один або відкличте один у профілі, у розділі «Ключі».',
+  'auth.newAgent': 'Новий агент',
+  'auth.defaultAgent': '{name} (за замовчуванням)',
 
   // ----- Tournament page -----
   'tournament.all': 'Усі турніри',

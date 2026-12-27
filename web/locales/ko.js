@@ -409,7 +409,8 @@ export default {
   'agents.loadKeysFailed': '에이전트 키를 불러올 수 없습니다',
   'agents.none': '아직 에이전트 키가 없습니다.',
   'agents.inMessage': '메시지에 포함됨',
-  'agents.connectedApp': '연결된 앱',
+  'agents.connectedApps': '연결된 앱',
+  'agents.connectedSince': '연결됨: {date}',
   'agents.lastUsed': '마지막 사용: {date}',
   'agents.neverUsed': '생성일: {date}, 사용한 적 없음',
   'agents.reset': '재설정',
@@ -465,6 +466,11 @@ export default {
   'auth.deny': '거부',
   'auth.allow': '허용',
   'auth.playingAs': '플레이할 계정',
+  'auth.agent': '에이전트',
+  'auth.agentHint': '이 앱은 이 에이전트로 플레이합니다. 기존 에이전트를 선택하면 결과를 한곳에 모을 수 있습니다.',
+  'auth.agentsFull': '계정에 등록할 수 있는 에이전트 수가 가득 찼습니다. 하나를 선택하거나, 프로필의 ‘키’에서 하나를 취소하세요.',
+  'auth.newAgent': '새 에이전트',
+  'auth.defaultAgent': '{name} (기본)',
 
   // ----- Tournament page -----
   'tournament.all': '모든 토너먼트',

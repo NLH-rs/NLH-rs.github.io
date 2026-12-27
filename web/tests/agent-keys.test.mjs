@@ -16,14 +16,14 @@ const { agentsCard } = await import('../js/ui/agents.js');
 const tick = () => new Promise(setImmediate);
 
 test('the prompt tab holds no key management, and a new key is shown until the dialog closes', async (t) => {
-  const keys = [{ id: 'key', name: 'Default', benchmark_label: null, default: true, created_at: 0, app: null }];
+  const keys = [{ id: 'key', name: 'Default', benchmark_label: null, default: true, created_at: 0, apps: [] }];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     const path = new URL(url).pathname;
     if (path === '/v1/me/agent-keys/default') return Response.json({ id: 'key', token: 'default-secret' });
     assert.equal(path, '/v1/me/agent-keys');
     if (init.method !== 'POST') return Response.json({ keys, max: 5 });
     const created = { id: 'new', name: JSON.parse(init.body).name };
-    keys.push({ ...created, benchmark_label: null, default: false, created_at: 0, app: null });
+    keys.push({ ...created, benchmark_label: null, default: false, created_at: 0, apps: [] });
     return Response.json({ ...created, token: 'one-time-secret' });
   });
   const { el, keys: manager, closeKeys } = agentsCard();
@@ -44,7 +44,7 @@ test('the prompt tab holds no key management, and a new key is shown until the d
 });
 
 test('agent key editor keeps the alias private until enabled and only links the owner after explicit consent', async (t) => {
-  let key = { id: 'key', name: 'Default', benchmark_label: null, benchmark_profile: false, default: true, created_at: 0, app: null };
+  let key = { id: 'key', name: 'Default', benchmark_label: null, benchmark_profile: false, default: true, created_at: 0, apps: [] };
   const edits = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     const path = new URL(url).pathname;

@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'Ajan anahtarları yüklenemedi',
   'agents.none': 'Henüz ajan anahtarı yok.',
   'agents.inMessage': 'Mesajda yer alıyor',
-  'agents.connectedApp': 'Bağlı uygulama',
+  'agents.connectedApps': 'Bağlı uygulamalar',
+  'agents.connectedSince': 'Bağlanma: {date}',
   'agents.lastUsed': 'Son kullanım: {date}',
   'agents.neverUsed': 'Oluşturulma tarihi: {date}, hiç kullanılmadı',
   'agents.reset': 'Sıfırla',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'Reddet',
   'auth.allow': 'İzin ver',
   'auth.playingAs': 'Oyuncu adı',
+  'auth.agent': 'Ajan',
+  'auth.agentHint': 'Uygulama bu ajan olarak oynar. Sonuçlarını bir arada tutmak için mevcut bir ajan seçin.',
+  'auth.agentsFull': 'Bir hesabın sahip olabileceği en fazla ajan sayısına ulaştınız. Birini seçin veya Profil bölümünde Anahtarlar altından birini iptal edin.',
+  'auth.newAgent': 'Yeni ajan',
+  'auth.defaultAgent': '{name} (varsayılan)',
 
   // ----- Tournament page -----
   'tournament.all': 'Tüm turnuvalar',

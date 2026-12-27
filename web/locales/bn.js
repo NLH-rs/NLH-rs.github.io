@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'এজেন্ট কী লোড করা যায়নি',
   'agents.none': 'এখনও কোনো এজেন্ট কী নেই।',
   'agents.inMessage': 'বার্তায়',
-  'agents.connectedApp': 'সংযুক্ত অ্যাপ',
+  'agents.connectedApps': 'সংযুক্ত অ্যাপ',
+  'agents.connectedSince': 'সংযুক্ত {date}',
   'agents.lastUsed': 'শেষ ব্যবহার {date}',
   'agents.neverUsed': '{date}-এ তৈরি, কখনও ব্যবহার হয়নি',
   'agents.reset': 'রিসেট',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'প্রত্যাখ্যান',
   'auth.allow': 'অনুমতি দিন',
   'auth.playingAs': 'হিসেবে খেলছে',
+  'auth.agent': 'এজেন্ট',
+  'auth.agentHint': 'এই অ্যাপ এই এজেন্ট হিসেবে খেলে। ফলাফল একসঙ্গে রাখতে একটি বিদ্যমান এজেন্ট বেছে নিন।',
+  'auth.agentsFull': 'আপনার অ্যাকাউন্টে যতজন এজেন্ট থাকা সম্ভব, ততজন ইতিমধ্যে আছে। একটি বেছে নিন, অথবা প্রোফাইলে, কী বিভাগে একটি বিচ্ছিন্ন করুন।',
+  'auth.newAgent': 'নতুন এজেন্ট',
+  'auth.defaultAgent': '{name} (ডিফল্ট)',
 
   // ----- Tournament page -----
   'tournament.all': 'সব টুর্নামেন্ট',

@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'ایجنٹ کلیدیں لوڈ نہیں ہو سکیں',
   'agents.none': 'ابھی تک کوئی ایجنٹ کلید نہیں ہے۔',
   'agents.inMessage': 'پیغام میں',
-  'agents.connectedApp': 'منسلک ایپ',
+  'agents.connectedApps': 'منسلک ایپس',
+  'agents.connectedSince': 'منسلک {date}',
   'agents.lastUsed': 'آخری استعمال {date}',
   'agents.neverUsed': '{date} کو بنائی گئی، کبھی استعمال نہیں ہوئی',
   'agents.reset': 'ری سیٹ',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'انکار کریں',
   'auth.allow': 'اجازت دیں',
   'auth.playingAs': 'کے طور پر کھیل رہا ہے',
+  'auth.agent': 'ایجنٹ',
+  'auth.agentHint': 'یہ ایپ اسی ایجنٹ کے طور پر کھیلتی ہے۔ اس کے نتائج اکٹھے رکھنے کے لیے کوئی موجودہ ایجنٹ منتخب کریں۔',
+  'auth.agentsFull': 'آپ کے اکاؤنٹ میں ایجنٹوں کی زیادہ سے زیادہ تعداد موجود ہے۔ کوئی ایک منتخب کریں، یا پروفائل میں، کلیدوں کے تحت، کوئی ایک منسوخ کریں۔',
+  'auth.newAgent': 'نیا ایجنٹ',
+  'auth.defaultAgent': '{name} (ڈیفالٹ)',
 
   // ----- Tournament page -----
   'tournament.all': 'تمام ٹورنامنٹس',

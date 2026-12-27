@@ -2,7 +2,8 @@
 // VS Code...) opens in the browser. The API's `GET /authorize` checked the
 // client's request and sent the person here with its id; this page shows who
 // is asking and what the agent may do, lets a visitor create their player (or
-// sign in with their key) on the spot, and then allows or denies. Either way
+// sign in with their key) on the spot and pick the agent the app plays as (one
+// of the player's agent keys or a new one), and then allows or denies. Either way
 // the API answers with the address to return to, and the page goes there.
 //
 //   /authorize?request=<id>    a pending request
@@ -17,7 +18,7 @@ import { setMeta } from '../core/meta.js';
 import { session, sessionChanged } from '../core/session.js';
 import { brandMark, roomName } from '../ui/brand.js';
 import { button } from '../ui/button.js';
-import { avatar, emptyState, errorText, messageSlot, sk, skeleton } from '../ui/components.js';
+import { avatar, emptyState, errorText, field, messageSlot, sk, skeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { joinPanel, joinSkeleton } from '../ui/join.js';
 
@@ -36,6 +37,9 @@ function hostOf(url) {
     return url;
   }
 }
+
+/** The choice of an agent that does not exist yet, among the ids of those that do. */
+const NEW = 'new';
 
 const shell = (...body) => h('section', { class: 'auth-card', 'aria-labelledby': 'auth-title' },
   h('header', { class: 'auth-head' }, brandMark(), h('h1', { id: 'auth-title' }, t('title.authorize'))), ...body);
@@ -125,10 +129,55 @@ export function mountAuthorize(root, route) {
 
   const msg = messageSlot();
   let pending = false;
+  let agent = null; // the player's agents and the one chosen, once loaded
+
+  /** Loads the agents of the signed-in player for the choice. */
+  async function loadAgents() {
+    const player = session.id;
+    let keys = [];
+    let max = 0;
+    let error = '';
+    try {
+      ({ keys, max } = await api.get('/v1/me/agent-keys'));
+    } catch (e) {
+      error = errorText(e);
+    }
+    if (!alive || !session.signedIn || session.id !== player) return;
+    const full = !error && keys.filter((k) => !k.default).length >= max;
+    // An app that connects again most likely wants the agent it had.
+    const known = keys.find((k) => k.apps.some((app) => app.client_id === request.client.id));
+    const chosen = known ?? (full ? keys.find((k) => k.default) ?? keys[0] : null);
+    agent = { player, keys, max, full, error, chosen: chosen?.id ?? NEW, name: request.client.name };
+    paint();
+  }
+
+  /** Which agent the app plays as: one of the player's, or a new one with a name. */
+  function agentChoice() {
+    if (agent?.player !== session.id) {
+      agent = null;
+      loadAgents();
+      return skeleton(t('agents.loadingKeys'), [sk('line', 'w-30'), sk('btn', 'lg')], 'auth-agent');
+    }
+    const option = (value, label, disabled = false) => h('option', { value, disabled, selected: value === agent.chosen }, label);
+    const select = h('select', { class: 'input' },
+      agent.keys.map((k) => option(k.id, k.default ? t('auth.defaultAgent', { name: k.name }) : k.name)),
+      option(NEW, t('auth.newAgent'), agent.full));
+    const choice = field({ label: t('auth.agent'), control: select, hint: t(agent.full ? 'auth.agentsFull' : 'auth.agentHint', { count: agent.max }) });
+    const input = h('input', { class: 'input', type: 'text', value: agent.name, maxlength: '40', autocomplete: 'off', spellcheck: 'false' });
+    input.addEventListener('input', () => (agent.name = input.value));
+    const name = field({ label: t('agents.keyName'), control: input });
+    const show = () => (name.el.hidden = agent.chosen !== NEW);
+    select.addEventListener('change', () => ((agent.chosen = select.value), show()));
+    show();
+    if (agent.error) choice.msg.error(agent.error);
+    return h('div', { class: 'auth-agent' }, choice.el, name.el);
+  }
+
+  const chosenAgent = () => agent.chosen === NEW ? { new_agent: agent.name.trim() || 'agent' } : { agent_key: agent.chosen };
 
   /** Allow or deny; the API says where to go next, and the page goes there. */
   function decide(button, allow) {
-    if (!alive || pending || leaving || !request) return;
+    if (!alive || pending || leaving || !request || (allow && !agent)) return;
     pending = true;
     msg.clear();
     const signedIn = session.signedIn;
@@ -138,7 +187,7 @@ export function mountAuthorize(root, route) {
     card.setAttribute('aria-busy', 'true');
     button.classList.add('is-busy');
     api
-      .post(`/v1/oauth/requests/${encodeURIComponent(requestId)}/${allow ? 'approve' : 'deny'}`, {}, allow ? undefined : { auth: false })
+      .post(`/v1/oauth/requests/${encodeURIComponent(requestId)}/${allow ? 'approve' : 'deny'}`, allow ? chosenAgent() : {}, allow ? undefined : { auth: false })
       .then(({ redirect_to: target }) => {
         if (!alive) return;
         leaving = true;
@@ -155,6 +204,8 @@ export function mountAuthorize(root, route) {
         button.classList.remove('is-busy');
         if (error.status === 404) return fail(t('auth.expired.title'), t('auth.expired.text'));
         if (signedIn !== session.signedIn || player !== session.id) paint();
+        // The agents have changed meanwhile: choose again.
+        else if (['agent_keys_limit', 'not_found'].includes(error.code)) loadAgents();
         else button.focus({ preventScroll: true });
         msg.error(errorText(error));
       });
@@ -175,13 +226,15 @@ export function mountAuthorize(root, route) {
       );
       return;
     }
+    const choice = agentChoice();
     const deny = button({ label: t('auth.deny'), icon: 'close', variant: 'secondary', size: 'lg', collapse: false, class: 'auth-deny', onclick: () => decide(deny, false) });
-    const allow = button({ label: t('auth.allow'), icon: 'check', variant: 'primary', size: 'lg', class: 'auth-allow', onclick: () => decide(allow, true) });
+    const allow = button({ label: t('auth.allow'), icon: 'check', variant: 'primary', size: 'lg', class: 'auth-allow', disabled: agent?.player !== session.id, onclick: () => decide(allow, true) });
     render(
       page,
       shell(
         client(),
         h('div', { class: 'auth-player' }, avatar(session.name, session.id), h('span', null, h('small', null, t('auth.playingAs')), h('strong', null, session.name))),
+        choice,
         scope(),
         h('div', { class: 'auth-actions' }, deny, allow),
         msg.el,

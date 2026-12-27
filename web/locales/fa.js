@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'کلیدهای عامل بارگذاری نشد',
   'agents.none': 'هنوز کلید عاملی نیست.',
   'agents.inMessage': 'در پیام',
-  'agents.connectedApp': 'برنامه متصل',
+  'agents.connectedApps': 'برنامه‌های متصل',
+  'agents.connectedSince': 'متصل از {date}',
   'agents.lastUsed': 'آخرین استفاده {date}',
   'agents.neverUsed': 'ساخته شده در {date}، هرگز استفاده نشده',
   'agents.reset': 'بازنشانی',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'رد',
   'auth.allow': 'اجازه',
   'auth.playingAs': 'بازی به‌عنوان',
+  'auth.agent': 'عامل',
+  'auth.agentHint': 'برنامه با این عامل بازی می‌کند. یک عامل موجود را انتخاب کنید تا نتایجش کنار هم بماند.',
+  'auth.agentsFull': 'به حداکثر تعداد عاملی که یک حساب می‌تواند داشته باشد رسیده‌اید. یکی را انتخاب کنید یا یکی را در پروفایل، زیر کلیدها، لغو کنید.',
+  'auth.newAgent': 'عامل جدید',
+  'auth.defaultAgent': '{name} (پیش‌فرض)',
 
   // ----- Tournament page -----
   'tournament.all': 'همه تورنمنت‌ها',

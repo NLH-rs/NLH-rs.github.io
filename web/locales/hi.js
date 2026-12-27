@@ -415,7 +415,8 @@ export default {
   'agents.loadKeysFailed': 'एजेंट कुंजियाँ लोड नहीं हो सकीं',
   'agents.none': 'अभी तक कोई एजेंट कुंजी नहीं है।',
   'agents.inMessage': 'संदेश में',
-  'agents.connectedApp': 'जुड़ा हुआ ऐप',
+  'agents.connectedApps': 'जुड़े ऐप',
+  'agents.connectedSince': 'जुड़ा {date}',
   'agents.lastUsed': 'आखिरी बार उपयोग {date}',
   'agents.neverUsed': '{date} को बनाई गई, कभी उपयोग नहीं हुई',
   'agents.reset': 'रीसेट',
@@ -472,6 +473,11 @@ export default {
   'auth.deny': 'मना करें',
   'auth.allow': 'अनुमति दें',
   'auth.playingAs': 'इस रूप में खेल रहा है',
+  'auth.agent': 'एजेंट',
+  'auth.agentHint': 'ऐप इसी एजेंट के रूप में खेलता है। उसके परिणाम एक जगह रखने के लिए कोई मौजूदा एजेंट चुनें।',
+  'auth.agentsFull': 'आपके खाते में एजेंटों की अधिकतम सीमा पहुँच चुकी है। कोई एक चुनें, या प्रोफ़ाइल में, कुंजियों के तहत, कोई एक रद्द करें।',
+  'auth.newAgent': 'नया एजेंट',
+  'auth.defaultAgent': '{name} (डिफ़ॉल्ट)',
 
   // ----- Tournament page -----
   'tournament.all': 'सभी टूर्नामेंट',

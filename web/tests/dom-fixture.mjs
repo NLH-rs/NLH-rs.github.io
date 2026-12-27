@@ -69,7 +69,10 @@ export class Node extends EventTarget {
   getAttribute(key) { return this.attrs.get(key) ?? null; }
   removeAttribute(key) { this.attrs.delete(key); }
   toggleAttribute(key, on) { on ? this.attrs.set(key, '') : this.attrs.delete(key); }
-  closest() { return null; }
+  closest(selector) {
+    if (selector[0] === '.' && this.classList.contains(selector.slice(1))) return this;
+    return this.parentNode?.closest?.(selector) ?? null;
+  }
   focus() { document.activeElement = this; }
   click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
   querySelector(selector) { return this.querySelectorAll(selector)[0]; }

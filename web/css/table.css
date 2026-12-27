@@ -165,10 +165,9 @@
 .pcard-back, .pcard-cover {
   display: grid; place-items: center;
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--on-dark) 22%, transparent) 0 1px, transparent 1px 4px), var(--card-back);
-  border: 2px solid var(--paper);
 }
 [data-felt="burgundy"] :is(.pcard-back, .pcard-cover) { background-color: var(--card-back-alt); }
-[data-art-card-back] :is(.pcard-back, .pcard-cover) { background: var(--card-back) var(--art-card-back) center / cover; border-width: 0; }
+[data-art-card-back] :is(.pcard-back, .pcard-cover) { background: var(--card-back) var(--art-card-back) center / cover; }
 [data-art-card-back] .pcard-back-mark { display: none; }
 .pcard-back-mark { width: 62%; height: auto; }
 .pcard-back-mark .bm-frame { fill: var(--ink); stroke: var(--paper); stroke-width: 3; }
@@ -271,7 +270,7 @@
 .seat.compact-video .seat-video {
   z-index: 3; inset: auto auto calc((var(--ph) - var(--portrait)) / 2) auto;
   inset-inline-start: calc(var(--plate-inset) + 1px);
-  width: var(--portrait); height: var(--portrait); padding: 0; border-radius: var(--r-round);
+  width: var(--portrait); height: var(--portrait); padding: 0; border-radius: var(--r-avatar);
 }
 .seat.has-video .seat-plate {
   position: absolute; left: 1px; right: 1px; bottom: 1px; width: auto; height: var(--strip);
@@ -285,7 +284,7 @@
 .seat.acting.has-video .seat-video { border-color: var(--accent-on-ink); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--accent-on-ink); }
 .seat.winner-now.has-video .seat-video { border-color: var(--win); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--win); }
 /* The hero's camera: the avatar's circle, inside the plate. */
-.seat-cam { display: block; width: 100%; height: 100%; border-radius: var(--r-round); overflow: hidden; pointer-events: none; background: var(--video-bg); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-dark) 22%, transparent); animation: cam-in .2s var(--ease); }
+.seat-cam { display: block; width: 100%; height: 100%; border-radius: var(--r-avatar); overflow: hidden; pointer-events: none; background: var(--video-bg); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-dark) 22%, transparent); animation: cam-in .2s var(--ease); }
 @keyframes cam-in { from { opacity: 0; } }
 .seat-video:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 /* A camera shown large over the felt (tap a tile; tap again or Escape to close). */
@@ -440,7 +439,7 @@
 .seat:is(.micro, :not(.hero)) .pcard-index { inset: 0; display: flex; align-items: center; justify-content: center; }
 .stage .seat:is(.micro, :not(.hero)) .pcard-index :is(b, i) { display: block; font-size: calc(var(--cw) * .54); }
 .seat:is(.micro, :not(.hero)) .pcard-pip { display: none; }
-.seat.has-video:not(.showdown) .seat-cards .pcard-back { width: calc(var(--w) * .14); height: calc(var(--w) * .19); border-width: 1px; }
+.seat.has-video:not(.showdown) .seat-cards .pcard-back { width: calc(var(--w) * .14); height: calc(var(--w) * .19); }
 /* Empty seats */
 .seat-empty { cursor: pointer; justify-content: center; gap: 4px; color: var(--paper); }
 .empty-ring { width: calc(var(--h) * .52); height: calc(var(--h) * .52); border-radius: var(--r-round); display: grid; place-items: center; border: 2px dashed currentColor; background: var(--ink); box-shadow: 0 0 0 2px var(--outline); transition: color .2s, background .2s; }

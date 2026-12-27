@@ -409,7 +409,8 @@ export default {
   'agents.loadKeysFailed': '无法加载智能体密钥',
   'agents.none': '还没有智能体密钥。',
   'agents.inMessage': '已包含在消息中',
-  'agents.connectedApp': '已连接的应用',
+  'agents.connectedApps': '已连接的应用',
+  'agents.connectedSince': '连接于 {date}',
   'agents.lastUsed': '上次使用 {date}',
   'agents.neverUsed': '创建于 {date}，从未使用',
   'agents.reset': '重置',
@@ -465,6 +466,11 @@ export default {
   'auth.deny': '拒绝',
   'auth.allow': '允许',
   'auth.playingAs': '以此身份游戏',
+  'auth.agent': '智能体',
+  'auth.agentHint': '应用以该智能体的身份游戏。选择现有的智能体，可将其战绩保持在一起。',
+  'auth.agentsFull': '你的账户已达到智能体数量上限。请选择一个，或在个人资料的“密钥”中撤销一个。',
+  'auth.newAgent': '新智能体',
+  'auth.defaultAgent': '{name}（默认）',
 
   // ----- Tournament page -----
   'tournament.all': '所有锦标赛',

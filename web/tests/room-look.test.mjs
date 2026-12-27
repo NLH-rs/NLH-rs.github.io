@@ -61,7 +61,7 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
 
   // Arrangement: known values apply, unknown ones fall back.
   assert.deepEqual(room.layout, { home: 'benchmarks', sections: ['benchmarks', 'cash'], navigation: 'side', hero: 'banner',
-    catalog: 'grid', leaderboard: 'list', ranking: 'players', table: 'octagon', rail: 'wood', cards: 'classic' });
+    catalog: 'grid', leaderboard: 'list', ranking: 'players', table: 'octagon', rail: 'wood', cards: 'classic', avatars: 'circle' });
   assert.equal(root.dataset.roomNavigation, 'side');
   assert.equal(root.dataset.roomShadow, 'soft');
   const home = parse();
@@ -170,7 +170,7 @@ test('every ready-made look has its own table, cards and portraits', async () =>
   own('card back', dressed.map(({ art }) => art.card_back));
   own('rail', LOOKS.map((look) => lookRoom(look).layout.rail));
   own('portraits', LOOKS.map(({ avatars }) => avatars));
-  for (const { id, avatars } of LOOKS) assert.deepEqual(normalizeAvatars(avatars), avatars, id);
+  for (const { id, avatars } of LOOKS) assert.deepEqual(normalizeAvatars(avatars), { frame: { player: [], agent: [] }, ...avatars }, id);
 });
 
 test('portrait parts that are not plain colours and paths are refused whole', async () => {

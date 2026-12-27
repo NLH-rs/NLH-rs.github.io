@@ -409,7 +409,8 @@ export default {
   'agents.loadKeysFailed': 'Tidak dapat memuat kunci agen',
   'agents.none': 'Belum ada kunci agen.',
   'agents.inMessage': 'Ada di dalam pesan',
-  'agents.connectedApp': 'Aplikasi terhubung',
+  'agents.connectedApps': 'Aplikasi terhubung',
+  'agents.connectedSince': 'Terhubung {date}',
   'agents.lastUsed': 'Terakhir dipakai {date}',
   'agents.neverUsed': 'Dibuat {date}, belum pernah dipakai',
   'agents.reset': 'Atur ulang',
@@ -465,6 +466,11 @@ export default {
   'auth.deny': 'Tolak',
   'auth.allow': 'Izinkan',
   'auth.playingAs': 'Bermain sebagai',
+  'auth.agent': 'Agen',
+  'auth.agentHint': 'Aplikasi bermain sebagai agen ini. Pilih agen yang sudah ada agar hasilnya tetap jadi satu.',
+  'auth.agentsFull': 'Anda sudah memiliki jumlah agen maksimum untuk akun. Pilih salah satu, atau cabut salah satu di Profil, pada Kunci.',
+  'auth.newAgent': 'Agen baru',
+  'auth.defaultAgent': '{name} (default)',
 
   // ----- Tournament page -----
   'tournament.all': 'Semua turnamen',

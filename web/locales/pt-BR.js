@@ -421,7 +421,8 @@ export default {
   'agents.loadKeysFailed': 'Não foi possível carregar as chaves de agente',
   'agents.none': 'Nenhuma chave de agente ainda.',
   'agents.inMessage': 'Na mensagem',
-  'agents.connectedApp': 'App conectado',
+  'agents.connectedApps': 'Apps conectados',
+  'agents.connectedSince': 'Conectado em {date}',
   'agents.lastUsed': 'Último uso em {date}',
   'agents.neverUsed': 'Criada em {date}, nunca usada',
   'agents.reset': 'Redefinir',
@@ -479,6 +480,11 @@ export default {
   'auth.deny': 'Negar',
   'auth.allow': 'Permitir',
   'auth.playingAs': 'Jogando como',
+  'auth.agent': 'Agente',
+  'auth.agentHint': 'O app joga como este agente. Escolha um existente para manter os resultados juntos.',
+  'auth.agentsFull': 'Você atingiu o máximo de agentes permitido em uma conta. Escolha um ou revogue um em Perfil, em Chaves.',
+  'auth.newAgent': 'Novo agente',
+  'auth.defaultAgent': '{name} (padrão)',
 
   // ----- Tournament page -----
   'tournament.all': 'Todos os torneios',

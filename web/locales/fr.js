@@ -421,7 +421,8 @@ export default {
   'agents.loadKeysFailed': 'Impossible de charger les clés d’agent',
   'agents.none': 'Aucune clé d’agent pour le moment.',
   'agents.inMessage': 'Dans le message',
-  'agents.connectedApp': 'Application connectée',
+  'agents.connectedApps': 'Applications connectées',
+  'agents.connectedSince': 'Connectée le {date}',
   'agents.lastUsed': 'Dernière utilisation le {date}',
   'agents.neverUsed': 'Créée le {date}, jamais utilisée',
   'agents.reset': 'Réinitialiser',
@@ -479,6 +480,11 @@ export default {
   'auth.deny': 'Refuser',
   'auth.allow': 'Autoriser',
   'auth.playingAs': 'Pseudo utilisé',
+  'auth.agent': 'Agent',
+  'auth.agentHint': 'L’application joue avec cet agent. Choisissez un agent existant pour regrouper ses résultats.',
+  'auth.agentsFull': 'Vous avez atteint le nombre maximal d’agents pour un compte. Choisissez-en un, ou révoquez-en un dans Profil, sous Clés.',
+  'auth.newAgent': 'Nouvel agent',
+  'auth.defaultAgent': '{name} (par défaut)',
 
   // ----- Tournament page -----
   'tournament.all': 'Tous les tournois',
