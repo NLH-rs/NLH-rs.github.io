@@ -5,6 +5,14 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-27
+
+- Dialogs no longer lie on top of each other: one opened from another takes its place in the same window, with a Back button. Watching cash tables from a game works like this.
+- The artwork of the headers of Cash games, Tournaments and the Leaderboard fills their whole height on every screen, behind the title, instead of standing at the bottom or above the title.
+- Every look has the same plain cloth with one line around the brand. The prints on the felt are gone, in the previews too, and so is `room.art.table`.
+- Shadows, outlines and the rings around cards and seats are finer on phones, and the edge of the table follows its size.
+- The middle of a cash table names the table only, without repeating its size.
+
 ## [0.40.0] - 2026-12-27
 
 This release needs a server of version 0.41 or later.

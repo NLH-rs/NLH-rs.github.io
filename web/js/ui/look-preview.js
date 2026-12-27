@@ -51,13 +51,14 @@ function header(look, name, { left, top }) {
   const { hero } = look.layout;
   const [x, y, width, height] = hero === 'banner' ? [left, top, WIDTH - left, 58] : [left + 9, top + 8, WIDTH - left - 18, 48];
   const art = roomArt('cash', look) ?? STOCK_HEADER;
-  // A poster's artwork stands at its end. The box has the artwork's shape: browsers centre an SVG in a wider one.
+  // As in css/lobby.css: the artwork is as high as the header, with the middle of a poster's at four fifths of the width.
   const span = hero === 'poster' ? height * POSTER_RATIO : width;
+  const start = hero === 'poster' ? width * 0.8 - span / 2 : 0;
   const clip = `look-hero-${++serial}`;
   return s('g', null,
     hero === 'plain' ? null : [box(hero, x, y, width, height),
       s('clipPath', { id: clip }, s('rect', { class: `lp-${hero}`, x, y, width, height })),
-      s('image', { href: art, x: x + width - span, y, width: span, height, 'clip-path': `url(#${clip})`, preserveAspectRatio: hero === 'banner' ? 'xMaxYMid slice' : 'xMaxYMax meet' })],
+      s('image', { href: art, x: x + start, y, width: span, height, 'clip-path': `url(#${clip})`, preserveAspectRatio: 'xMidYMid slice' })],
     label(hero === 'plain' ? 'title lp-on-page' : 'title', x + 11, y + 27, name),
     box('fill', x + 11, y + 34, 34, 7), box('ghost', x + 50, y + 34, 22, 7));
 }
@@ -92,7 +93,7 @@ function table(look, { left, top }) {
   const [bx, by] = [cx - 34, cy - 19];
   const [one, two, three, four] = PLAYERS;
   return [
-    pokerTable({ w: WIDTH, h: HEIGHT, felt, rail: RAIL, material: look.layout.rail, art: roomArt('table', look) }),
+    pokerTable({ w: WIDTH, h: HEIGHT, felt, rail: RAIL, material: look.layout.rail }),
     s('g', null,
       back(look, cx - a - 14, cy - 27), back(look, cx - a, cy - 27),
       ['A♠', 'K♥', '7♦'].map(([rank, suit], i) => face(look, bx + i * 24, by, rank, suit)),

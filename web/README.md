@@ -250,7 +250,7 @@ defaults are omitted and unsubmitted form edits are not in the URL.
 
 `css/tokens.css` is the only place that defines radii, borders, elevation and
 colours; its header comment states the rules (radius by element role, one
-border treatment per tier, the `--elev-1/2/3` ink-offset shadows). Components
+border treatment per tier, the `--elev-1/2/3` ink-offset shadows, finer on phones). Components
 use those role tokens and never a literal value. Every accent shade derives
 from `--accent-src`, and text on an accent fill is `--on-accent`, computed from
 the fill. Browsers without relative colour syntax get `--on-accent-fallback`

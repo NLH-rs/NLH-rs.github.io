@@ -34,7 +34,7 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
   });
   let answer = {
     name: 'llama.poker', money_mode: 'play', logo: file('logo.svg'),
-    art: { cash: file('cash.svg'), table: file('felt.svg'), card_face: file('face.svg'), card_back: file('back.svg'), pattern: 'https://cdn.example/x.svg', navigation: null },
+    art: { cash: file('cash.svg'), card_face: file('face.svg'), card_back: file('back.svg'), pattern: 'https://cdn.example/x.svg', navigation: null },
     fonts: [{ family: 'Room Sans', src: file('sans.woff2'), weight: '200 800' }, { family: 'Evil', src: 'https://cdn.example/x.woff2' }],
     layout: { home: 'benchmarks', sections: ['benchmarks', 'cash', 'nonsense'], navigation: 'side', hero: 'banner', table: 'octagon', rail: 'wood', cards: 'triangle' },
     avatars: { colors: [[{ skin: '#112233' }]], player: [[[{ d: 'M0 0h64v64z', fill: 'skin' }]]], agent: [[[]]] },
@@ -74,7 +74,7 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
 
   // Artwork and fonts come from the room's server and nowhere else.
   assert.equal(roomLogo(), SERVER + file('logo.svg'));
-  assert.equal(roomArt('table'), SERVER + file('felt.svg'));
+  assert.equal(roomArt('card_face'), SERVER + file('face.svg'));
   assert.equal(style.get('--art-cash'), `url("${SERVER}${file('cash.svg')}")`);
   assert.ok(root.hasAttribute('data-art-card-back') && root.hasAttribute('data-art-card-face'));
   assert.ok(!style.has('--art-pattern') && !root.hasAttribute('data-art-pattern'), 'a third-party image is refused');
@@ -130,14 +130,14 @@ test('a room reshapes the client from its data alone, and leaves no trace when i
   assert.deepEqual(room.layout.sections, ['cash', 'cashier']);
   assert.equal(room.layout.table, neon.layout.table);
   assert.equal(style.get('--bg'), neon.theme.dark.bg);
-  assert.match(roomArt('table'), /^data:image\/svg\+xml,/);
+  assert.match(roomArt('card_back'), /^data:image\/svg\+xml,/);
 
   // A room with its own look, or an older server that cannot say, is shown as it is.
   for (const themed of [true, undefined]) {
     answer = { name: 'Own', themed, theme: { dark: { bg: '#abcdef' } } };
     await loadRoom();
     assert.equal(style.get('--bg'), '#abcdef');
-    assert.equal(roomArt('table'), null);
+    assert.equal(roomArt('card_back'), null);
     assert.equal(room.layout.table, 'racetrack');
   }
 });
@@ -166,7 +166,6 @@ test('every ready-made look has its own table, cards and portraits', async () =>
   const { lookRoom } = await import('../js/core/room.js');
   const own = (name, values) => assert.equal(new Set(values.map((value) => JSON.stringify(value))).size, values.length, `${name}: no two looks share one`);
   const dressed = LOOKS.slice(1);
-  own('table', dressed.map(({ art }) => art.table));
   own('card back', dressed.map(({ art }) => art.card_back));
   own('rail', LOOKS.map((look) => lookRoom(look).layout.rail));
   own('portraits', LOOKS.map(({ avatars }) => avatars));

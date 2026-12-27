@@ -13,32 +13,25 @@
 /* HERO */
 /* The hazard stripes beside the tagline belong to the hard-shadowed looks; the others draw a fine rule. */
 [data-room-shadow]:not([data-room-shadow="offset"]) .poster-type p::before { height: 2px; background: currentColor; }
+/* A banner's artwork covers the header; its subject stays at three quarters of the width. */
 [data-room-hero="banner"] .poster {
-  container-type: inline-size; display: grid; align-content: center;
-  min-height: clamp(180px, 22vw, 280px);
-  background-position: 100% 50%; background-size: cover;
+  --subject: 76.5; --stand: 76.5;
+  display: grid; align-content: center; min-height: clamp(150px, 22vw, 280px);
 }
-[data-room-hero="banner"] .poster-type { width: min(100%, 46rem); padding-block: clamp(18px, 3vw, 40px); }
-[data-room-hero="banner"] .poster h1 { font-size: clamp(32px, 5cqi, 64px); line-height: .98; margin-block: 10px 18px; max-width: none; }
-[data-room-hero="banner"] .poster .totals { max-width: none; }
+[data-room-hero="banner"] .poster::before { background-size: cover; }
+[data-room-hero="banner"] .poster-type { width: min(100%, 46rem); padding-block: clamp(16px, 3vw, 40px); }
+[data-room-hero="banner"] .poster h1 { font-size: clamp(28px, 5cqi, 64px); line-height: .98; margin-block: 10px clamp(12px, 1.6vw, 18px); }
+/* Right to left the type is on the artwork's side, so the artwork is mirrored. */
+[dir="rtl"][data-room-hero="banner"] .poster { --fade: 90deg; }
+[dir="rtl"][data-room-hero="banner"] .poster::before { scale: -1 1; }
 [data-room-hero="plain"] .poster { background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text); }
+[data-room-hero="plain"] .poster::before { content: none; }
 [data-room-hero="plain"] .poster-type { width: 100%; padding: 0; }
 [data-room-hero="plain"] .poster-leaderboard .rank-share { color: var(--text); inset-block-start: 0; right: 0; }
-/* Right to left the type is on the artwork's side, so the artwork is mirrored. */
-[dir="rtl"][data-room-hero="banner"] .poster { position: relative; isolation: isolate; background-image: none; }
-[dir="rtl"][data-room-hero="banner"] .poster::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; scale: -1 1;
-  background: var(--poster-art) no-repeat 100% 50% / cover;
-}
-/* No room for type beside the artwork: the artwork goes above it. */
-@media (max-width: 650px) {
-  [data-room-hero="banner"] .poster { min-height: 0; padding-block-start: 32vw; background-size: auto 32vw; background-position: 100% 0; background-color: var(--hero); }
-  [dir="rtl"][data-room-hero="banner"] .poster::before { background-size: auto 32vw; background-position: 100% 0; }
-  [data-room-hero="banner"] .poster-type { padding-block: 14px 16px; }
-}
 @media (max-height: 480px) {
-  [data-room-hero="banner"] .poster { min-height: 0; padding-block-start: 0; background-size: cover; }
-  [data-room-hero="banner"] .poster h1 { font-size: 26px; }
+  [data-room-hero="banner"] .poster { min-height: 0; }
+  [data-room-hero="banner"] .poster-type { padding-block: 10px; }
+  [data-room-hero="banner"] .poster h1 { font-size: 26px; margin-block: 3px 6px; }
 }
 
 /* PODIUM: the first three of the leaderboard (js/screens/benchmarks.js sets

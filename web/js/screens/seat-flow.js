@@ -136,7 +136,6 @@ export function gameDetail(g) {
   function watchButton({ block = false } = {}) {
     // Beside a main action it is just its icon (the pane is narrow); alone it has its words.
     const watch = button({ label: t('lobby.watch'), icon: 'eye', size: 'lg', block, iconOnly: !block, class: 'detail-watch' });
-    watch.setAttribute('aria-haspopup', 'dialog');
     watch.addEventListener('click', () => {
       spectators ??= openSpectators('cash', { scope: g.id, opener: watch, onClose: () => { spectators = null; } });
     });

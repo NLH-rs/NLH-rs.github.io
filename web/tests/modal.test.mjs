@@ -114,6 +114,50 @@ test('an infinite animation inside the body never keeps a closed modal on the pa
   assert.equal(dialogs().length, 0);
 });
 
+test('a dialog opened from another one is a page of the same window', () => {
+  const log = [];
+  const button = new Node('button');
+  const first = openModal({ title: 'Game', body: [button], className: 'seat-sheet', opener: null, onClose: (why) => log.push(`game ${why}`) });
+  const watch = () => openModal({ title: 'Watch', className: 'spectator-modal', size: 'lg', opener: button, onClose: (why) => log.push(`watch ${why}`) });
+  const [dialog] = dialogs();
+  const shown = () => dialog.querySelectorAll('.modal-head').filter((head) => !head.hidden);
+
+  let second = watch();
+  assert.equal(second.el, first.el);
+  assert.equal(dialogs().length, 1);
+  assert.equal(shown().length, 1);
+  assert.equal(shown()[0].querySelector('h2').textContent, 'Watch');
+  assert.ok(dialog.classList.contains('spectator-modal') && !dialog.classList.contains('seat-sheet'));
+  assert.equal(dialog.dataset.size, 'lg');
+  assert.equal(dialog.getAttribute('aria-labelledby'), shown()[0].querySelector('h2').id);
+
+  // A header that changes behind the page shows when it is left.
+  first.update({ title: 'Renamed' });
+  assert.equal(shown()[0].querySelector('h2').textContent, 'Watch');
+  const back = shown()[0].querySelector('.modal-back');
+  assert.equal(back.getAttribute('aria-label'), t('common.back'));
+  back.click();
+  assert.equal(shown()[0].querySelector('h2').textContent, 'Renamed');
+  assert.equal(shown()[0].querySelector('.modal-back'), undefined, 'the first page has nowhere to go back to');
+  assert.ok(dialog.classList.contains('seat-sheet') && dialog.dataset.size === 'md');
+  assert.equal(document.activeElement, button);
+
+  // Esc leaves one page, the handle of a page takes the later ones with it.
+  watch();
+  dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+  assert.equal(dialogs().length, 1);
+  second = watch();
+  second.close();
+  second.close();
+  assert.deepEqual(log, ['watch dismiss', 'watch dismiss', 'watch api']);
+
+  // The close button closes the window with all its pages.
+  watch();
+  shown()[0].querySelector('.modal-close').click();
+  assert.equal(dialogs().length, 0);
+  assert.deepEqual(log.slice(3), ['watch dismiss', 'game dismiss']);
+});
+
 test('the shared styles lock page scroll, honour reduced motion and keep language cells equal', () => {
   const css = readFileSync(new URL('../css/shell.css', import.meta.url), 'utf8');
   assert.match(css, /html:has\(dialog\.modal:modal\) \{ overflow: hidden; \}/);

@@ -106,7 +106,7 @@ test('a short balance shows the deposit panel on the page, not a button that ope
   assert.match(detail.el.querySelector('.dp-min').textContent, /Min\./);
   assert.match(detail.el.querySelector('.detail-short-notice').textContent, /Not enough balance/);
   assert.equal(detail.el.querySelector('.detail-body').querySelector('[aria-haspopup]'), undefined);
-  assert.equal(detail.el.querySelector('.detail-watch').getAttribute('aria-haspopup'), 'dialog');
+  assert.ok(detail.el.querySelector('.detail-watch'), 'the tables can be watched from the same window');
   assert.equal(detail.el.querySelector('.detail-main').disabled, true);
 });
 

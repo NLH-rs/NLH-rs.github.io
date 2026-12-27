@@ -90,7 +90,7 @@ export function mountHand(root, route) {
   let showdown = null; // its sequence on the result step: { index, phase, stop }
   const stopWarmingSounds = warmTableSounds();
 
-  const backLink = h('a', { class: 'icon-btn rbar-back', 'aria-label': t('replay.back') }, icon('back'));
+  const backLink = h('a', { class: 'icon-btn rbar-back', 'aria-label': t('common.back') }, icon('back'));
   const title = h('div', { class: 'tbar-title rbar-title' }, sk('line'));
   const soundButton = replayKey('icon-btn rbar-sound', null, t('table.sound'), () => setPref('sound', !prefs.sound));
   const shareButton = replayKey('icon-btn', 'share', t('replay.share'), share);
@@ -525,7 +525,7 @@ export function mountHand(root, route) {
     render(title, h('strong', null, t('hands.number', { number: fmtInt(hand.hand_number) })), h('span', null, t('replay.where', { where, when: fmtWhen(hand.ended_at) })));
     const to = hand.tournament ? href('tournament', hand.tournament) : href('table', hand.table);
     backLink.setAttribute('href', linkHref(to));
-    nameControl(backLink, hasNavigated() ? t('replay.back') : hand.tournament ? t('table.backToTournament') : t('replay.backToTable'));
+    nameControl(backLink, hasNavigated() ? t('common.back') : hand.tournament ? t('table.backToTournament') : t('replay.backToTable'));
   }
 
   backLink.addEventListener('click', (event) => {

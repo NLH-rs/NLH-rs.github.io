@@ -32,6 +32,11 @@
    Pressing an element moves it by its own offset and drops it to --elev-0.
    A room may cast them soft, as a glow or not at all (data-room-shadow).
 
+   COMPACT. On a phone (narrow or short) the same shadows and outlines would
+   weigh more against smaller cards and buttons: the elevation is halved
+   (--relief), no outline is wider than --edge-max, and a game piece has a
+   finer ring. This holds for every look and every kind of shadow.
+
    COLOUR. Everything accent-coloured derives from --accent-src (the room's
    colour or the visitor's pick); see ACCENT below. Fixed colours exist only as
    named semantic tokens: --ok/--warn/--danger/--info and --win, the --tint-*
@@ -66,15 +71,23 @@
   --r-sm: var(--r-inset);
   --r-btn: var(--r-control);
 
-  --bw: 2px;
+  /* Room's design sets the --edge and --lift-* lengths; components use --bw and --raise-*,
+     which a small screen makes finer (see COMPACT). */
+  --edge: 2px;
+  --edge-max: 8px;
+  --relief: 1;
+  --bw: min(var(--edge), var(--edge-max));
   --border-surface: var(--bw) solid var(--outline);
   --border-control: 1px solid var(--line);
   --border-inset: 1px solid var(--line);
   --frame: 0 0 0 var(--bw) var(--outline);
   --elev-0: 0 0 0 transparent;
-  --raise-control: 2px;
-  --raise-surface: 3px;
-  --raise-overlay: 5px;
+  --lift-control: 2px;
+  --lift-surface: 3px;
+  --lift-overlay: 5px;
+  --raise-control: calc(var(--lift-control) * var(--relief));
+  --raise-surface: calc(var(--lift-surface) * var(--relief));
+  --raise-overlay: calc(var(--lift-overlay) * var(--relief));
   --elev-1: var(--raise-control) var(--raise-control) 0 var(--outline);
   --elev-2: var(--raise-surface) var(--raise-surface) 0 var(--outline);
   --elev-3: var(--raise-overlay) var(--raise-overlay) 0 var(--outline);
@@ -134,6 +147,14 @@
   --safe-r: env(safe-area-inset-right, 0px);
 }
 
+/* COMPACT, see above. */
+@media (max-width: 650px), (max-height: 480px) {
+  :root, .look-scope {
+    --edge-max: 2px;
+    --relief: .5;
+    --piece: 0 0 0 1px var(--outline), var(--elev-1);
+  }
+}
 [dir="rtl"] { --dir: -1; }
 [data-room-headline] { --headline-track: -.025em; }
 [data-room-shadow="soft"] {

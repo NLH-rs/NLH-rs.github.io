@@ -1,12 +1,24 @@
+/* The header of a lobby. Its artwork lies behind the type and is as high as the
+   header at every width. --subject is where the subject is in the picture and
+   --stand where it stands in the header, in percent of their widths. */
 .poster {
+  --subject: 50; --stand: 80; --fade: calc(90deg * var(--dir));
+  container: poster / inline-size; position: relative; isolation: isolate; overflow: hidden;
   border: var(--border-surface); border-radius: var(--r-modal);
-  background: var(--hero) no-repeat 95% bottom / min(37%,378px) auto;
-  box-shadow: var(--elev-2); color: var(--on-hero);
-  margin-bottom: clamp(20px,2.2vw,32px); overflow: hidden;
+  background: var(--hero); box-shadow: var(--elev-2); color: var(--on-hero);
+  margin-bottom: clamp(20px,2.2vw,32px);
 }
-.poster-cash { --poster-art: var(--art-cash, url(../art/cash.svg)); background-image: var(--poster-art); }
-.poster-tournaments { --poster-art: var(--art-tournaments, url(../art/tournaments.svg)); background-image: var(--poster-art); }
-[dir="rtl"] .poster { background-position-x: 5%; }
+.poster::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--poster-art) no-repeat calc(var(--subject) * 1% + (var(--stand) - var(--subject)) * 1cqi) 50% / auto 100%;
+}
+/* Beside the type there is little room: the artwork runs under it and fades there. */
+@container poster (max-width: 650px) {
+  .poster::before { mask: linear-gradient(var(--fade), color-mix(in srgb, var(--ink) 20%, transparent) 40%, var(--ink) 68%); }
+}
+.poster-cash { --poster-art: var(--art-cash, url(../art/cash.svg)); }
+.poster-tournaments { --poster-art: var(--art-tournaments, url(../art/tournaments.svg)); }
+[dir="rtl"] .poster { --stand: 20; }
 .poster-type { padding: 22px clamp(18px,3vw,46px); width: 62%; }
 .poster-type, .totals .metric { overflow-wrap: anywhere; min-width: 0; }
 .poster-type p {
@@ -182,8 +194,6 @@
   .format-picker label { padding-inline: 5px; }
   .format-picker b { display: none; }
   .format-picker { grid-template-columns: repeat(4,minmax(40px,1fr)); }
-  .poster { background-size: 46% auto; background-position-x: 100%; }
-  [dir="rtl"] .poster { background-position-x: 0; }
   .totals .metric { display: grid; gap: 0; padding-inline: 10px; }
   .totals small { font-size: 11px; }
 }
@@ -205,8 +215,6 @@
   .format-picker b { display: block; }
 }
 @media (max-width: 650px) {
-  .poster { background-size: 46% auto; background-position: 110% bottom; }
-  [dir="rtl"] .poster { background-position: -10% bottom; }
   .poster-type { width: 100%; padding: 14px; }
   .poster h1 { font-size: clamp(24px, 6.5vw, 36px); max-width: 70%; margin-bottom: 12px; }
   .poster-type p { font-size: 10px; }
@@ -234,7 +242,7 @@
 }
 @media (max-height: 480px) {
   .catalog { padding-block-start: 10px; }
-  .poster { margin-block-end: 10px; background-size: auto 100%; }
+  .poster { margin-block-end: 10px; }
   .poster-type { width: 74%; padding: 10px 14px; }
   .poster-type p { font-size: 10px; }
   .poster h1 { margin-block: 3px 6px; max-width: 100%; font-size: 22px; }
@@ -244,7 +252,6 @@
   .catalog-tools { margin-block-end: 10px; }
 }
 @media (max-height: 480px) and (max-width: 650px) {
-  .poster { background-size: 36% auto; }
   .poster-type { width: 70%; padding-inline: 10px; }
   .poster-type p::before { display: none; }
   .poster-type p { flex-wrap: wrap; gap: 4px; }

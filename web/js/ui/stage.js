@@ -11,7 +11,7 @@
 //   board   five card elements (or slots), or null for no board. A card
 //           marked `is-win` or `is-dim` (the showdown) changes in place
 //   pot     the pot element, or null
-//   info    the table's own line under the brand (name, stakes, size), or
+//   info    the table's own line under the brand (its name; in a tournament the blinds), or
 //           null for the engine credit
 // }
 //
@@ -21,7 +21,7 @@
 
 import { h, render, vars } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { room, roomArt, roomLogo, roomSite } from '../core/room.js';
+import { room, roomLogo, roomSite } from '../core/room.js';
 import { BET_WIDTH, layoutTable } from '../poker/geometry.js';
 import { brandMark, ENGINE_NAME, roomName, roomTagline } from './brand.js';
 import { pokerTable } from './felt.js';
@@ -272,11 +272,10 @@ export function createStage({ scene, label = t('table.label'), corners = 0 }) {
 
     // The rail, a little wider than the seats' rail line needs: 4.4% of the short side, 12 to 26 px.
     const rail = Math.max(12, Math.min(26, Math.min(w, hgt) * 0.044));
-    const art = roomArt('table');
-    const nextFelt = `${geoKey},${rail},${material},${art}`;
+    const nextFelt = `${geoKey},${rail},${material}`;
     if (nextFelt !== feltKey) {
       feltKey = nextFelt;
-      render(feltSvg, pokerTable({ w, h: hgt, felt, rail, material, art }));
+      render(feltSvg, pokerTable({ w, h: hgt, felt, rail, material }));
     }
 
     // The skeleton (or anything else) a screen put in the centre is replaced once.

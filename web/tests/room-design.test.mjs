@@ -26,7 +26,7 @@ test('design roles apply numeric values only, and omitted values restore default
     layout: { page_width: 1440, gap: 'url(https://example.test)', control: 900 },
     elevation: { overlay: 12 },
   });
-  assert.deepEqual(Object.fromEntries(applied), { '--bw': '0px', '--r-surface': '32px', '--page-w': '1440px', '--raise-overlay': '12px' });
+  assert.deepEqual(Object.fromEntries(applied), { '--edge': '0px', '--r-surface': '32px', '--page-w': '1440px', '--lift-overlay': '12px' });
   applyRoomDesign(style, null);
   assert.equal(applied.size, 0);
 });

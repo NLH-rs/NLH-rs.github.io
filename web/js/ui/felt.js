@@ -1,5 +1,5 @@
 // The poker table itself: the floor's shadow, the rail in the look's material
-// (`[room.layout] rail`) and the felt with its nap, light and print. Drawn as
+// (`[room.layout] rail`) and the felt with its nap, light and line. Drawn as
 // vector shapes once per size for the stage and the pictures of the looks;
 // every colour comes from tokens (css/table.css).
 
@@ -84,9 +84,10 @@ const gradient = (tag, id, attributes, stops) => s(tag, { id, ...attributes },
 /**
  * The table on a canvas of `w` x `h` pixels. `felt`: its middle, half axes and
  * outline (`layoutTable`); `rail`: the rail's unit in pixels; `material`: one
- * of `MATERIALS`; `art`: the look's print on the felt, in place of the line.
+ * of `MATERIALS`. The cloth is the same plain one in every look: a single line,
+ * and the brand of js/ui/stage.js in the middle.
  */
-export function pokerTable({ w, h, felt, rail, material, art = null }) {
+export function pokerTable({ w, h, felt, rail, material }) {
   const { cx, cy, a, b, shape } = felt;
   const id = (name) => `table-${serial}-${name}`;
   serial += 1;
@@ -112,16 +113,15 @@ export function pokerTable({ w, h, felt, rail, material, art = null }) {
       s('pattern', { id: id('nap'), width: NAP_TILE, height: NAP_TILE, patternUnits: 'userSpaceOnUse' }, s('image', { href: NAP, width: NAP_TILE, height: NAP_TILE })),
       s('clipPath', { id: id('clip') }, s('path', { d: inner }))),
     s('path', { d: along(OUTER), class: 'table-shadow', filter: url('soft'), transform: `translate(0 ${rail * 0.5})` }),
-    s('path', { d: middle, class: 'rail-rim', 'stroke-width': breadth + 3 }),
+    s('path', { d: middle, class: 'rail-rim', 'stroke-width': breadth + rail * 0.12 }),
     s('path', { d: middle, class: 'rail-body', stroke: url('body'), 'stroke-width': breadth }),
     MATERIALS[material].map(band),
     s('path', { d: inner, class: 'felt', fill: url('felt') }),
     s('path', { d: inner, class: 'felt-nap', fill: paints.nap }),
     s('g', { 'clip-path': url('clip') },
-      art ? s('image', { href: art, x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2, preserveAspectRatio: 'none', class: 'felt-print' })
-        : s('path', { d: feltPath(cx, cy, rx * 0.8, ry * 0.74, shape), class: 'felt-line' }),
+      s('path', { d: feltPath(cx, cy, rx * 0.8, ry * 0.74, shape), class: 'felt-line' }),
       s('path', { d: inner, fill: url('lamp') }),
       // The rail stands above the cloth and shades its edge.
       s('path', { d: inner, class: 'felt-shade', filter: url('soft'), 'stroke-width': rail * 1.1, transform: `translate(0 ${rail * 0.25})` })),
-    s('path', { d: inner, class: 'rail-lip-under' }), s('path', { d: inner, class: 'rail-lip' }));
+    s('path', { d: inner, class: 'rail-lip-under', 'stroke-width': rail * 0.2 }), s('path', { d: inner, class: 'rail-lip', 'stroke-width': rail * 0.08 }));
 }

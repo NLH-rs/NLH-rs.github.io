@@ -63,7 +63,7 @@ await withBrowser({ api, exported, mode: 'path', csp: app.security.csp }, async 
     const shown = await run(`(() => {
       const root = document.documentElement, body = getComputedStyle(document.body), token = (name) => getComputedStyle(root).getPropertyValue(name).trim();
       return { theme: root.dataset.theme, nav: root.dataset.roomNavigation, shadow: root.dataset.roomShadow, bg: token('--bg'), text: body.color, font: body.fontFamily,
-        accent: token('--accent-src'), radius: token('--r-surface'), border: token('--bw'), control: token('--h'), mint: token('--tint-mint'),
+        accent: token('--accent-src'), radius: token('--r-surface'), border: token('--edge'), control: token('--h'), mint: token('--tint-mint'),
         title: document.title, blocked };
     })()`);
     assert.deepEqual(shown.blocked, [], look.name);

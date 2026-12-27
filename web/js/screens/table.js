@@ -150,10 +150,10 @@ export function mountTable(root, route) {
 
   // ----- rendering -----
 
-  /** The table's short line on the felt: its name and size (a tournament: the table and the blinds). */
+  /** The table's short line on the felt: its name (a tournament: the table and the blinds). */
   function tableInfo(m) {
     if (!m) return null;
-    if (kind === 'cash') return t('table.info', { name: m.name, size: m.config.seats === 2 ? t('table.headsUp') : t('table.max', { count: m.config.seats }) });
+    if (kind === 'cash') return m.name;
     return t('table.tourneyInfo', { table: tableNo + 1, blinds: `${fmtInt(m.config.small_blind)}/${fmtInt(m.config.big_blind)}` });
   }
 

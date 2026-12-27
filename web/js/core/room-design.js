@@ -2,7 +2,7 @@
 // Keys and bounds mirror the server's RoomDesign configuration.
 const design = {
   shape: {
-    border: ['--bw', 0, 8], inset: ['--r-inset', 0, 999], control_sm: ['--r-control-sm', 0, 999],
+    border: ['--edge', 0, 8], inset: ['--r-inset', 0, 999], control_sm: ['--r-control-sm', 0, 999],
     control: ['--r-control', 0, 999], control_lg: ['--r-control-lg', 0, 999],
     surface: ['--r-surface', 0, 999], modal: ['--r-modal', 0, 999], pill: ['--r-pill', 0, 999],
   },
@@ -12,7 +12,7 @@ const design = {
     control_sm: ['--h-sm', 28, 80], control: ['--h', 28, 80], control_lg: ['--h-lg', 28, 80],
   },
   elevation: {
-    control: ['--raise-control', 0, 24], surface: ['--raise-surface', 0, 24], overlay: ['--raise-overlay', 0, 24],
+    control: ['--lift-control', 0, 24], surface: ['--lift-surface', 0, 24], overlay: ['--lift-overlay', 0, 24],
   },
 };
 
