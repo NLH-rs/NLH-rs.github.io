@@ -1,44 +1,21 @@
-// The choice of a ready-made look (js/core/look-choice.js), on the page and in
-// the dialog where a visitor enters a room server, and on the profile of a room
-// without a look of its own. Choosing one restyles the page at once.
+// The choice of a ready-made look (js/core/look-choice.js), in the settings of a
+// room without a look of its own. Choosing one restyles the page at once.
 //
 // Where there is room all looks stand in a grid; a narrow container turns the
 // same radio group into a strip that swipes (scroll snapping, css/looks.css),
 // with a dot per look.
 
-import { h, render } from '../core/dom.js';
+import { h } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { chosenLook } from '../core/look-choice.js';
 import { LOOKS } from '../core/looks.js';
-import { prefs, setPref } from '../core/prefs.js';
 import { chooseLook, lookRoom, room } from '../core/room.js';
 import { API_ORIGIN } from '../core/server.js';
-import { segmented } from './components.js';
 import { icon } from './icons.js';
 import { lookCast, lookPreview } from './look-preview.js';
 import { navigateChoices } from './navigation.js';
 
-const THEMES = [['system', 'monitor'], ['dark', 'moon'], ['light', 'sun']];
-
-/** Dark, light or the device's: the other half of a look. */
-function themeSwitch() {
-  const slot = h('div', { class: 'look-theme' });
-  function paint() {
-    render(slot, segmented({
-      label: t('pref.theme'), value: prefs.theme, items: THEMES.map(([key, glyph]) => ({ key, icon: glyph, label: t(`pref.theme.${key}`) })),
-      onChange: (theme) => {
-        setPref('theme', theme);
-        paint();
-        slot.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
-      },
-    }));
-  }
-  paint();
-  return slot;
-}
-
-/** `theme`: include the light and dark switch, where the page has none in reach. */
-export function lookPicker({ theme = false } = {}) {
+export function lookPicker() {
   const cards = LOOKS.map((look) => {
     const dressed = lookRoom(look);
     return h('button', {
@@ -88,7 +65,7 @@ export function lookPicker({ theme = false } = {}) {
   paint();
   const own = API_ORIGIN && room.themed;
   return h('section', { class: 'look-picker' },
-    h('div', { class: 'look-head' }, h('h2', null, t('look.title')), theme ? themeSwitch() : null),
+    h('h2', null, t('look.title')),
     h('p', { class: 'look-hint' }, t(own ? 'look.roomOwn' : 'look.hint')),
     strip, dots);
 }

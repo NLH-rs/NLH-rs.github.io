@@ -13,7 +13,8 @@
 //   /benchmarks                 player leaderboard
 //   /cashier[/<tab>]            balances, deposit, withdraw, history
 //   /admin                      read-only operator dashboard
-//   /profile                    account and settings
+//   /profile                    account, keys and invitations
+//   /settings                   everything the visitor may set, and the room server
 //   /authorize?request=<id>     an AI agent asks to connect (OAuth consent)
 //   anything else               the "not found" screen (also for an <id>
 //                               that is not a UUID: no such game can exist)
@@ -103,7 +104,8 @@ export function parse(page = location, hash = hashRouting, stripServer = crossOr
     case 'cashier':
       return c === undefined && b === undefined ? { ...base, name: 'cashier', tab: a ?? 'balances', canonical: null } : notFound;
     case 'profile':
-      return a === undefined ? { ...base, name: 'profile', canonical: null } : notFound;
+    case 'settings':
+      return a === undefined ? { ...base, name: head, canonical: null } : notFound;
     case 'admin':
       return a === undefined ? { ...base, name: 'admin', canonical: null } : notFound;
     case 'authorize':

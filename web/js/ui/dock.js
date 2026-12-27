@@ -1,32 +1,12 @@
 import { h, render } from '../core/dom.js';
 import { locale, t } from '../core/i18n.js';
 import { canSwitchMoneyMode, modeChanged, playMoney, togglePlayMoney } from '../core/mode.js';
-import { setPref } from '../core/prefs.js';
 import { room, roomChanged, roomLogo } from '../core/room.js';
-import { configurable } from '../core/server.js';
 import { session } from '../core/session.js';
 import { account, assetsChanged } from '../core/store.js';
 import { avatar } from './components.js';
-import { languagePicker } from './language.js';
-import { openModal } from './modal.js';
 import { brandMark, roomName } from './brand.js';
 import { icon } from './icons.js';
-import { serverSettingsButton } from './server-settings.js';
-
-export function languageMenu() {
-  function open(event) {
-    const picker = languagePicker();
-    // Choosing a language rebuilds the screen: the modal has done its job by then.
-    picker.addEventListener('click', (click) => {
-      if (click.target.closest('button')) modal.close();
-    });
-    const modal = openModal({ icon: 'globe', title: t('pref.language'), body: picker, className: 'language-modal', opener: event.currentTarget });
-    picker.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
-  }
-  return h('button', { type: 'button', class: 'utility-control locale-control', 'aria-haspopup': 'dialog',
-    'aria-label': t('pref.language'), title: t('pref.language'), onclick: open },
-  h('span', { class: 'locale-code' }, locale().split('-')[0].toUpperCase()), icon('globe'));
-}
 
 /** The one play-money switch of the app: a pressed toggle that stays visibly lit while play money is on. */
 function playMoneyControl() {
@@ -42,7 +22,7 @@ function playMoneyControl() {
 function syncPlayMoney(utilities) {
   const control = utilities.querySelector('.play-control');
   if (!canSwitchMoneyMode()) return control?.remove();
-  if (!control) utilities.querySelector('.theme-control').after(playMoneyControl());
+  if (!control) utilities.querySelector('.settings-control').before(playMoneyControl());
   else control.setAttribute('aria-pressed', String(playMoney()));
 }
 
@@ -60,14 +40,10 @@ function watchPlayMoney(dock) {
 }
 
 function utilities() {
-  return h('div', { class: 'utilities' }, languageMenu(),
-    h('button', {
-      class: 'utility-control theme-control', type: 'button', title: t('pref.theme'),
-      onclick: () => setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
-    }, h('span', null, icon('moon'), h('span', { class: 'sr-only' }, t('pref.theme.dark'))),
-    h('span', null, icon('sun'), h('span', { class: 'sr-only' }, t('pref.theme.light')))),
+  const label = t('settings.title');
+  return h('div', { class: 'utilities' },
     canSwitchMoneyMode() ? playMoneyControl() : null,
-    configurable ? serverSettingsButton({ compact: true }) : null);
+    h('a', { class: 'utility-control settings-control', href: '/settings', 'aria-label': label, title: label }, icon('settings')));
 }
 
 const GLYPHS = { cash: 'cash', tournaments: 'trophy', benchmarks: 'leaderboard', cashier: 'cashier' };
@@ -121,6 +97,9 @@ export function paintDock(dock, route) {
     tools.after(...after);
   }
   dock.dataset.lang = lang;
+  const settings = dock.querySelector('.settings-control');
+  if (active === 'settings') settings.setAttribute('aria-current', 'page');
+  else settings.removeAttribute('aria-current');
   const nextFocus = focus >= 0 ? dock.querySelectorAll('a,button')[focus] : null;
   if (nextFocus && nextFocus !== document.activeElement) nextFocus.focus({ preventScroll: true });
 }

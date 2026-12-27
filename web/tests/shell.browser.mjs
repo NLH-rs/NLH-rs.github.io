@@ -1,4 +1,4 @@
-// Open-room layout: all utilities are present, including the server chooser.
+// Open-room layout: all utilities are present, play money and settings.
 import assert from 'node:assert/strict';
 import { LOCALES } from '../js/core/locales.js';
 import { rowFaults, withBrowser } from './browser-fixture.mjs';
@@ -20,7 +20,7 @@ const inspect = `(() => {
     if (el.scrollWidth > el.clientWidth + 1) errors.push([el.className || el.id, el.scrollWidth, el.clientWidth]);
   }
   const controls = document.querySelectorAll('#dock .tab, #dock .utility-control');
-  if (controls.length !== 9) errors.push(['navigation controls', controls.length]);
+  if (controls.length !== 7) errors.push(['navigation controls', controls.length]);
   for (const el of controls) {
     const { x, y, width, height } = el.getBoundingClientRect();
     if (x < -0.5 || x + width > innerWidth + 0.5 || width < 30 || height < 30 ||
@@ -50,19 +50,7 @@ await withBrowser({ api, mode: 'path' }, async ({ origin, call, run, wait }) => 
       const errors = await run(inspect);
       if (errors.length) failures.push({ code, width, height, errors });
     }
-    await resize(320, 480);
-    await run(`document.querySelector('.locale-control').click()`);
-    await wait('dialog.language-modal[open] .lang-chip');
-    const modal = await run(`(() => {
-      const el = document.querySelector('.language-modal');
-      const body = el.querySelector('.modal-body');
-      return { count: el.querySelectorAll('.lang-chip').length, selected: el.querySelector('[aria-checked="true"]').lang,
-        fits: body.clientHeight > 0 && body.scrollWidth <= body.clientWidth + 1 && el.offsetHeight <= innerHeight };
-    })()`);
-    assert.deepEqual(modal, { count: LOCALES.length, selected: code, fits: true });
-    await run(`document.querySelector('.modal-close').click()`);
-    await run(`new Promise(resolve => requestAnimationFrame(() => resolve(true)))`);
   }
   assert.equal(failures.length, 0, JSON.stringify(failures.slice(0, 10)));
-  console.log(`PASS lobby navigation, controls, tickets and language picker: ${LOCALES.length} languages, 12 viewport sizes`);
+  console.log(`PASS lobby navigation, controls, and tickets: ${LOCALES.length} languages, 12 viewport sizes`);
 });

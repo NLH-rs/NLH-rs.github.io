@@ -5,6 +5,13 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-27
+
+- A new welcome for everyone who opens the client without a room: a full-window screen with a poker table that deals hand after hand in the look's own cards, and one question, the address of the room. With reduced motion it shows one finished hand.
+- Settings has a page of its own, behind one button in the header, and is the only place for the look, theme, accent, language, table and room server. The language menu, the light and dark switch and the room server dialog are gone, and so are the settings at the end of the profile.
+- The table menu has one entry, At the table, that opens the table's settings over the game instead of seven separate switches.
+- When a room cannot be loaded, another address can be entered right there.
+
 ## [0.41.0] - 2026-12-27
 
 - Dialogs no longer lie on top of each other: one opened from another takes its place in the same window, with a Back button. Watching cash tables from a game works like this.

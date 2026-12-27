@@ -59,7 +59,7 @@ one flag for room-choice UI: true only when the client is not hosted and has
 no preset. (`crossOrigin` says the client is served apart from its room, e.g.
 for CORS; `locked` says a preset exists.)
 Without a preset, internal, share and invitation links name the selected
-room, and **Room server** in the masthead changes or resets your choice. The
+room, and **Room server** in Settings changes or resets your choice. The
 URL can select a room, but it cannot transfer another room's account key.
 Changing the client site origin also does not migrate keys.
 
@@ -214,10 +214,13 @@ Publish all four HTML files. Each uses the same app and large image; no
 account or private hand details are included. Regenerate the image after
 artwork changes with `rsvg-convert web/share.svg > web/art/share.png`.
 
-The masthead includes a language menu, a light/dark switch and, when the room
-has both play and real money, the **Play money** switch: a single icon toggle
-that lights up while play money is on. Profile also offers automatic theme
-selection. **Play money** is a room preference shared by the lobbies,
+**Settings** (`/settings`, the sliders in the masthead) is the one place for the
+look, theme, accent, language, table and room server. A table opens the same
+table settings in a dialog (`js/ui/preferences.js`). Do not add a second control
+for any of them elsewhere. Without a room there is only the welcome screen, with
+the address, a language menu and a table that plays `js/poker/welcome-script.js`.
+When the room has both play and real money, the masthead has the **Play money**
+switch: a single icon toggle that lights up while play money is on. **Play money** is a room preference shared by the lobbies,
 Balances, Profile, and Benchmarks; it does not change existing
 seats. Always check the token and network in the seat sheet, especially when
 following a direct game link.

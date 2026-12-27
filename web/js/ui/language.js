@@ -1,4 +1,4 @@
-// The language picker (Profile, "Look and feel"): one radio chip per language,
+// The language picker (Settings, and the welcome screen before there are any): one radio chip per language,
 // named in its own language (and script) so a visitor can find theirs
 // whatever the page currently says. Choosing one switches at once
 // (`setLocale`); the shell then rebuilds the screen, so the picker is built
@@ -8,6 +8,8 @@
 import { h } from '../core/dom.js';
 import { LOCALES, locale, setLocale, t } from '../core/i18n.js';
 import { toast } from './components.js';
+import { icon } from './icons.js';
+import { openModal } from './modal.js';
 import { groupIndex } from './navigation.js';
 
 // Representative countries for the artwork, not part of the locale's identity.
@@ -64,4 +66,20 @@ export function languagePicker() {
     buttons[next].focus();
   });
   return root;
+}
+
+/** The picker behind a globe, for the welcome screen: no settings are in reach there. */
+export function languageMenu() {
+  function open(event) {
+    const picker = languagePicker();
+    // Choosing a language rebuilds the screen: the modal has done its job by then.
+    picker.addEventListener('click', (click) => {
+      if (click.target.closest('button')) modal.close();
+    });
+    const modal = openModal({ icon: 'globe', title: t('pref.language'), body: picker, className: 'language-modal', opener: event.currentTarget });
+    picker.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+  }
+  return h('button', { type: 'button', class: 'utility-control locale-control', 'aria-haspopup': 'dialog',
+    'aria-label': t('pref.language'), title: t('pref.language'), onclick: open },
+  h('span', { class: 'locale-code' }, locale().split('-')[0].toUpperCase()), icon('globe'));
 }

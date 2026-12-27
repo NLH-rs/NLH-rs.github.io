@@ -1,5 +1,5 @@
-// Choosing a look: on the first page and in the Room server dialog, in every
-// language and on narrow and wide screens. The choice restyles the page at
+// The welcome screen and Settings, where a look is chosen, in every language
+// and on narrow and wide screens. The choice restyles the page at
 // once, holds in a room without a look of its own and yields to one that has it.
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -9,7 +9,7 @@ import { LOOKS } from '../js/core/looks.js';
 import { rowFaults, withBrowser } from './browser-fixture.mjs';
 
 const { app } = JSON.parse(await readFile(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
-let room;
+let room = { name: 'Plain', money_mode: 'play', themed: false };
 const api = (path, req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', '*');
@@ -22,7 +22,7 @@ const state = `(() => {
 })()`;
 const inspect = `(() => {
   const faults = ${rowFaults};
-  for (const el of document.querySelectorAll('#screen, .server-card, .server-join, .look-head, .modal-body')) {
+  for (const el of document.querySelectorAll('#screen, .welcome-copy, .settings-body, .settings-body > .card, .settings-columns > .card')) {
     if (el.scrollWidth > el.clientWidth + 1) faults.push([el.className || el.id, el.scrollWidth, el.clientWidth]);
   }
   const strip = document.querySelector('.look-strip'), cards = [...strip.children];
@@ -32,6 +32,22 @@ const inspect = `(() => {
   if (cards.some((el) => el.clientWidth < 150)) faults.push(['card', cards[0].clientWidth]);
   if (slides === (getComputedStyle(document.querySelector('.look-dots')).display === 'none')) faults.push('dots');
   if (slides && document.querySelectorAll('.look-dots [data-on]').length !== 1) faults.push('no dot is on');
+  return faults;
+})()`;
+
+/** Nothing is cut off, the form is whole and the cards stay on the felt. */
+const inspectWelcome = `(() => {
+  const faults = ${rowFaults};
+  for (const el of document.querySelectorAll('#screen, .welcome-copy, .server-form')) {
+    if (el.scrollWidth > el.clientWidth + 1) faults.push([el.className || el.id, el.scrollWidth, el.clientWidth]);
+  }
+  const box = (el) => el.getBoundingClientRect(), felt = document.querySelector('.welcome-table');
+  if (felt.clientHeight) for (const card of felt.querySelectorAll('.pcard')) {
+    const [a, b] = [box(card), box(felt)];
+    if (a.left < b.left || a.right > b.right || a.top < b.top || a.bottom > b.bottom) faults.push(['card off the felt', a.top, a.bottom, b.bottom]);
+  }
+  const [bar, board] = [box(document.querySelector('.welcome-bar')), box(document.querySelector('.wt-board'))];
+  if (felt.clientHeight && board.top < bar.bottom && board.left < bar.right && bar.left < board.right) faults.push(['bar over the board', bar.bottom, board.top]);
   return faults;
 })()`;
 
@@ -45,15 +61,22 @@ for (let start = 0; start < LOCALES.length; start += 5) {
     const failures = [];
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     for (const { code } of LOCALES.slice(start, start + 5)) {
+      const check = async (page, faultsOf) => {
+        for (const [width, height] of sizes) {
+          await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+          await delay(120);
+          const faults = await run(faultsOf);
+          if (faults.length) failures.push({ page, code, width, height, faults });
+        }
+      };
       await call('Page.navigate', { url: `${origin}/?lang=${code}` });
-      await wait(`html[lang="${code}"] .server-setup .look-card`);
-      for (const [width, height] of sizes) {
-        await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-        await run(`document.querySelector('[data-focus-key="look-${neon.id}"]').click()`);
-        await delay(120);
-        const faults = await run(inspect);
-        if (faults.length) failures.push({ code, width, height, faults });
-      }
+      await wait(`html[lang="${code}"] .welcome-screen .wt-name.is-on`);
+      await check('welcome', inspectWelcome);
+      await call('Page.navigate', { url: `${origin}/settings?server=${encodeURIComponent(origin.replace('127.0.0.1', 'localhost'))}&lang=${code}` });
+      await wait(`html[lang="${code}"] .screen-settings .look-card`);
+      await run(`document.querySelector('[data-focus-key="look-${neon.id}"]').click()`);
+      await wait('.screen-settings [data-focus-key="look-' + neon.id + '"][aria-checked="true"]');
+      await check('settings', inspect);
     }
     assert.deepEqual(failures, []);
   });
@@ -69,50 +92,40 @@ await withBrowser({ api, mode: 'path', csp: app.security.csp }, async ({ origin,
   await colorScheme('dark');
   await resize(1280, 800);
   await call('Page.navigate', { url: `${origin}/?lang=en` });
-  await wait('.server-setup .look-card');
-  assert.deepEqual(await run(state), { theme: 'dark', bg: '#17171b', nav: 'top', chosen: club.name, blocked: [] });
-
-  // A draft address survives the choice, and both themes of the look follow the switch.
+  await wait('.welcome-screen .wt-name.is-on');
+  assert.deepEqual(await run(state), { theme: 'dark', bg: '#17171b', nav: 'top', blocked: [] });
+  // A draft address survives another language.
   await run(`document.querySelector('.server-form input').value = 'draft.example'`);
-  await choose(candy.id);
-  assert.deepEqual(await run(state), { theme: 'dark', bg: candy.theme.dark.bg, nav: 'side', chosen: candy.name, blocked: [] });
-  await run(`document.querySelector('.look-theme [role="tab"]:last-child').click()`);
-  assert.equal((await run(state)).bg, candy.theme.light.bg);
+  await run(`document.querySelector('.locale-control').click()`);
+  await wait('dialog.language-modal[open] .lang-chip');
+  await run(`document.querySelector('.language-modal [lang="fa"]').click()`);
+  await wait('html[lang="fa"] .welcome-screen');
   assert.equal(await run(`document.querySelector('.server-form input').value`), 'draft.example');
 
   // A room without its own look wears the choice; from the first frame on a return.
-  await choose(neon.id);
   room = { name: 'Plain', money_mode: 'play', themed: false, layout: { sections: ['cash', 'benchmarks'] } };
   const visit = async () => {
-    await call('Page.navigate', { url: `${origin}/profile?server=${encodeURIComponent(server)}&lang=en` });
-    await wait('html:not([data-look="pending"]) .screen-profile .prefs');
+    await call('Page.navigate', { url: `${origin}/settings?server=${encodeURIComponent(server)}&lang=en` });
+    await wait('html:not([data-look="pending"]) .screen-settings .prefs');
   };
+  await visit();
+  assert.deepEqual(await run(state), { theme: 'dark', bg: '#17171b', nav: 'top', chosen: club.name, blocked: [] });
+  await choose(neon.id);
+  await run(`document.querySelector('.prefs [role="tablist"] [role="tab"]:last-child').click()`);
   await visit();
   assert.deepEqual(await run(state), { theme: 'light', bg: neon.theme.light.bg, nav: 'side', chosen: neon.name, blocked: [] });
   assert.equal(await run(`document.querySelectorAll('.sections .tab').length`), 2, 'the room still says which screens it leads with');
 
-  // The profile rebuilds itself around the choice and keeps the focus on it.
+  // Settings rebuild themselves around the choice and keeps the focus on it.
   await run(`document.querySelector('[data-focus-key="look-${candy.id}"]').focus()`);
   await choose(candy.id);
   assert.equal((await run(state)).bg, candy.theme.light.bg);
   assert.equal(await run('document.activeElement.dataset.focusKey'), `look-${candy.id}`);
 
-  for (const [width, height] of [[390, 844], [1280, 800]]) {
-    await resize(width, height);
-    await visit();
-    await run(`document.querySelector('.server-control').click()`);
-    await wait('dialog.server-modal[open] .look-card');
-    await delay(120);
-    assert.deepEqual(await run(`(() => {
-      const el = document.querySelector('.server-modal'), body = el.querySelector('.modal-body');
-      return { fits: el.offsetHeight <= innerHeight && body.scrollWidth <= body.clientWidth + 1, cards: el.querySelectorAll('.look-card').length };
-    })()`), { fits: true, cards: LOOKS.length });
-  }
-
-  // A room with its own look shows that, whatever was chosen, and offers no choice on the profile.
+  // A room with its own look shows that, whatever was chosen, and offers no choice in Settings.
   room = { ...room, name: 'Own', themed: true, theme: { light: { bg: '#abcdef' } } };
   await visit();
   await wait('.wordmark strong');
   assert.deepEqual(await run(state), { theme: 'light', bg: '#abcdef', nav: 'top', blocked: [] });
-  console.log(`PASS looks: ${LOOKS.length} looks, ${LOCALES.length} languages, ${sizes.length} viewport sizes, the dialog, the profile and rooms with and without their own`);
+  console.log(`PASS looks: ${LOOKS.length} looks, ${LOCALES.length} languages, ${sizes.length} viewport sizes, the welcome, Settings and rooms with and without their own`);
 });

@@ -3,11 +3,11 @@ import { t } from '../core/i18n.js';
 import { invitationSearch, routePath } from '../core/router.js';
 import { API_ORIGIN, changeServer, configurable, defaultServer, selection } from '../core/server.js';
 import { serverOrigin } from '../core/server-url.js';
+import { ENGINE_NAME, brandMark } from './brand.js';
 import { button } from './button.js';
-import { field } from './components.js';
+import { cardTitle, field } from './components.js';
 import { icon } from './icons.js';
-import { lookPicker } from './look-picker.js';
-import { openModal } from './modal.js';
+import { welcomeScene } from './welcome-scene.js';
 
 function serverForm({ value = API_ORIGIN ?? '', invalid = selection.invalid } = {}) {
   const control = h('input', {
@@ -52,40 +52,41 @@ function roomAddress() {
     h('span', null, t('server.current')), h('strong', { class: 'server-origin' }, ltr(API_ORIGIN)));
 }
 
-export function serverSetup({ language, draft } = {}) {
-  return h('div', { class: 'page server-page' },
-    h('section', { class: 'server-card server-setup', 'aria-labelledby': 'server-setup-title' },
-      h('div', { class: 'server-join' },
-        h('header', { class: 'server-card-head' }, icon('server'), language),
-        h('h1', { id: 'server-setup-title' }, t('server.title')),
-        h('p', { class: 'server-intro' }, t('server.setup')),
-        serverForm(draft), resetServer()),
-      lookPicker({ theme: true })));
+const HOSTING_GUIDE = 'https://nlh-rs.github.io/NLH/guide/getting-started';
+
+/**
+ * The first thing a visitor without a room sees: the table in play and the one
+ * question that matters, over the whole window. `stop()` ends the scene.
+ */
+export function welcomeScreen({ language, draft } = {}) {
+  const scene = welcomeScene();
+  const el = h('div', { class: 'welcome-screen' },
+    scene.el,
+    h('header', { class: 'welcome-bar' }, h('span', { class: 'welcome-brand' }, brandMark(), h('strong', null, ENGINE_NAME)), language),
+    h('section', { class: 'welcome-copy', 'aria-labelledby': 'welcome-title' },
+      h('h1', { id: 'welcome-title' }, t('welcome.title')),
+      h('p', { class: 'welcome-lead' }, t('welcome.lead')),
+      serverForm(draft),
+      selection.invalid ? resetServer() : null,
+      h('p', { class: 'welcome-host' }, t('welcome.noRoom'), ' ',
+        h('a', { href: HOSTING_GUIDE, target: '_blank', rel: 'external noopener noreferrer' }, t('welcome.host')))));
+  return { el, stop: scene.stop };
 }
 
-export function serverConnectionError({ retry, dockless }) {
+export function serverConnectionError({ retry }) {
   return h('div', { class: 'page server-page' },
     h('section', { class: 'server-card', 'aria-labelledby': 'server-error-title' },
       h('div', { class: 'server-error-copy', role: 'alert' },
         h('div', { class: 'server-card-head' }, icon('wifi_off')),
         h('h1', { id: 'server-error-title' }, t('server.unavailable')),
         h('p', { class: 'server-intro' }, t('server.recovery'))),
-      roomAddress(),
-      h('div', { class: 'server-actions' },
-        button({ label: t('common.tryAgain'), icon: 'refresh', variant: 'primary', onclick: retry }),
-        dockless ? serverSettingsButton() : null)));
+      configurable ? null : roomAddress(),
+      button({ label: t('common.tryAgain'), icon: 'refresh', variant: configurable ? 'secondary' : 'primary', size: 'lg', block: true, collapse: false, onclick: retry }),
+      configurable ? [serverForm(), resetServer()] : null));
 }
 
-/** The Room server opener, or nothing when the room is fixed (a preset or the hosting origin). */
-export function serverSettingsButton({ compact = false } = {}) {
+/** The room in use and the way to another one, or nothing when the room is fixed (a preset or the hosting origin). */
+export function serverSettings() {
   if (!configurable) return null;
-  const label = t('server.title');
-  function onclick(event) {
-    openModal({ icon: 'server', title: label, size: 'lg', className: 'server-modal', opener: event.currentTarget,
-      body: [roomAddress(), serverForm(), resetServer(), lookPicker({ theme: true })] });
-  }
-  return compact
-    ? h('button', { type: 'button', class: 'utility-control server-control', 'aria-label': label,
-      title: label, 'aria-haspopup': 'dialog', onclick }, icon('server'))
-    : button({ label, icon: 'server', collapse: false, 'aria-haspopup': 'dialog', onclick });
+  return h('section', { class: 'card server-settings' }, cardTitle('server', t('server.title')), roomAddress(), serverForm(), resetServer());
 }

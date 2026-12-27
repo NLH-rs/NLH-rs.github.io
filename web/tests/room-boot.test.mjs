@@ -90,7 +90,7 @@ test('room recovery retries a stalled deep link and settings survive readiness a
   assert.ok(!app.classList.contains('immersive'), 'the recovery card can scroll instead of using the felt layout');
   const error = screen.querySelector('.server-card');
   assert.match(error.textContent, /Could not load the room/);
-  assert.equal(error.querySelector('[aria-haspopup="dialog"]').textContent, 'Room server');
+  assert.equal(error.querySelector('input').value, roomServer, 'another address can be entered right here');
   assert.equal(location.hash, initialHash);
   error.querySelector('button').click();
   assert.equal(requests, 2);
@@ -99,42 +99,33 @@ test('room recovery retries a stalled deep link and settings survive readiness a
 
   go('/profile');
   assert.equal(screen.textContent, 'profile loading');
-  const opener = dock.querySelector('.server-control');
-  assert.deepEqual(dock.querySelector('.utilities').querySelectorAll('.utility-control').map(el => el.tag), ['button', 'button', 'button'], 'language, theme and room server; no play money in this room');
-  assert.equal(opener.getAttribute('aria-label'), 'Room server');
-  assert.equal(opener.getAttribute('aria-haspopup'), 'dialog');
-  assert.equal(opener.textContent, '');
-  assert.deepEqual(opener.children.map(el => el.tag), ['svg']);
-  assert.ok(!opener.classList.contains('btn'));
-  opener.focus();
-  opener.click();
-  const dialog = body.querySelector('dialog');
-  const input = dialog.querySelector('input');
-  assert.equal(input.value, roomServer);
-  assert.match(dialog.textContent, /Clear server choice/);
-  input.value = 'draft.example';
-  input.focus();
+  const gear = dock.querySelector('.settings-control');
+  assert.deepEqual(dock.querySelector('.utilities').querySelectorAll('.utility-control'), [gear], 'one way to every setting; no play money in this room');
+  assert.equal(gear.getAttribute('aria-label'), 'Settings');
+  assert.equal(gear.getAttribute('aria-current'), null);
+  gear.focus();
 
   assets.resolve(Response.json([{ id: 'chips', kind: 'play', symbol: 'PLAY' }]));
   t.mock.timers.tick(800);
   await tick();
   assert.match(screen.textContent, /profile mounted/);
-  assert.equal(dock.querySelector('.server-control'), opener);
-  assert.equal(body.querySelector('dialog'), dialog);
-  assert.equal(screen.querySelector('[aria-haspopup="dialog"]'), undefined);
+  assert.equal(dock.querySelector('.settings-control'), gear);
 
   branding.resolve(Response.json({ name: 'Ready room' }));
   await tick();
   account.value = { me: { games: { tables: [{}] } } };
   account.changed.emit(account.value);
   assert.match(dock.textContent, /Ready room/);
-  assert.equal(dock.querySelector('.server-control'), opener);
-  assert.equal(input.value, 'draft.example');
-  assert.equal(document.activeElement, input);
-  dialog.close();
-  assert.equal(document.activeElement, opener);
-  opener.click();
-  body.querySelector('.server-reset').querySelector('button').click();
+  assert.equal(dock.querySelector('.settings-control'), gear);
+  assert.equal(document.activeElement, gear, 'late branding and account news keep the focus');
+
+  go('/settings');
+  assert.equal(gear.getAttribute('aria-current'), 'page');
+  assert.match(screen.textContent, /settings mounted/);
+  const { serverSettings } = await import('../js/ui/server-settings.js');
+  const settings = serverSettings();
+  assert.equal(settings.querySelector('input').value, roomServer);
+  settings.querySelector('.server-reset').querySelector('button').click();
   assert.ok(!storage.has('nlh.server'));
   assert.ok(!location.searchParams.has('server'));
   assert.equal(location.hash, '#/');

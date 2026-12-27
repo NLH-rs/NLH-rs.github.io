@@ -507,7 +507,6 @@
 .profile-signout { min-height: var(--h-lg); }
 .row-actions .btn { flex: 1 1 0; min-width: 0; }
 .pref-row, .deck-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.pref-row + .pref-row, .prefs .toggle { padding-top: 14px; }
 .lang-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 8px; }
 .lang-grid .lang-chip { justify-content: center; min-width: 0; min-height: var(--h-sm); padding: 6px; white-space: normal; line-height: 1.2; }
 .lang-chip .lang-flag { flex: none; outline: var(--border-control); outline-offset: -1px; }
@@ -590,7 +589,7 @@
 }
 .server-reset .btn { --btn-px: 8px; }
 .server-reset .server-origin { color: var(--text-2); }
-:is(.server-card, .server-modal) .btn { white-space: normal; }
+:is(.server-card, .server-settings) .btn { white-space: normal; }
 .auth-card > .msg:empty { display: none; }
 .auth-card .join-card { background: var(--surface-2); box-shadow: none; }
 .auth-head .brand-mark { width: 32px; height: 32px; }

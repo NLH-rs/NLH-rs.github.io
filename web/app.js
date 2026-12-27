@@ -19,9 +19,10 @@ import { startGameCalls } from './js/ui/game-call.js';
 import { bootSkeleton } from './js/ui/boot.js';
 import { roomName } from './js/ui/brand.js';
 import { toast } from './js/ui/components.js';
-import { languageMenu, paintDock } from './js/ui/dock.js';
+import { paintDock } from './js/ui/dock.js';
+import { languageMenu } from './js/ui/language.js';
 import { siteFooter } from './js/ui/footer.js';
-import { serverConnectionError, serverSetup } from './js/ui/server-settings.js';
+import { serverConnectionError, welcomeScreen } from './js/ui/server-settings.js';
 import { icon } from './js/ui/icons.js';
 import { mountAdmin } from './js/screens/admin.js';
 import { mountAuthorize } from './js/screens/authorize.js';
@@ -33,6 +34,7 @@ import { mountNotFound } from './js/screens/notfound.js';
 import { mountPlayer } from './js/screens/player.js';
 import { mountLobby } from './js/screens/lobby.js';
 import { mountProfile } from './js/screens/profile.js';
+import { mountSettings } from './js/screens/settings.js';
 import { mountTable } from './js/screens/table.js';
 import { mountTournament } from './js/screens/tournament.js';
 
@@ -49,6 +51,7 @@ const SCREENS = {
   'tournament-table': mountTable,
   cashier: mountCashier,
   profile: mountProfile,
+  settings: mountSettings,
   hand: mountHand,
   player: mountPlayer,
   privacy: mountLegal,
@@ -63,7 +66,7 @@ const IMMERSIVE = new Set(['table', 'tournament-table', 'hand']);
 /** Screens that are one step of a flow started elsewhere: no navigation dock, but they scroll. */
 const FOCUSED = new Set(['authorize']);
 
-const PAGE_TITLES = { privacy: 'title.privacy', terms: 'title.terms', admin: 'admin.title', benchmarks: 'benchmark.title', tournament: 'title.tournament', table: 'title.table', 'tournament-table': 'title.tournamentTable', hand: 'title.hand', player: 'title.player', cashier: 'title.cashier', profile: 'title.profile', notfound: 'title.notFound', authorize: 'title.authorize' };
+const PAGE_TITLES = { privacy: 'title.privacy', terms: 'title.terms', admin: 'admin.title', benchmarks: 'benchmark.title', tournament: 'title.tournament', table: 'title.table', 'tournament-table': 'title.tournamentTable', hand: 'title.hand', player: 'title.player', cashier: 'title.cashier', profile: 'title.profile', settings: 'settings.title', notfound: 'title.notFound', authorize: 'title.authorize' };
 
 /** The route's title, description and canonical link, until its screen knows more. */
 function routeMeta(route) {
@@ -139,12 +142,15 @@ async function start() {
   if (!API_ORIGIN) {
     applyRoomDocument();
     showLook();
+    let welcome = null;
     const setup = () => {
       const input = screenEl.querySelector('.server-form input');
       const draft = input ? { value: input.value, invalid: input.getAttribute('aria-invalid') === 'true' } : undefined;
       paintChrome();
-      setMeta({ title: t('server.title'), noindex: true });
-      render(screenEl, serverSetup({ language: languageMenu(), draft }));
+      setMeta({ title: t('welcome.title'), noindex: true });
+      welcome?.stop();
+      welcome = welcomeScreen({ language: languageMenu(), draft });
+      render(screenEl, welcome.el);
       if (draft) screenEl.querySelector('.locale-control').focus({ preventScroll: true });
     };
     dock.hidden = true;
@@ -168,8 +174,8 @@ async function start() {
     if (lookPending()) return;
     if (phase === 'ready') return show(route, info);
     const failed = phase === 'failed';
-    const dockless = paintLayout(route, { failed });
-    render(screenEl, failed ? serverConnectionError({ retry: () => connect({ retry: true }), dockless }) : bootSkeleton(route));
+    paintLayout(route, { failed });
+    render(screenEl, failed ? serverConnectionError({ retry: () => connect({ retry: true }) }) : bootSkeleton(route));
     if (info?.navigation) screenEl.focus({ preventScroll: true });
   }
 

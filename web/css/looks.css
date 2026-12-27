@@ -1,10 +1,8 @@
-/* Choosing a look (js/ui/look-picker.js, look-preview.js) and the page where a
-   visitor enters a room server (js/ui/server-settings.js). */
+/* Choosing a look (js/ui/look-picker.js, look-preview.js), and the welcome and
+   the connection error of a room server (js/ui/server-settings.js). */
 
 .look-picker { container: looks / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
-.look-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.look-head h2 { font: 900 20px/1.2 var(--headline); }
-.look-theme { min-width: 0; max-width: 100%; }
+.look-picker > h2 { font: 900 20px/1.2 var(--headline); }
 .look-hint { color: var(--text-2); font-size: 13.5px; }
 
 /* The strip bleeds to the edges of its box by --look-bleed, so cards slide under them. */
@@ -87,14 +85,6 @@
 .server-page { align-content: safe center; justify-items: center; }
 .server-card, .server-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pad); }
 .server-card { --server-pad: clamp(16px, 4vw, 30px); width: min(100%, 34rem); padding: var(--server-pad); }
-.server-setup { width: min(100%, 74rem); --look-bleed: var(--server-pad); }
-.server-join { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--pad); min-width: 0; }
-.server-setup .look-picker { padding-top: var(--server-pad); border-top: 1px solid var(--line); }
-@media (min-width: 1000px) {
-  .server-setup { grid-template-columns: 19rem minmax(0, 1fr); gap: var(--server-pad); }
-  .server-setup .look-picker { padding: 0 0 0 var(--server-pad); border-top: 0; border-inline-start: 1px solid var(--line); }
-  [dir="rtl"] .server-setup .look-picker { padding: 0 var(--server-pad) 0 0; }
-}
 .server-card-head { display: flex; align-items: center; justify-content: space-between; }
 .server-card-head > .icon {
   width: 48px; height: 48px; padding: 10px; border: var(--border-surface);
@@ -102,4 +92,72 @@
 }
 .server-card h1 { font: 900 clamp(25px, 4vw, 38px)/1.12 var(--headline); }
 .server-intro { color: var(--text-2); }
-:is(.server-modal, .look-pref) { --look-bleed: var(--pad); }
+.look-pref { --look-bleed: var(--pad); }
+
+/* The welcome (js/ui/server-settings.js, welcome-scene.js): the end of a poker table fills the top of
+   a phone, or the far half of a wide window, and the address is asked beside it. */
+.welcome-screen {
+  --edge: max(clamp(20px, 5vw, 64px), var(--safe-l), var(--safe-r));
+  position: relative; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-height: 100%;
+}
+.welcome-bar {
+  position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  padding: calc(10px + var(--safe-t)) var(--edge) 0; color: var(--on-dark);
+}
+.welcome-brand { display: flex; align-items: center; gap: 9px; font: 1000 24px/1.2 var(--headline); letter-spacing: var(--headline-track); }
+.welcome-brand img, .welcome-brand svg { width: 40px; height: 40px; }
+.welcome-bar .locale-control { min-width: var(--tap); height: var(--tap); }
+.welcome-bar .locale-control:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.welcome-table {
+  container-type: size; height: clamp(230px, 46dvh, 460px); overflow: clip;
+  border-end-start-radius: 50% 44px; border-end-end-radius: 50% 44px;
+  background: radial-gradient(90% 90% at 50% 38%, var(--felt-hi), var(--felt-mid) 52%, var(--felt-lo));
+  border: 0 solid var(--rail-mid); border-block-end-width: 12px;
+  box-shadow: 0 1px 0 var(--rail-lip), 0 14px 34px -14px var(--rail-shadow);
+}
+.wt-felt {
+  --cw: min(15.5cqw, 21cqh, 96px);
+  height: 100%; display: grid; place-content: center; justify-items: center; gap: calc(var(--cw) * .2);
+  padding-top: calc(44px + var(--safe-t));
+}
+.wt-board, .wt-hole { display: flex; gap: calc(var(--cw) * .12); height: calc(var(--cw) * 1.4); }
+.wt-hole > :first-child { rotate: -5deg; }
+.wt-hole > :last-child { rotate: 5deg; }
+.wt-name {
+  min-height: 1.9em; padding: .25em .9em; border-radius: var(--r-pill); background: var(--fill); color: var(--on-accent);
+  font: 850 clamp(13px, calc(var(--cw) * .26), 20px)/1.4 var(--font); opacity: 0; scale: .9; transition: opacity .25s, scale .25s var(--ease);
+}
+.wt-name.is-on { opacity: 1; scale: 1; }
+.welcome-copy {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 14px;
+  width: min(100%, 34rem); margin-inline: auto; padding: 26px var(--edge) calc(24px + var(--safe-b));
+}
+.welcome-copy h1 { font: 1000 clamp(32px, 8.4vw, 60px)/1.04 var(--headline); letter-spacing: var(--headline-track); text-wrap: balance; }
+.welcome-lead { color: var(--text-2); font-size: clamp(16px, 2vw, 19px); text-wrap: pretty; }
+.welcome-host { color: var(--text-2); font-size: 14px; }
+.welcome-host a { display: inline-block; padding-block: 10px; color: var(--text); font-weight: 700; text-decoration: underline; }
+@media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
+  .welcome-screen { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.1fr); }
+  .welcome-table {
+    grid-area: 1 / 2; height: 100%; min-height: 100%;
+    border-radius: 0; border-start-start-radius: 72px 50%; border-end-start-radius: 72px 50%;
+    border-block-end-width: 0; border-inline-start-width: 14px; box-shadow: 0 0 34px -10px var(--rail-shadow);
+  }
+  .wt-felt { padding-block: 0; }
+  .welcome-copy { grid-area: 1 / 1; padding-top: calc(72px + var(--safe-t)); }
+  .welcome-copy h1 { font-size: clamp(32px, 4.6vw, 64px); }
+  .welcome-bar { inset-inline-end: 52.4%; color: var(--text); }
+}
+/* The keyboard is open: the address needs the room the table took. */
+@media (max-width: 639px) and (max-height: 470px) {
+  .welcome-table { display: none; }
+  .welcome-bar { position: static; color: var(--text); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-copy > * { animation: welcome-in .5s var(--ease) backwards; }
+  .welcome-copy > :nth-child(2) { animation-delay: .07s; }
+  .welcome-copy > :nth-child(3) { animation-delay: .14s; }
+  .welcome-copy > :nth-child(n + 4) { animation-delay: .21s; }
+}
+@keyframes welcome-in { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: reduce) { .wt-name { transition: none; } }

@@ -14,9 +14,9 @@ import * as api from '../core/api.js';
 import { h, render, vars } from '../core/dom.js';
 import { assetLabel, fmtClock, fmtInt, money } from '../core/format.js';
 import { live } from '../core/live.js';
-import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
+import { prefs, prefsChanged } from '../core/prefs.js';
 import { go, href, routeLocation } from '../core/router.js';
-import { hasMessage, listFormat, t } from '../core/i18n.js';
+import { listFormat, t } from '../core/i18n.js';
 import { setMeta } from '../core/meta.js';
 import { notesChanged } from '../core/players.js';
 import { session } from '../core/session.js';
@@ -38,6 +38,7 @@ import { openDeposit } from './cashier.js';
 import { joinPanel } from '../ui/join.js';
 import { handList } from '../ui/hands.js';
 import { playerPanel } from '../ui/playerpanel.js';
+import { openTableSettings } from '../ui/preferences.js';
 import { plateHeight, playerSeat, seatStackUnit } from '../ui/seat.js';
 import { room, roomChanged } from '../core/room.js';
 import { VoiceRoom, voiceSupported } from '../rtc/voice.js';
@@ -325,7 +326,6 @@ export function mountTable(root, route) {
     const m = model;
     const seated = m?.you !== null && m?.you !== undefined;
     const item = (iconName, label, onclick, extra = null) => h('button', { type: 'button', role: 'menuitem', class: 'tmenu-item', onclick }, icon(iconName), h('span', null, label), extra);
-    const amountsLabel = prefs.amounts === 'coin' ? m?.asset?.symbol ?? t('pref.amounts.coin') : t(`pref.amounts.${prefs.amounts}`);
     const elsewhere = [...others.values()];
     render(
       menu,
@@ -358,19 +358,10 @@ export function mountTable(root, route) {
         closeMenu();
         openHistory();
       }),
-      item('cash', t('pref.amounts.label'), () => {
-        const order = ['chips', 'coin', 'bb'];
-        setPref('amounts', order[(order.indexOf(prefs.amounts) + 1) % order.length]);
-      }, h('em', null, amountsLabel)),
-      item(prefs.sound ? 'sound' : 'mute', t('table.sound'), () => setPref('sound', !prefs.sound), h('em', null, prefs.sound ? t('table.on') : t('table.off'))),
-      item('vibrate', t('table.vibration'), () => setPref('haptics', !prefs.haptics), h('em', null, prefs.haptics ? t('table.on') : t('table.off'))),
-      item('eye', t('pref.handHints'), () => setPref('handHints', !prefs.handHints), h('em', null, prefs.handHints ? t('table.on') : t('table.off'))),
-      item('cards', t('pref.deck.label'), () => setPref('deck', prefs.deck === 'four' ? 'two' : 'four'), h('em', null, prefs.deck === 'four' ? t('table.deckFour') : t('table.deckTwo'))),
-      item('felt', t('pref.felt'), () => {
-        const order = felts();
-        setPref('felt', order[(order.indexOf(prefs.felt) + 1) % order.length]);
-      }, h('em', null, prefs.felt === 'room' ? roomName() : hasMessage(`pref.felt.${prefs.felt}`) ? t(`pref.felt.${prefs.felt}`) : prefs.felt)),
-      item(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', t('pref.theme'), () => setPref('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), h('em', null, document.documentElement.dataset.theme === 'dark' ? t('pref.theme.dark') : t('pref.theme.light'))),
+      item('settings', t('settings.table'), () => {
+        closeMenu();
+        openTableSettings(bar.querySelector('.tbar-menu'));
+      }),
     );
   }
 

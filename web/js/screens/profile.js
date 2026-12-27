@@ -1,11 +1,10 @@
-// Profile: identity, agent access, invitations and preferences.
+// Profile: identity, agent access and invitations.
 
 import * as api from '../core/api.js';
 import { h, render } from '../core/dom.js';
 import { isOnchain } from '../core/format.js';
 import { locale, t } from '../core/i18n.js';
 import { modeChanged, playMoney } from '../core/mode.js';
-import { felts, prefs, prefsChanged, setPref } from '../core/prefs.js';
 import { groupIndex } from '../ui/navigation.js';
 import { allNotes, notesChanged } from '../core/players.js';
 import { href } from '../core/router.js';
@@ -14,58 +13,15 @@ import { roomCopy } from '../core/room-copy.js';
 import { crossOrigin } from '../core/server.js';
 import { session, sessionChanged } from '../core/session.js';
 import { account, allAssets, assetsChanged } from '../core/store.js';
-import { card } from '../poker/cards.js';
 import { brandMark, roomName } from '../ui/brand.js';
-import { accentPicker } from '../ui/accent.js';
 import { button, iconButton } from '../ui/button.js';
-import { avatar, busy, cardTitle, confirmButton, copyButton, emptyState, errorText, segmented, sk, skeleton, toggle } from '../ui/components.js';
+import { avatar, busy, cardTitle, confirmButton, copyButton, emptyState, errorText, sk, skeleton } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
-import { languagePicker } from '../ui/language.js';
-import { lookPicker } from '../ui/look-picker.js';
 import { joinPanel } from '../ui/join.js';
 import { openModal } from '../ui/modal.js';
 import { invitePanel } from '../ui/invite.js';
 import { handRow, handSkeletons } from '../ui/hands.js';
 import { agentGuestCard, agentsCard } from '../ui/agents.js';
-
-export function preferences() {
-  const feltSwatches = h(
-    'div',
-    { class: 'swatches', role: 'radiogroup', 'aria-label': t('pref.felt.label') },
-    felts().map((f) => h('button', { type: 'button', role: 'radio', class: `swatch felt-${f}`, 'aria-checked': String(prefs.felt === f), 'aria-label': f === 'room' ? t('pref.felt.room', { room: roomName() }) : t(`pref.felt.${f}`), vars: f === 'room' ? roomSwatch() : null, onclick: () => setPref('felt', f) })),
-  );
-  const display = [
-    prefRow(t('pref.theme'), segmented({ label: t('pref.theme'), value: prefs.theme, items: [{ key: 'system', label: t('pref.theme.system'), icon: 'monitor' }, { key: 'dark', label: t('pref.theme.dark'), icon: 'moon' }, { key: 'light', label: t('pref.theme.light'), icon: 'sun' }], onChange: (v) => setPref('theme', v) })),
-    prefRow(t('pref.accent'), accentPicker()),
-    h('details', { class: 'language-settings', open: true }, h('summary', null, t('pref.language'), icon('down')), languagePicker()),
-  ];
-  const table = [
-    prefRow(t('pref.deck'), h('div', { class: 'deck-pick' }, segmented({ label: t('pref.deck.label'), value: prefs.deck, items: [{ key: 'two', label: t('pref.deck.two') }, { key: 'four', label: t('pref.deck.four') }], onChange: (v) => setPref('deck', v) }), h('span', { class: 'deck-preview' }, card(12), card(25), card(38), card(51)))),
-    prefRow(t('pref.felt'), feltSwatches),
-    prefRow(t('pref.amounts'), segmented({ label: t('pref.amounts.label'), value: prefs.amounts, items: [{ key: 'chips', label: t('pref.amounts.chips') }, { key: 'coin', label: t('pref.amounts.coin') }, { key: 'bb', label: t('pref.amounts.bb') }], onChange: (v) => setPref('amounts', v) })),
-  ];
-  const feedback = [
-    toggle({ label: t('pref.sound'), checked: prefs.sound, onChange: (v) => setPref('sound', v) }),
-    toggle({ label: t('pref.haptics'), hint: t('pref.hapticsHint'), checked: prefs.haptics, onChange: (v) => setPref('haptics', v) }),
-    toggle({ label: t('pref.handHints'), hint: t('pref.handHintsHint'), checked: prefs.handHints, onChange: (v) => setPref('handHints', v) }),
-    toggle({ label: t('pref.autoOpen'), hint: t('pref.autoOpenHint'), checked: prefs.autoOpen, onChange: (v) => setPref('autoOpen', v) }),
-  ];
-
-  return h('section', { class: 'prefs' },
-    h('div', { class: 'prefs-head' }, cardTitle('palette', t('pref.title'))),
-    // A room with its own look leaves nothing to choose.
-    room.themed ? null : h('div', { class: 'card look-pref' }, lookPicker()),
-    h('div', { class: 'profile-columns' }, h('div', { class: 'card' }, display), h('div', { class: 'card' }, table, feedback)));
-}
-
-function roomSwatch() {
-  const colours = { ...room.theme.light, ...room.theme.dark };
-  return { 'sw-hi': colours.felt_hi ?? colours.felt_mid, 'sw-lo': colours.felt_lo ?? colours.felt_mid };
-}
-
-function prefRow(label, control) {
-  return h('div', { class: 'pref-row' }, h('span', { class: 'pref-label' }, label), control);
-}
 
 export function about() {
   const links = room.links.flatMap(({ url, label }) => {
@@ -190,7 +146,7 @@ export function mountProfile(root) {
       notes = h('div', { class: 'profile-notes' }, notesCard());
       sections.push(identity(memberSince), workspace(), notes);
     }
-    render(page, sections, preferences(), links, h('footer', { class: 'profile-foot' },
+    render(page, sections, links, h('footer', { class: 'profile-foot' },
       session.signedIn ? signOutButton() : null));
     hydrate(account.value);
   }
@@ -376,15 +332,6 @@ export function mountProfile(root) {
     notesChanged.on(() => { if (notes) render(notes, notesCard()); }),
     sessionChanged.on(() => { closeKey(); paint(); }),
     account.changed.on(hydrate), assetsChanged.on(syncMode), modeChanged.on(syncMode),
-    prefsChanged.on((key) => {
-      if (['sound', 'haptics', 'handHints', 'autoOpen', 'accent'].includes(key)) return;
-      const previous = page.querySelector('.prefs');
-      const focused = [...previous.querySelectorAll('button')].indexOf(document.activeElement);
-      const next = preferences();
-      next.querySelector('details').open = previous.querySelector('details').open;
-      previous.replaceWith(next);
-      if (focused >= 0) next.querySelectorAll('button')[focused]?.focus({ preventScroll: true });
-    }),
   ];
   return {
     destroy() {

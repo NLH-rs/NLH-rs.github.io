@@ -102,7 +102,8 @@ test('the boot Profile mirrors the signed-out welcome and keeps the signed-in sk
   assert.ok(form.querySelector('.field').querySelector('.join-caption'));
   assert.equal(form.querySelectorAll('.sk-btn').length, 3);
   assert.equal(form.querySelectorAll('input,button,form').length, 0);
-  assert.equal(page.querySelector('.prefs').inert, true, 'the loaded page\'s own preferences, not reachable until it mounts');
+  assert.equal(page.querySelector('.prefs'), undefined, 'preferences are on Settings only');
+  assert.equal(bootSkeleton({ name: 'settings' }).querySelector('.settings-body').inert, true, 'the loaded page itself, not reachable until it mounts');
 
   room.description = 'Cached room description';
   assert.equal(profile().querySelector('.welcome-art').querySelector('p').textContent, room.description);

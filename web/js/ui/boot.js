@@ -10,7 +10,8 @@ import { benchmarksSkeleton } from '../screens/benchmarks.js';
 import { cashierSkeleton } from '../screens/cashier.js';
 import { tileSkeleton } from '../screens/lobby.js';
 import { loadingPlayer } from '../screens/player.js';
-import { about, identitySkeleton, preferences } from '../screens/profile.js';
+import { settingsPage } from '../screens/settings.js';
+import { about, identitySkeleton } from '../screens/profile.js';
 import { tournamentSkeleton } from '../screens/tournament.js';
 import { roomDescription, roomName, roomTagline } from './brand.js';
 import { agentGuestCard } from './agents.js';
@@ -61,15 +62,18 @@ function skeletonFor(route) {
     case 'player':
       return wrap('page player-page', loadingPlayer(route.id === session.id));
     case 'profile': {
-      // Preferences, the guest's agent card and the room's links need no data: the loaded page's own, inert.
+      // The guest's agent card and the room's links need no data: the loaded page's own, inert.
       const fixed = (el) => el && Object.assign(el, { inert: true });
       const [links] = about();
       return wrap('page profile', session.signedIn && identitySkeleton(),
         session.signedIn ? block('card workspace', skRow(), sk('box'), sk('btn')) : welcomeSkeleton(),
         session.signedIn ? null : fixed(agentGuestCard()),
-        fixed(preferences()), fixed(links),
+        fixed(links),
         block('profile-foot', session.signedIn && sk('btn', 'profile-signout')));
     }
+    case 'settings':
+      // Nothing here waits for the room but its own look: the loaded page itself, inert.
+      return wrap('page settings', Object.assign(settingsPage(), { inert: true }));
     case 'hand':
       return wrap('replay-screen loading',
         block('tbar rbar', sk('circle'), block('tbar-title rbar-title', sk('line'), sk('line')), sk('circle')),

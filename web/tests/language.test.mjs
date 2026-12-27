@@ -15,8 +15,7 @@ globalThis.document = Object.assign(new EventTarget(), {
   createElement: (tag) => new Node(tag), createElementNS: (_, tag) => new Node(tag),
 });
 
-const { languagePicker } = await import('../js/ui/language.js');
-const { languageMenu } = await import('../js/ui/dock.js');
+const { languageMenu, languagePicker } = await import('../js/ui/language.js');
 const flags = new URL('../art/flags/', import.meta.url);
 
 test('each language radio has its unchanged endonym and one local, decorative SVG flag', () => {
@@ -52,7 +51,7 @@ test('each language radio has its unchanged endonym and one local, decorative SV
   }
 });
 
-test('the masthead language sheet used on mobile opens the flagged picker and focuses the active language', () => {
+test('the language sheet of the welcome screen opens the flagged picker and focuses the active language', () => {
   const opener = languageMenu();
   document.body.append(opener);
   opener.click();
