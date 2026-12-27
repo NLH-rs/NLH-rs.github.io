@@ -175,6 +175,8 @@ hr { border: 0; border-top: 1px solid var(--line-2); margin: var(--sp-2) 0; }
 .input, .token-field, .search-input {
   width: 100%; min-height: var(--h); padding: 0 14px; border-radius: var(--r-control);
   background: var(--surface-2); border: var(--border-control); color: var(--text); outline: none;
+  /* An input has no inner element to move: twice the shift on one side of its middle is the same. */
+  padding-block: calc(max(0, var(--font-shift)) * 2em) calc(max(0, -1 * var(--font-shift)) * 2em);
   font-size: 16px; transition: border-color .2s, box-shadow .2s;
 }
 .input::placeholder, .token-field::placeholder, .search-input::placeholder { color: var(--muted); opacity: 1; }
@@ -451,3 +453,20 @@ svg.table-icon { width: 30px; height: auto; flex: none; overflow: visible; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+/* Letters stand in the middle of their line in every font (js/core/font-place.js). Only elements that
+   hold nothing but text move, so an icon beside them stays. A control in the headline font says so
+   with --face-shift. */
+:root { --font-shift: 0; --headline-shift: 0; }
+:where(.btn-label, .btn-detail, .chip-label, .chip-count, .pill-label, .pref-label, .toggle-text > span, .locale-code,
+  .tab > span:not(.avatar), .segmented [role="tab"] > span, .tmenu-item > span:not(.dot), .field > label) {
+  translate: 0 calc(var(--face-shift, var(--font-shift)) * 1em);
+}
+:where(h1, h2, h3):not(:has(> svg, > .icon, > button)),
+:where(h1, h2, h3):has(> svg, > .icon, > button) > span:not(.info-tip),
+:where(.wordmark, .tbar-title, .tmenu-title, .pane-bar, .tray-head, .welcome-brand, .key-head, .deposit-done-body, .hr-main) > strong,
+:where(.act-status, .player-rate, .rank-metric) strong,
+:where(.totals b, .fact dd, .rank-player b, .rcaption, .dp-symbol, .pcard-index b) {
+  translate: 0 calc(var(--headline-shift) * 1em);
+}
+.act-row .btn { --face-shift: var(--headline-shift); }

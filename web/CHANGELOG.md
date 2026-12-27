@@ -5,6 +5,10 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-27
+
+- Letters stand in the middle of buttons, tabs, fields and headings in every font. Each font puts them at a different height, and those of Saloon sat far too high; the client now measures the font in use and places text by its capitals.
+
 ## [0.42.0] - 2026-12-27
 
 - A new welcome for everyone who opens the client without a room: a full-window screen with a poker table that deals hand after hand in the look's own cards, and one question, the address of the room. With reduced motion it shows one finished hand.

@@ -7,6 +7,7 @@
 
 import { lookChoice } from './look-choice.js';
 import { roomArt, roomLogo, room, styleRoom } from './room.js';
+import { fontShifts } from './font-place.js';
 import { roomFontsReady } from './room-fonts.js';
 
 /** Artwork and fonts are worth a short wait, not a stalled page. */
@@ -27,6 +28,7 @@ export function saveLook(felt, accent) {
   const css = (theme) => {
     const { style } = document.createElement('i');
     styleRoom(style, theme, felt, accent);
+    for (const [name, value] of fontShifts()) style.setProperty(name, value);
     return style.cssText;
   };
   const attrs = Object.fromEntries([...root.attributes ?? []]

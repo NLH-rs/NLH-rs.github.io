@@ -4,6 +4,7 @@
 // room itself, so they are kept per room: a pick in one never recolours another.
 
 import { Emitter } from './emitter.js';
+import { placeFonts } from './font-place.js';
 import { lookPending, saveLook } from './look.js';
 import { applyRoomTheme, hasRoomFelt, room, roomChanged } from './room.js';
 import { roomKey } from './server.js';
@@ -95,6 +96,7 @@ export function applyPrefs() {
   root.dataset.deck = preview?.deck ?? prefs.deck;
   root.dataset.felt = felt;
   applyRoomTheme(theme, felt, activeAccent());
+  placeFonts();
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   // What a replay link previews is not the visitor's own look; nor is the stock look before the room is known.

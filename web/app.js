@@ -5,6 +5,7 @@ import { localeChanged, t } from './js/core/i18n.js';
 import { refreshMeta, setMeta } from './js/core/meta.js';
 import { live } from './js/core/live.js';
 import { modeChanged } from './js/core/mode.js';
+import { placeFonts } from './js/core/font-place.js';
 import { applyPrefs } from './js/core/prefs.js';
 import { lookPending, lookReady, showLook } from './js/core/look.js';
 import { applyRoomDocument, loadRoom, roomChanged } from './js/core/room.js';
@@ -128,6 +129,7 @@ async function start() {
     event.preventDefault();
     screenEl.focus();
   });
+  localeChanged.on(placeFonts);
   paintChrome();
   if (watchKey !== undefined) {
     let signedIn = false;

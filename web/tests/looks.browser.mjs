@@ -55,12 +55,12 @@ const [club, , neon, , , candy] = LOOKS;
 const sizes = [[280, 600], [390, 844], [700, 900], [844, 390], [1000, 700], [1440, 900]];
 
 // Every language and size. Installed Chrome can quit by itself after half a
-// minute, so a browser takes only a few languages.
-for (let start = 0; start < LOCALES.length; start += 5) {
+// minute, so a browser takes only two languages.
+for (let start = 0; start < LOCALES.length; start += 2) {
   await withBrowser({ api, mode: 'path', csp: app.security.csp }, async ({ origin, call, run, wait }) => {
     const failures = [];
     await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    for (const { code } of LOCALES.slice(start, start + 5)) {
+    for (const { code } of LOCALES.slice(start, start + 2)) {
       const check = async (page, faultsOf) => {
         for (const [width, height] of sizes) {
           await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -115,6 +115,23 @@ await withBrowser({ api, mode: 'path', csp: app.security.csp }, async ({ origin,
   await visit();
   assert.deepEqual(await run(state), { theme: 'light', bg: neon.theme.light.bg, nav: 'side', chosen: neon.name, blocked: [] });
   assert.equal(await run(`document.querySelectorAll('.sections .tab').length`), 2, 'the room still says which screens it leads with');
+
+  // Letters stand in the middle of a control in every look, whatever its fonts are.
+  for (const look of LOOKS) {
+    await choose(look.id);
+    await delay(60);
+    const off = await run(`(() => {
+      const canvas = document.createElement('canvas').getContext('2d');
+      return [...document.querySelectorAll('.server-form .btn-label, .settings-columns h2 > span, .settings-body > h1')].map((el) => {
+        const { fontWeight, fontFamily, fontSize, lineHeight, translate } = getComputedStyle(el), size = parseFloat(fontSize);
+        canvas.font = fontWeight + ' ' + fontSize + ' ' + fontFamily;
+        const m = canvas.measureText('H');
+        const above = m.fontBoundingBoxDescent + m.actualBoundingBoxAscent / 2 - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 2;
+        return Math.abs(above - parseFloat(translate.split(' ')[1] ?? 0)) / size;
+      });
+    })()`);
+    assert.ok(off.length >= 4 && off.every((part) => part <= 0.03), `${look.id}: capitals off the middle by ${off}`);
+  }
 
   // Settings rebuild themselves around the choice and keeps the focus on it.
   await run(`document.querySelector('[data-focus-key="look-${candy.id}"]').focus()`);
