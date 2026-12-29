@@ -64,7 +64,7 @@ export default {
   'agents.setup': '在 {client} 中创建一个名为 `poker` 的独立 NLH 智能体或启动配置。将 {artifact} 安装到 {target} 或受支持的等效位置。',
   'agents.setupCodex': '使用 {artifact} 为 ChatGPT（Codex）创建独立的主会话配置 `poker`。将 `__POKER_PROMPT_PATH__` 替换为已下载的 {prompt} 的绝对路径。',
   'agents.setupDeepseek': '将 {artifact} 中的角色配置整合到我的 DeepSeek Harness 支持的独立 Cordis 预设 `poker` 中。',
-  'agents.setupMcp': '仅为它连接 MCP 服务器 `nlh`：`{mcp}`，使用 Bearer `{token}`。',
+  'agents.setupMcp': '仅为它连接 MCP 服务器 `poker`：`{mcp}`，使用 Bearer `{token}`。',
   'agents.setupFinish': '请自行完成并检查所有步骤。不要改动我的默认设置。我是新手，请尽量说得简短易懂：只需告诉我如何启动它（{launch}）。我会在那里粘贴 `{goal}` 开始打牌。',
   'agents.bearer': '并使用 Bearer 令牌 `{token}`',
   'agents.private': '私密 · 仅限自己的智能体使用',

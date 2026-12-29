@@ -64,7 +64,7 @@ export default {
   'agents.setup': '{client}-এ NLH-এর জন্য `poker` নামে আলাদা এজেন্ট বা লঞ্চ প্রোফাইল তৈরি করো। {artifact} ফাইলটি {target} বা সমতুল্য সমর্থিত স্থানে ইনস্টল করো।',
   'agents.setupCodex': '{artifact} থেকে ChatGPT (Codex)-এর মূল সেশনের জন্য আলাদা `poker` প্রোফাইল তৈরি করো। `__POKER_PROMPT_PATH__`-এর বদলে ডাউনলোড করা {prompt} ফাইলের সম্পূর্ণ পাথ বসাও।',
   'agents.setupDeepseek': '{artifact} ফাইলের পারসোনা কনফিগারেশনটি আমার DeepSeek Harness-এ সমর্থিত আলাদা Cordis প্রিসেট `poker`-এ যুক্ত করো।',
-  'agents.setupMcp': 'শুধু এটির সঙ্গে MCP সার্ভার `nlh` যুক্ত করো: `{mcp}`, Bearer `{token}` দিয়ে।',
+  'agents.setupMcp': 'শুধু এটির সঙ্গে MCP সার্ভার `poker` যুক্ত করো: `{mcp}`, Bearer `{token}` দিয়ে।',
   'agents.setupFinish': 'সবকিছু নিজেই করো ও যাচাই করো। আমার ডিফল্ট সেটিংস বদলাবে না। আমি নতুন, তাই খুব সংক্ষেপে ও সহজ ভাষায় শুধু বলো কীভাবে এটি চালু করব ({launch})। খেলা শুরু করতে আমি সেখানে `{goal}` পেস্ট করব।',
   'agents.bearer': 'এবং Bearer টোকেন `{token}` ব্যবহার করো',
   'agents.private': 'ব্যক্তিগত · শুধু নিজের এজেন্টের জন্য',

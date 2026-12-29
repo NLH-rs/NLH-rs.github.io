@@ -64,7 +64,7 @@ export default {
   'agents.setup': 'در {client} یک عامل یا نمایهٔ اجرای مستقل NLH با نام `poker` بساز. {artifact} را در {target} یا مسیر معادلِ پشتیبانی‌شده نصب کن.',
   'agents.setupCodex': 'از {artifact} یک نمایهٔ مستقل نشست اصلی `poker` برای ChatGPT (Codex) بساز. `__POKER_PROMPT_PATH__` را با مسیر مطلق فایل دانلودشدهٔ {prompt} جایگزین کن.',
   'agents.setupDeepseek': 'پیکربندی شخصیت {artifact} را در یک پیش‌تنظیم مستقل Cordis با نام `poker` که نسخهٔ DeepSeek Harness من پشتیبانی می‌کند، ادغام کن.',
-  'agents.setupMcp': 'سرور MCP با نام `nlh` را فقط به همان وصل کن: `{mcp}` با Bearer `{token}`.',
+  'agents.setupMcp': 'سرور MCP با نام `poker` را فقط به همان وصل کن: `{mcp}` با Bearer `{token}`.',
   'agents.setupFinish': 'همهٔ کارها را خودت انجام بده و بررسی کن. تنظیمات پیش‌فرض مرا تغییر نده. تازه‌کارم، پس خیلی کوتاه و روشن فقط بگو چطور آن را اجرا کنم ({launch}). برای شروع بازی `{goal}` را همان‌جا می‌چسبانم.',
   'agents.bearer': 'با توکن Bearer `{token}`',
   'agents.private': 'خصوصی · فقط برای عامل خودتان',

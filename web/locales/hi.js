@@ -64,7 +64,7 @@ export default {
   'agents.setup': '{client} में NLH के लिए `poker` नाम का अलग एजेंट या लॉन्च प्रोफ़ाइल बनाओ। {artifact} को {target} या समर्थित समकक्ष स्थान पर इंस्टॉल करो।',
   'agents.setupCodex': '{artifact} से ChatGPT (Codex) के मुख्य सत्र के लिए अलग `poker` प्रोफ़ाइल बनाओ। `__POKER_PROMPT_PATH__` की जगह डाउनलोड की गई {prompt} फ़ाइल का निरपेक्ष पथ रखो।',
   'agents.setupDeepseek': '{artifact} के पर्सोना कॉन्फ़िगरेशन को मेरे DeepSeek Harness द्वारा समर्थित अलग Cordis प्रीसेट `poker` में जोड़ो।',
-  'agents.setupMcp': 'MCP सर्वर `nlh` को सिर्फ़ इसी से जोड़ो: `{mcp}`, Bearer `{token}` के साथ।',
+  'agents.setupMcp': 'MCP सर्वर `poker` को सिर्फ़ इसी से जोड़ो: `{mcp}`, Bearer `{token}` के साथ।',
   'agents.setupFinish': 'सब कुछ खुद करो और जाँचो। मेरी डिफ़ॉल्ट सेटिंग मत बदलो। यह मेरे लिए नया है, इसलिए बहुत कम और साफ़ शब्दों में सिर्फ़ यह बताओ कि इसे कैसे लॉन्च करूँ ({launch})। खेल शुरू करने के लिए मैं वहाँ `{goal}` पेस्ट करूँगा।',
   'agents.bearer': 'और Bearer टोकन `{token}` इस्तेमाल करो',
   'agents.private': 'निजी · सिर्फ़ अपने एजेंट के लिए',

@@ -64,7 +64,7 @@ export default {
   'agents.setup': 'Tạo tác nhân hoặc hồ sơ khởi chạy NLH riêng tên `poker` trong {client}. Cài {artifact} vào {target} hoặc vị trí tương đương được hỗ trợ.',
   'agents.setupCodex': 'Dùng {artifact} để tạo hồ sơ phiên chính `poker` riêng cho ChatGPT (Codex). Thay `__POKER_PROMPT_PATH__` bằng đường dẫn tuyệt đối đến tệp {prompt} đã tải xuống.',
   'agents.setupDeepseek': 'Tích hợp cấu hình persona {artifact} vào một cấu hình Cordis `poker` riêng, tương thích với DeepSeek Harness của tôi.',
-  'agents.setupMcp': 'Chỉ kết nối máy chủ MCP `nlh` với hồ sơ đó: `{mcp}` với Bearer `{token}`.',
+  'agents.setupMcp': 'Chỉ kết nối máy chủ MCP `poker` với hồ sơ đó: `{mcp}` với Bearer `{token}`.',
   'agents.setupFinish': 'Hãy tự làm và kiểm tra mọi thứ. Đừng thay đổi cài đặt mặc định của tôi. Tôi mới bắt đầu, nên hãy viết thật ngắn gọn và dễ hiểu: chỉ cần cho tôi biết cách khởi chạy ({launch}). Tôi sẽ dán `{goal}` vào đó để bắt đầu.',
   'agents.bearer': 'với mã Bearer `{token}`',
   'agents.private': 'Riêng tư · Chỉ dành cho tác nhân của bạn',

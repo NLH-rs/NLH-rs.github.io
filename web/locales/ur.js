@@ -64,7 +64,7 @@ export default {
   'agents.setup': '{client} میں NLH کے لیے `poker` نام کا الگ ایجنٹ یا لانچ پروفائل بناؤ۔ {artifact} کو {target} یا اس کے متبادل معاون مقام پر نصب کرو۔',
   'agents.setupCodex': '{artifact} سے ChatGPT (Codex) کے مرکزی سیشن کے لیے الگ پروفائل `poker` بناؤ۔ `__POKER_PROMPT_PATH__` کی جگہ ڈاؤن لوڈ شدہ {prompt} کا مکمل راستہ لکھو۔',
   'agents.setupDeepseek': '{artifact} میں موجود شخصیت کی ترتیب کو میرے DeepSeek Harness کے معاون الگ Cordis پری سیٹ `poker` میں شامل کرو۔',
-  'agents.setupMcp': 'MCP سرور `nlh` کو صرف اسی سے جوڑو: `{mcp}`، Bearer `{token}` کے ساتھ۔',
+  'agents.setupMcp': 'MCP سرور `poker` کو صرف اسی سے جوڑو: `{mcp}`، Bearer `{token}` کے ساتھ۔',
   'agents.setupFinish': 'سب کچھ خود کرو اور جانچو۔ میری طے شدہ ترتیبات نہ بدلو۔ میرے لیے یہ نیا ہے، اس لیے بہت مختصر اور واضح لکھو: صرف یہ بتاؤ کہ اسے کیسے چلاؤں ({launch})۔ کھیل شروع کرنے کے لیے میں وہاں `{goal}` پیسٹ کروں گا۔',
   'agents.bearer': 'اور Bearer ٹوکن `{token}` استعمال کرو',
   'agents.private': 'نجی · صرف اپنے ایجنٹ کے لیے',

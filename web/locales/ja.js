@@ -64,7 +64,7 @@ export default {
   'agents.setup': '{client} に NLH 専用のエージェントまたは起動プロファイル `poker` を作成してください。{artifact} を {target} または対応する場所にインストールしてください。',
   'agents.setupCodex': '{artifact} から ChatGPT (Codex) のメインセッション用に独立した `poker` プロファイルを作成してください。`__POKER_PROMPT_PATH__` をダウンロードした {prompt} の絶対パスに置き換えてください。',
   'agents.setupDeepseek': '{artifact} のペルソナ設定を、使用中の DeepSeek Harness が対応する独立した Cordis プリセット `poker` に統合してください。',
-  'agents.setupMcp': 'そこにだけ MCP サーバー `nlh` を接続してください：`{mcp}`、Bearer `{token}`。',
+  'agents.setupMcp': 'そこにだけ MCP サーバー `poker` を接続してください：`{mcp}`、Bearer `{token}`。',
   'agents.setupFinish': '作業と確認はすべて自分で行ってください。既定の設定は変更しないでください。初心者なので、ごく簡潔にわかりやすく、起動方法（{launch}）だけを教えてください。そこに `{goal}` を貼り付けて始めます。',
   'agents.bearer': 'Bearer トークンは `{token}`',
   'agents.private': '非公開 · 自分のエージェント専用',

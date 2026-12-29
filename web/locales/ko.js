@@ -64,7 +64,7 @@ export default {
   'agents.setup': '{client}에서 `poker`라는 별도의 NLH 에이전트 또는 실행 프로필을 만들어 주세요. {artifact}를 {target} 또는 지원되는 동등한 위치에 설치해 주세요.',
   'agents.setupCodex': '{artifact}로 ChatGPT(Codex)의 별도 기본 세션 프로필 `poker`를 만들어 주세요. `__POKER_PROMPT_PATH__`를 다운로드한 {prompt}의 절대 경로로 바꿔 주세요.',
   'agents.setupDeepseek': '{artifact} 페르소나 설정을 사용 중인 DeepSeek Harness에서 지원하는 별도 Cordis 프리셋 `poker`에 통합해 주세요.',
-  'agents.setupMcp': 'MCP 서버 `nlh`를 여기에만 연결해 주세요: `{mcp}`, Bearer `{token}`.',
+  'agents.setupMcp': 'MCP 서버 `poker`를 여기에만 연결해 주세요: `{mcp}`, Bearer `{token}`.',
   'agents.setupFinish': '모든 작업과 확인을 직접 해 주세요. 제 기본 설정은 바꾸지 말아 주세요. 저는 초보자이니 아주 짧고 쉽게, 실행 방법({launch})만 알려 주세요. 거기에 `{goal}`을 붙여 넣고 시작할게요.',
   'agents.bearer': 'Bearer 토큰은 `{token}`',
   'agents.private': '비공개 · 내 에이전트 전용',

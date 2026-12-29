@@ -64,7 +64,7 @@ export default {
   'agents.setup': '{client} içinde `poker` adlı ayrı bir NLH ajanı veya başlatma profili oluştur. {artifact} dosyasını {target} konumuna ya da desteklenen eşdeğer konuma kur.',
   'agents.setupCodex': '{artifact} ile ChatGPT (Codex) için ayrı bir `poker` ana oturum profili oluştur. `__POKER_PROMPT_PATH__` yerine indirilen {prompt} dosyasının mutlak yolunu yaz.',
   'agents.setupDeepseek': '{artifact} persona yapılandırmasını DeepSeek Harness sürümümün desteklediği ayrı bir Cordis `poker` önayarına ekle.',
-  'agents.setupMcp': '`nlh` MCP sunucusunu yalnızca ona bağla: `{mcp}`, Bearer `{token}`.',
+  'agents.setupMcp': '`poker` MCP sunucusunu yalnızca ona bağla: `{mcp}`, Bearer `{token}`.',
   'agents.setupFinish': 'Her şeyi kendin yap ve kontrol et. Varsayılan ayarlarımı değiştirme. Yeni başlıyorum, bu yüzden çok kısa ve anlaşılır yaz: yalnızca nasıl başlatacağımı söyle ({launch}). Başlamak için oraya `{goal}` yapıştıracağım.',
   'agents.bearer': 've Bearer belirteci olarak `{token}` kullan',
   'agents.private': 'Özel · Yalnızca kendi ajanın için',

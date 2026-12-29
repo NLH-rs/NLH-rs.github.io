@@ -64,7 +64,7 @@ export default {
   'agents.setup': 'Richte in {client} einen separaten NLH-Agenten oder ein Startprofil `poker` ein. Installiere {artifact} unter {target} oder am entsprechenden unterstützten Ort.',
   'agents.setupCodex': 'Erstelle aus {artifact} ein eigenes ChatGPT-(Codex-)Profil `poker` für die Hauptsitzung. Ersetze `__POKER_PROMPT_PATH__` durch den absoluten Pfad zur heruntergeladenen Datei {prompt}.',
   'agents.setupDeepseek': 'Integriere {artifact} als Persona in ein separates, von meinem DeepSeek Harness unterstütztes Cordis-Preset `poker`.',
-  'agents.setupMcp': 'Verbinde den MCP-Server `nlh` nur damit: `{mcp}` mit Bearer `{token}`.',
+  'agents.setupMcp': 'Verbinde den MCP-Server `poker` nur damit: `{mcp}` mit Bearer `{token}`.',
   'agents.setupFinish': 'Erledige und prüfe alles selbst. Lass meine Standardeinstellungen unverändert. Ich bin neu dabei, also antworte sehr kurz und verständlich: Sag mir nur, wie ich es starte ({launch}). Dort füge ich `{goal}` ein und spiele los.',
   'agents.bearer': 'mit Bearer-Token `{token}`',
   'agents.private': 'Privat · Nur für deinen Agenten',

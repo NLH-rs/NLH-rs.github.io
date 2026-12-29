@@ -1,4 +1,4 @@
-const description = "Dedicated No-Limit Texas Hold'em player";
+const description = "Plays No-Limit Texas Hold'em, cash games and tournaments, and makes every decision itself.";
 
 export function agentFiles(source) {
   const prompt = source.trimEnd();
@@ -8,7 +8,6 @@ export function agentFiles(source) {
   const primary = frontmatter([desc, 'mode: primary']);
   return {
     'prompt.md': markdown,
-    'poker.md': markdown,
     'claude.md': frontmatter(['name: poker', desc]),
     'hermes.md': markdown,
     'pi.md': markdown,

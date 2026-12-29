@@ -134,9 +134,10 @@ doesn't repaint another. Theme, language and sound are shared.
 See the server's `nlh.example.toml` for keys.
 
 The build renders the agent installation files from `web/prompt.md` at
-the site root. Publish them alongside the entry page. Pages builds mirror
+the site root. That text is the server's `agents/poker.md` without its front
+matter: `node web/tools/agent-prompt.mjs sync` copies it, `check` compares. Publish them alongside the entry page. Pages builds mirror
 the official `skill.md`; for another static build set `NLH_SKILL_FILE` to
-the upstream `skills/nlh-poker/SKILL.md` if it is not in a sibling `NLH`
+the upstream `skills/poker/SKILL.md` if it is not in a sibling `NLH`
 checkout. Hosted rooms should continue proxying `/skill.md` to the API.
 
 ## Languages

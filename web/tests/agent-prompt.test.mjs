@@ -13,8 +13,8 @@ test('installation prompts set up the client and MCP, then leave the launch and 
   const source = 'Example "prompt"\n\nOne more line.\n';
   const files = agentFiles(source);
   const addresses = promptAddresses('https://api.test');
-  assert.equal(Object.keys(files).length, 17);
-  assert.equal(files['prompt.md'], files['poker.md']);
+  assert.equal(Object.keys(files).length, 16);
+  assert.equal(files['prompt.md'], source);
   assert.equal(JSON.parse(files['kiro.json']).prompt, source.trimEnd());
   assert.equal(files['deepseek.yaml'].split('\n').slice(4, -1).map(line => line.slice(6)).join('\n'), source.trimEnd());
   for (const { code } of LOCALES) {
@@ -31,7 +31,7 @@ test('installation prompts set up the client and MCP, then leave the launch and 
       assert.equal(prompt.split('/goal').length - 1, 1, context);
       assert.ok(play.startsWith(commands[0][1]), context);
       assert.ok(prompt.includes(`\`${launch}\``), context);
-      assert.ok(prompt.includes('`https://api.test/mcp`') && prompt.includes('`nlh`') && prompt.includes('`test-key`'), context);
+      assert.ok(prompt.includes('`https://api.test/mcp`') && prompt.includes('`poker`') && prompt.includes('`test-key`'), context);
       assert.doesNotMatch(guest, /MCP|Bearer|undefined/, `${context}: a guest has no key to connect with`);
       if (id === 'codex') {
         assert.ok(prompt.includes('`__POKER_PROMPT_PATH__`'), context);

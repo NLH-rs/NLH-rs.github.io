@@ -13,6 +13,7 @@ import { LOOKS } from './js/core/looks.js';
 // Paths are relative to where the build was started.
 const skill = process.env.NLH_SKILL_FILE && resolve(process.env.NLH_SKILL_FILE);
 if (process.env.NLH_LOOKS_FILE) process.env.NLH_LOOKS_FILE = resolve(process.env.NLH_LOOKS_FILE);
+if (process.env.NLH_AGENT_FILE) process.env.NLH_AGENT_FILE = resolve(process.env.NLH_AGENT_FILE);
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const version = readFileSync('VERSION', 'utf8').trim();
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric club version (major.minor.patch)');
@@ -39,6 +40,7 @@ const image = new URL(`${mode === 'standalone' ? '' : '/'}${base}/art/share.png`
 if (process.argv.includes('--check')) {
   execFileSync(process.execPath, ['tools/i18n.mjs', 'check'], { stdio: 'inherit' });
   execFileSync(process.execPath, ['tools/looks.mjs', 'check'], { stdio: 'inherit' });
+  execFileSync(process.execPath, ['tools/agent-prompt.mjs', 'check'], { stdio: 'inherit' });
 }
 rmSync('dist', { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -61,7 +63,7 @@ for (const [file, content] of Object.entries(agentFiles(text('prompt.md')))) {
 }
 // A static mirror of the upstream skill. Hosted rooms continue to proxy
 // /skill.md to the API, which personalizes that document for the room.
-const siblingSkill = '../../NLH/skills/nlh-poker/SKILL.md';
+const siblingSkill = '../../NLH/skills/poker/SKILL.md';
 if (skill || existsSync(siblingSkill)) cpSync(skill || siblingSkill, 'dist/skill.md');
 writeFileSync(`${out}/config.js`, [
   `export const WEB_MODE = ${JSON.stringify(mode)};`,

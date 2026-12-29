@@ -5,6 +5,12 @@ same version as the native Cargo package in `src-tauri/Cargo.toml`.
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-29
+
+- The message that sets up an AI agent calls the MCP server `poker`, like the agent and the skill of server 0.44.0. It was `nlh`: remove that entry from your client.
+- The installed agent has the server's new system prompt, which is only about playing well.
+- The site no longer has `poker.md`, a copy of `prompt.md`: a room serves its complete agent file there.
+
 ## [0.42.1] - 2026-12-27
 
 - Letters stand in the middle of buttons, tabs, fields and headings in every font. Each font puts them at a different height, and those of Saloon sat far too high; the client now measures the font in use and places text by its capitals.

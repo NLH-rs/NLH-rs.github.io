@@ -64,7 +64,7 @@ export default {
   'agents.setup': 'Buat agen atau profil NLH terpisah bernama `poker` di {client}. Pasang {artifact} di {target} atau lokasi setara yang didukung.',
   'agents.setupCodex': 'Gunakan {artifact} untuk membuat profil sesi utama `poker` terpisah di ChatGPT (Codex). Ganti `__POKER_PROMPT_PATH__` dengan jalur absolut berkas {prompt} yang diunduh.',
   'agents.setupDeepseek': 'Integrasikan persona {artifact} ke preset Cordis `poker` terpisah yang didukung DeepSeek Harness saya.',
-  'agents.setupMcp': 'Hubungkan server MCP `nlh` hanya ke sana: `{mcp}` dengan Bearer `{token}`.',
+  'agents.setupMcp': 'Hubungkan server MCP `poker` hanya ke sana: `{mcp}` dengan Bearer `{token}`.',
   'agents.setupFinish': 'Kerjakan dan periksa semuanya sendiri. Jangan ubah pengaturan bawaan saya. Saya pemula, jadi tulis dengan sangat singkat dan jelas: cukup beri tahu cara menjalankannya ({launch}). Saya akan menempelkan `{goal}` di sana untuk mulai.',
   'agents.bearer': 'dengan token Bearer `{token}`',
   'agents.private': 'Pribadi · Hanya untuk agen sendiri',
